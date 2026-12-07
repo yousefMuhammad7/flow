@@ -21,7 +21,7 @@ try {
   }
 } catch (e) {}
 </script>
-<link rel="stylesheet" href="css/flow.css?v=2">
+<link rel="stylesheet" href="css/flow.css?v=3">
 </head>
 <body>
 
@@ -99,15 +99,24 @@ try {
 <div class="focusv" id="focusv" hidden role="dialog" aria-modal="true" aria-labelledby="focusTitle"></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="js/app.js?v=2"></script>
+<script src="js/app.js?v=3"></script>
 <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) {
-        r.update();
-      }).catch(function () {});
-    });
-  }
+  // Flow runs with no service worker. This block exists only to take one back
+  // from devices that still have the old one registered, and to drop its caches.
+  (function () {
+    try {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          regs.forEach(function (r) { try { r.unregister(); } catch (e) {} });
+        }).catch(function () {});
+      }
+      if (window.caches && caches.keys) {
+        caches.keys().then(function (keys) {
+          keys.forEach(function (k) { try { caches.delete(k); } catch (e) {} });
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  })();
 </script>
 </body>
 </html>
