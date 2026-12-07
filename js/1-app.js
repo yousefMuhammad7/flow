@@ -182,19 +182,18 @@
         }
       }
     } catch (e) {}
-    // 3. nothing to derive from: demo
-    real = false;
-    storeSource = 'demo';
+    // 3. a demo store, but only if this origin already has one (previews)
     try {
       const d = localStorage.getItem(DEMO_KEY);
       if (d) {
         const o = normalize(JSON.parse(d));
-        if (o) return o;
+        if (o) { real = false; storeSource = 'demo'; return o; }
       }
     } catch (e) {}
-    const s = seed();
-    try { localStorage.setItem(DEMO_KEY, JSON.stringify(s)); } catch (e) {}
-    return s;
+    // 4. nothing anywhere: start empty and ask for a backup. Never show sample rows as his.
+    real = false;
+    storeSource = 'empty';
+    return emptyStore();
   }
 
   const TRACK_NAME = t => {
@@ -236,6 +235,7 @@
 
   function save() {
     // Flow never writes to wia.v1 or anything else the live app owns.
+    if (storeSource === 'empty') return;
     try { localStorage.setItem(real ? FLOW_KEY : DEMO_KEY, JSON.stringify(store)); } catch (e) {}
   }
 
@@ -902,7 +902,7 @@
           ${c.sub ? `<small dir="auto">${esc(c.sub)}</small>` : ''}
           <span class="bar"><i style="width:${p}%"></i></span>
         </span>
-        <span class="cpct">${p}%</span>
+        <span class="cpct${p >= 100 ? ' done' : ''}">${p >= 100 ? 'Done' : p + '%'}</span>
         <span class="cchev">${icon('chev')}</span>
       </button>`;
     }).join('') + `</div></div>`
@@ -1723,6 +1723,89 @@
     document.body.classList.toggle('locked', !!(S.sheet || S.viewer || S.focusOpen));
   }
 
+  function emptyStore() {
+    return normalize({
+      tasks: [], sessions: [], drafts: [],
+      items: { apps: [], courses: [], daily: [], drafts: [] },
+      settings: { theme: 'light', focusTheme: 'duck', goalMin: 45, dayGoalMin: 120, shortBreakMin: 5, longBreakMin: 15 },
+      freezes: 0, frozen: false, frzAwarded: 0
+    }) || {
+      tasks: [], sessions: [], drafts: [],
+      items: { apps: [], courses: [], daily: [], drafts: [] },
+      settings: {}, freezes: 0, frozen: false, frzAwarded: 0
+    };
+  }
+
+  function restoreNeeded() {
+    if (storeSource !== 'empty') return false;
+    return !(store.tasks || []).length && !(store.sessions || []).length && !courses().length && !drafts().length;
+  }
+
+  function exportStore() {
+    const payload = {
+      app: "where i'm at", format: 'wia-export', version: 1,
+      exportedAt: new Date().toISOString(),
+      data: store
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'where-im-at-backup-' + TODAY + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    prefs.lastBackup = new Date().toISOString();
+    if (S.tab === 'settings') render();
+    toast('Backup saved');
+  }
+
+  function restoreBackup() { openSheet('restore'); }
+
+  function applyRestoreText(text) {
+    let parsed = null;
+    try { parsed = JSON.parse(String(text || '').trim()); } catch (e) { parsed = null; }
+    if (!parsed || typeof parsed !== 'object') { toast('That is not a backup file'); return false; }
+    let data = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+    if (data.store && typeof data.store === 'object') data = data.store;
+    let o = null;
+    if (data && data.items && (data.tasks || data.sessions || data.drafts)) {
+      try { o = normalize(deriveFromLive(JSON.parse(JSON.stringify(data)))); } catch (e) { o = null; }
+    }
+    if (!o) { try { o = normalize(JSON.parse(JSON.stringify(data))); } catch (e) { o = null; } }
+    const count = o ? ((o.tasks || []).length + (o.sessions || []).length + (o.drafts || []).length) : 0;
+    if (!o || !count) { toast('No tasks or sessions in that backup'); return false; }
+    store = o;
+    real = true;
+    storeSource = 'restored';
+    save();
+    closeSheet();
+    S.tab = 'tasks';
+    render();
+    toast('Backup restored');
+    return true;
+  }
+
+  function applyRestore(file) {
+    if (!file) return;
+    const fr = new FileReader();
+    fr.onload = () => applyRestoreText(fr.result);
+    fr.onerror = () => toast('Could not read that file');
+    fr.readAsText(file);
+  }
+
+  function sheetMarkupRestore() {
+    return `
+      ${sheetTitle('Restore a backup')}
+      <p class="f-hint">Paste the text of a backup file, or choose the file. Nothing is deleted from your other copy.</p>
+      <label class="f-label" for="pasteBackup">Paste the backup</label>
+      <textarea class="f-input f-area" id="pasteBackup" rows="5" placeholder='{"format":"wia-export", ...}' dir="ltr" spellcheck="false"></textarea>
+      <div class="sheet-actions">
+        <button type="button" class="btn-main" data-act="restore-paste">Restore this text</button>
+        <button type="button" class="btn-ghost" data-act="restore-file">Choose a file</button>
+        <input type="file" id="restoreFile" accept="application/json,.json,text/plain" hidden>
+      </div>`;
+  }
+
   function openSheet(kind, opts) {
     S.sheet = Object.assign({ kind, mode: 'add' }, opts || {});
     if (kind === 'log') {
@@ -2201,6 +2284,7 @@
       case 'daily': return sheetMarkupDaily();
       case 'log': return sheetMarkupLog();
       case 'share': return sheetMarkupShare();
+      case 'restore': return sheetMarkupRestore();
       default: return '';
     }
   }
@@ -2818,6 +2902,13 @@
     updateNotifDot();
     if (notifOpen) renderNotif();
     $('#view').innerHTML = currentView();
+    if (restoreNeeded() && S.tab !== 'settings') {
+      $('#view').insertAdjacentHTML('afterbegin', `<section class="block"><div class="restore-card">
+        <b>No data yet</b>
+        <p>Flow has nothing on this device. Restore a backup to bring your tasks, sessions, drafts and courses back.</p>
+        <button type="button" class="btn-main" data-act="restore">Restore a backup</button>
+      </div></section>`);
+    }
     if (S.tab === 'tasks') {
       const g = goal();
       paintRing(running && S.date === TODAY
@@ -2942,6 +3033,8 @@
       const sa = shAct.dataset.act;
       if (sa === 'share-mode') { S.sheet.mode2 = shAct.dataset.mode === 'rings' ? 'rings' : 'duck'; renderSheet(); return; }
       if (sa === 'share-image') { shareImage(); return; }
+      if (sa === 'restore-paste') { applyRestoreText(($('#pasteBackup') || {}).value || ''); return; }
+      if (sa === 'restore-file') { const f = $('#restoreFile'); if (f) f.click(); return; }
     }
 
     const subAct = e.target.closest('.task [data-act]');
@@ -3157,8 +3250,21 @@
   });
 
   /* ── sheet events ──────────────────────────────────────── */
+  $('#sheet').addEventListener('change', e => {
+    if (e.target.id === 'restoreFile' && e.target.files && e.target.files[0]) applyRestore(e.target.files[0]);
+  });
+
   $('#sheet').addEventListener('click', e => {
     if (!S.sheet) return;
+
+    const shBtn = e.target.closest('#sheetBody [data-act]');
+    if (shBtn) {
+      const sa = shBtn.dataset.act;
+      if (sa === 'share-mode') { S.sheet.mode2 = shBtn.dataset.mode === 'rings' ? 'rings' : 'duck'; renderSheet(); return; }
+      if (sa === 'share-image') { shareImage(); return; }
+      if (sa === 'restore-paste') { applyRestoreText(($('#pasteBackup') || {}).value || ''); return; }
+      if (sa === 'restore-file') { const rf = $('#restoreFile'); if (rf) rf.click(); return; }
+    }
 
     const est = e.target.closest('[data-est]');
     if (est) {
