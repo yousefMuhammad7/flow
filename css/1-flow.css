@@ -3575,14 +3575,3 @@ html[data-theme="dark"] .duck-tap { background: rgba(16, 29, 25, .82) !important
   .ttitle { font-size: 13px; }
   .tmeta { font-size: 11.5px; }
 }
-
-/* ── desktop: the wide column, taken from the old Where I'm At page ── */
-@media (min-width: 900px) {
-  body[data-tab="tasks"] .app { max-width: 720px; }
-  body[data-tab="tasks"] .topbar { padding-top: 26px; padding-bottom: 0; }
-  /* keep the bell on desktop; drop only the streak and the freezes */
-  body[data-tab="tasks"] .topbar-r .chip.counter { display: none; }
-  body[data-tab="tasks"] .wordmark { font-size: 32px; }
-  body[data-tab="tasks"] .wordmark span { font-size: 37px; }
-  body[data-tab="tasks"] .view { animation: none; }
-}

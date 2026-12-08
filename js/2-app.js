@@ -4123,7 +4123,6 @@
   }
 
   function render() {
-    document.body.dataset.tab = S.tab;
     const tabChanged = S.tab !== lastPushedTab;
     lastPushedTab = S.tab;
     if (REAL_TABS.includes(S.tab)) S.lastTab = S.tab;
