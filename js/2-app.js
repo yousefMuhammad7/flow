@@ -608,6 +608,8 @@
     });
   }
   function syncDetectDeletes() {
+    if (storeSource === 'empty') return;
+    if (!SYNC_COLS.some(pair => syncCol(pair[0]).length)) return;
     const ids = syncIds(), now = Date.now();
     SYNC_COLS.forEach(pair => {
       const prev = Array.isArray(ids[pair[0]]) ? ids[pair[0]] : null;
