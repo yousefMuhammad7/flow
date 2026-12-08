@@ -525,6 +525,26 @@
     d.goalBy = store.goalBy || '';
     return d;
   }
+  function storeFromDoc(d) {
+    if (!d || typeof d !== 'object') return null;
+    return normalize({
+      tasks: Array.isArray(d.tasks) ? d.tasks : [],
+      sessions: Array.isArray(d.sessions) ? d.sessions : [],
+      drafts: Array.isArray(d.drafts) ? d.drafts : [],
+      items: {
+        apps: Array.isArray(d.apps) ? d.apps : [],
+        courses: Array.isArray(d.courses) ? d.courses : [],
+        daily: Array.isArray(d.daily) ? d.daily : [],
+        drafts: Array.isArray(d.drafts) ? d.drafts : []
+      },
+      settings: d.settings || {}, setU: d.setU || {},
+      del: d.del || {}, sdel: d.sdel || {}, ddel: d.ddel || {}, adel: d.adel || {}, cdel: d.cdel || {}, dydel: d.dydel || {},
+      freezes: Number(d.freezes) || 0, frzAwarded: Number(d.frzAwarded) || 0, frzU: Number(d.frzU) || 0,
+      frozen: Array.isArray(d.frozen) ? d.frozen : [],
+      live: d.live || null, liveU: Number(d.liveU) || 0,
+      goalDay: d.goalDay || '', goalAt: Number(d.goalAt) || 0, goalMins: Number(d.goalMins) || 0, goalBy: d.goalBy || ''
+    });
+  }
   function syncMerge(remote) {
     if (!remote || typeof remote !== 'object') return false;
     let changed = false;
@@ -659,11 +679,27 @@
     syncFetch('/sync', 'GET').then(g => {
       if (!g || g.err) { syncSetMeta(Object.assign(syncMeta(), { err: (g && g.err) || 'offline' })); paintSync(); return null; }
       const remote = (g.ok && g.doc) ? g.doc : null;
+      if (!real || storeSource === 'demo' || storeSource === 'empty') {
+        // a device that is only showing demo or empty data may take the server copy, never send its own
+        if (!remote) { paintSync(); return null; }
+        const adopted = storeFromDoc(remote);
+        if (!adopted) { paintSync(); return null; }
+        store = adopted;
+        real = true;
+        storeSource = 'flow';
+        syncApplying = true;
+        try { save(); } finally { syncApplying = false; }
+        syncRememberIds();
+        syncSetMeta({ at: Date.now(), err: 0, ver: Number(remote.ver || 0) });
+        render();
+        paintSync();
+        toast('Took the copy from sync');
+        return null;
+      }
       if (!syncMeta().at && !presyncHas()) presyncSave();
       syncApplying = true;
-      const changed = syncMerge(remote);
-      syncStamp(remote);
-      syncApplying = false;
+      let changed = false;
+      try { changed = syncMerge(remote); syncStamp(remote); } finally { syncApplying = false; }
       const doc = syncDoc();
       const same = remote && JSON.stringify(remote) === JSON.stringify(doc);
       if (same) { syncRememberIds(); syncSetMeta({ at: Date.now(), err: 0, ver: Number((remote && remote.ver) || 0) }); paintSync(); return null; }
@@ -2022,7 +2058,7 @@
     S.openMenu = null;
     S.openSubs = null;
     render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    pageTop(true);
   }
 
   function wireWeekSwipe() {
@@ -5212,7 +5248,7 @@
     if (S.tab !== 'tasks' || S.date !== TODAY) {
       if (goBack()) return true;
       S.tab = 'tasks'; S.date = TODAY; S.openMenu = null; S.openSubs = null;
-      render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      render(); pageTop(true);
       return true;
     }
     return false;
@@ -5222,9 +5258,17 @@
     return false;
   }
 
+  let scrollIntent = 0;   // bumped whenever a tap asks for the top of the page
+  function pageTop(smooth) {
+    scrollIntent++;
+    try { window.scrollTo(smooth ? { top: 0, behavior: 'smooth' } : { top: 0 }); }
+    catch (e) { try { window.scrollTo(0, 0); } catch (e2) {} }
+  }
   function render() {
     paintLive();
     const tabChanged = S.tab !== lastPushedTab;
+    const keepY = Math.round(window.scrollY || window.pageYOffset || 0);
+    const intent = scrollIntent;
     lastPushedTab = S.tab;
     document.body.dataset.tab = S.tab;
     if (REAL_TABS.includes(S.tab)) S.lastTab = S.tab;
@@ -5243,6 +5287,12 @@
     updateNotifDot();
     if (notifOpen) renderNotif();
     $('#view').innerHTML = currentView();
+    if (keepY > 0 && intent === scrollIntent) {
+      const back = () => { if (intent === scrollIntent && Math.round(window.scrollY || 0) !== keepY) window.scrollTo(0, keepY); };
+      back();
+      requestAnimationFrame(back);
+      setTimeout(back, 80);
+    }
     if (restoreNeeded() && S.tab !== 'settings') {
       $('#view').insertAdjacentHTML('afterbegin', `<section class="block"><div class="restore-card">
         <b>No data yet</b>
@@ -5286,12 +5336,12 @@
       S.openSubs = null;
       if (nav === 'back') {
         // the same single step the phone's back takes
-        if (!goBack()) { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        if (!goBack()) { render(); pageTop(true); }
         return;
       }
       S.tab = nav;
       render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      pageTop(true);
       return;
     }
 
@@ -5331,9 +5381,27 @@
       if (a === 'restore') { restoreBackup(); return; }
       if (a === 'reset') { resetFlow(actBtn); return; }
       if (a === 'sync-make') { syncMakeLink(); return; }
-      if (a === 'sync-paste') { S.syncPaste = !S.syncPaste; render(); return; }
+      if (a === 'sync-paste') {
+        S.syncPaste = !S.syncPaste;
+        render();
+        if (S.syncPaste) {
+          const f = $('#syncLinkIn');
+          if (f) {
+            try { f.scrollIntoView({ block: 'center' }); } catch (e) {}
+            try { f.focus({ preventScroll: true }); } catch (e) { try { f.focus(); } catch (e2) {} }
+            setTimeout(() => { try { f.scrollIntoView({ block: 'center' }); } catch (e) {} }, 340);
+          }
+        }
+        return;
+      }
       if (a === 'sync-connect') { const f = $('#syncLinkIn'); syncConnect(f ? f.value : ''); return; }
-      if (a === 'sync-now') { syncNow(); toast('Checking'); return; }
+      if (a === 'sync-now') {
+        if (!syncLinked()) { toast('Not linked yet'); return; }
+        if (syncBusy) { toast('Already syncing'); return; }
+        syncNow();
+        toast('Checking');
+        return;
+      }
       if (a === 'sync-undo') { presyncRestore(); return; }
       if (a === 'sync-undo-notes') { presyncRestoreNotes(); return; }
       if (a === 'sync-copy') {
@@ -5384,7 +5452,7 @@
         S.tab = 'calendar';
         S.openMenu = null;
         render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        pageTop(true);
         return;
       }
       const base = calMonthDate();
@@ -5424,7 +5492,7 @@
       S.openMenu = null;
       S.openSubs = null;
       render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      pageTop(true);
       return;
     }
 
@@ -5470,7 +5538,7 @@
       if (act === 'open-tasks') { openSheet('opentasks'); return; }
       if (act === 'freezes') { openSheet('freezes'); return; }
       if (act === 'missed-toggle') { store.missedOpen = !store.missedOpen; save(); render(); return; }
-      if (act === 'missed-open') { S.tab = 'missed'; render(); window.scrollTo({ top: 0 }); return; }
+      if (act === 'missed-open') { S.tab = 'missed'; render(); pageTop(false); return; }
       if (act === 'missed-back') { S.tab = 'tasks'; render(); return; }
       if (act === 'bring') {
         const t = (store.tasks || []).find(x => x.id === subAct.dataset.id);
@@ -5547,7 +5615,7 @@
       S.tab = 'course';
       S.openMenu = null;
       render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      pageTop(true);
       const c = courses().find(x => x.id === id);
       if (c && playlistId(c) && !((c.items || []).length)) loadPlaylist(id);
       return;
@@ -5670,8 +5738,10 @@
       if (!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
       const r = el.getBoundingClientRect();
       const limit = vv.height - 20 - (kb > 120 ? 0 : 40);   // breathing room above the keyboard
-      if (r.bottom > limit) window.scrollBy({ top: r.bottom - limit + 28, behavior: 'smooth' });
-      else if (r.top < 72) window.scrollBy({ top: r.top - 84, behavior: 'smooth' });
+      if (r.bottom > limit || r.top < 72) {
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+        catch (e) { if (r.bottom > limit) window.scrollBy({ top: r.bottom - limit + 28 }); }
+      }
     };
 
     vv.addEventListener('resize', apply);
@@ -5717,7 +5787,7 @@
     S.openMenu = null;
     S.openSubs = null;
     render();
-    window.scrollTo({ top: 0 });
+    pageTop(false);
   });
 
   $('#notifBtn').addEventListener('click', () => {
@@ -5731,7 +5801,7 @@
     S.openMenu = null;
     S.openSubs = null;
     render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    pageTop(true);
   });
 
   document.addEventListener('click', e => {
@@ -6023,7 +6093,7 @@
     if (S.sheet) closeSheet();
     if (S.viewer) { S.viewer = null; renderViewer(); }
     render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    pageTop(true);
   });
 
   $('#scrim').addEventListener('click', closeSheet);
@@ -6072,7 +6142,7 @@
         noPush = true;
         render();
         noPush = false;
-        requestAnimationFrame(() => window.scrollTo({ top: 0 }));
+        requestAnimationFrame(() => pageTop(false));
         try { history.replaceState({ flow: S.tab, depth: 1, scroll: 0 }, '', '#/' + S.tab); } catch (err) {}
         return;
       }
@@ -6090,7 +6160,7 @@
       noPush = false;
     }
     const y = typeof st.scroll === 'number' ? st.scroll : 0;
-    requestAnimationFrame(() => window.scrollTo({ top: y }));
+    requestAnimationFrame(() => { scrollIntent++; window.scrollTo({ top: y }); });
     if (st.depth === 0) {
       // the bottom entry: one more back would close the app, so keep a copy above it
       try { history.pushState({ flow: S.tab, depth: 1, scroll: y }, '', '#/' + S.tab); } catch (err) {}
@@ -6105,7 +6175,7 @@
       if (S.sheet) closeSheet();
       if (S.viewer) { S.viewer = null; renderViewer(); }
       render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      pageTop(true);
     }
   });
 
