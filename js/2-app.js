@@ -1827,6 +1827,75 @@
     <p class="profile-note">Your data stays on this device.</p>`;
   }
 
+  /* ── the old app: its sessions live on this device, and in its own sync doc ── */
+  const OLD_SYNC_LS = 'wia.synck';
+  const OLD_SYNC_URL = 'https://where-im-at-push.yousefmuhammad217.workers.dev/sync';
+
+  function mergeOldSessions(list, tombstones) {
+    const have = new Set((store.sessions || []).map(x => x && x.id).filter(Boolean));
+    const mine = (store.sessions || []).slice();
+    let added = 0;
+    (Array.isArray(list) ? list : []).forEach(x => {
+      if (!x || !x.id || have.has(x.id)) return;
+      if (tombstones && tombstones[x.id]) return;
+      const secs = Math.max(0, Math.round(Number(x.secs) || 0));
+      if (!x.date || secs <= 0) return;
+      const start = Number(x.start) || 0;
+      // the same real session logged in both apps: same day and within two minutes
+      if (start && mine.some(y => y && y.date === x.date && y.start && Math.abs(y.start - start) < 120000)) return;
+      const row = { id: x.id, taskId: x.taskId || null, date: x.date, start, secs };
+      store.sessions.push(row);
+      mine.push(row);
+      have.add(x.id);
+      added++;
+    });
+    return added;
+  }
+
+  function syncOldLocal() {
+    let src = null;
+    try { src = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { src = null; }
+    if (!src) return 0;
+    return mergeOldSessions(src.sessions, src.sdel);
+  }
+
+  async function syncOldCloud() {
+    let k = '';
+    try { k = localStorage.getItem(OLD_SYNC_LS) || ''; } catch (e) { k = ''; }
+    if (!k) return 0;
+    try {
+      const res = await fetch(OLD_SYNC_URL + '?k=' + encodeURIComponent(k) + '&n=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return 0;
+      const j = await res.json();
+      const doc = j && j.doc;
+      if (!doc) return 0;
+      return mergeOldSessions(doc.sessions, doc.sdel);
+    } catch (e) { return 0; }
+  }
+
+  async function syncOldApp(loud) {
+    let added = 0;
+    try { added += syncOldLocal(); } catch (e) {}
+    try { added += await syncOldCloud(); } catch (e) {}
+    store.oldSync = { at: Date.now(), added };
+    if (added) save();
+    if (loud || added) render();
+    if (loud) {
+      toast(added
+        ? added + ' session' + (added === 1 ? '' : 's') + ' brought over from the old app'
+        : 'The old app has nothing new to bring over');
+    }
+    return added;
+  }
+
+  function oldSyncLabel() {
+    const o = store.oldSync;
+    if (!o || !o.at) return 'Not run yet';
+    const d = new Date(o.at);
+    const when = d.getDate() + ' ' + MONTH[d.getMonth()] + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    return (o.added ? o.added + ' session' + (o.added === 1 ? '' : 's') + ' brought over' : 'Up to date') + ' · ' + when;
+  }
+
   /* ── stats: the numbers screen, shape from the reference the user approved ── */
   const STATS_PERIODS = [['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
   function statsPeriod() { return STATS_PERIODS.some(p => p[0] === S.statsPeriod) ? S.statsPeriod : 'week'; }
@@ -1862,9 +1931,15 @@
       }
     }
     const secs = buckets.reduce((a, b) => a + b.secs, 0);
-    const daysAccessed = Object.keys(byDay).filter(ds => ds >= from && ds <= to && byDay[ds] > 0).length;
-    const hrs = secs / 3600;
-    const hours = secs === 0 ? '0' : hrs < 10 ? String(Math.round(hrs * 10) / 10) : String(Math.round(hrs));
+    // the three tiles are all time, counted the way the old app counts them:
+    // hours = every logged session, days = days with a session or a finished task, streak = current
+    const allSecs = (store.sessions || []).reduce((a, x) => a + sessionSecs(x), 0);
+    const allHrs = allSecs / 3600;
+    const hours = allSecs <= 0 ? '0' : allHrs >= 100 ? String(Math.round(allHrs)) : allHrs.toFixed(1);
+    const daySet = new Set();
+    (store.sessions || []).forEach(x => { const dd = dayOf(x.date); if (dd && sessionSecs(x) > 0) daySet.add(dd); });
+    (store.tasks || []).forEach(t => { const dd = t.done && t.doneDate ? dayOf(t.doneDate) : null; if (dd) daySet.add(dd); });
+    const daysAccessed = daySet.size;
     const max = buckets.reduce((a, b) => Math.max(a, b.secs), 0);
     // pick a tick step whose four quarters land on clean times, so the axis reads 60m / 45m / 30m / 15m
     const steps = [15, 30, 60, 120, 180, 240, 360, 480, 720, 1440].map(m => m * 60);
@@ -2263,6 +2338,8 @@
 
     <div class="sec"><span class="sec-n">05</span>Data</div>
     <div class="set-card">
+      <button class="set-act" data-act="old-sync">Sync from the old app</button>
+      <div class="set-line"><span class="set-lbl">Old app sync</span><span class="set-val">${esc(oldSyncLabel())}</span></div>
       <button class="set-act" data-act="export">Export a backup</button>
       <button class="set-act" data-act="restore">Restore from backup</button>
       <input type="file" id="restoreFile" accept="application/json,.json" hidden>
@@ -2661,6 +2738,28 @@
   function restoreNeeded() {
     if (storeSource !== 'empty') return false;
     return !(store.tasks || []).length && !(store.sessions || []).length && !courses().length && !drafts().length;
+  }
+
+  let resetArmed = 0;
+  function resetFlow(btn) {
+    if (!resetArmed || Date.now() - resetArmed > 6000) {
+      resetArmed = Date.now();
+      if (btn) btn.textContent = 'Press again to replace';
+      toast('Press again within six seconds to replace Flow with a fresh copy of your live app');
+      return;
+    }
+    resetArmed = 0;
+    let live = null;
+    try { live = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { live = null; }
+    if (!live || !Array.isArray(live.tasks)) { toast('There is no live app copy on this device to read'); return; }
+    const fresh = normalize(deriveFromLive(live));
+    if (!fresh) { toast('That copy could not be read'); return; }
+    store = fresh;
+    real = true;
+    storeSource = 'derived';
+    save();
+    render();
+    toast('Flow now holds a fresh copy of the live app: ' + store.tasks.length + ' tasks and ' + (store.sessions || []).length + ' sessions');
   }
 
   function exportStore() {
@@ -4247,6 +4346,8 @@
     document.body.dataset.tab = S.tab;
     if (REAL_TABS.includes(S.tab)) S.lastTab = S.tab;
     $('#streakN').textContent = streak();
+    const sdk = $('#streakDeskN');
+    if (sdk) sdk.textContent = streak();
     $('#freezeN').textContent = freezes();
     // top bar: Home keeps freezes + bell; every other screen is streak + profile
     const isHome = S.tab === 'tasks';
@@ -4352,6 +4453,9 @@
       save(); render(); toast('Saved');
       return;
     }
+
+    const oldSyncEl = e.target.closest('[data-act="old-sync"]');
+    if (oldSyncEl) { syncOldApp(true); return; }
 
     const dataEl = e.target.closest('[data-act="export"], [data-act="reset"]');
     if (dataEl) {
@@ -5113,6 +5217,7 @@
   if ('Notification' in window && Notification.permission === 'granted') setTimeout(() => { notifSW(); subscribePush(); }, 1500);
   checkEvening();
   setInterval(checkEvening, 300000);
+  setTimeout(() => { syncOldApp(false); }, 0);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkEvening(); });
   const hash = (location.hash || '').replace('#/', '');
   if (ROUTES.includes(hash)) S.tab = hash;

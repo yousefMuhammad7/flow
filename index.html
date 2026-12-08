@@ -21,7 +21,7 @@ try {
   }
 } catch (e) {}
 </script>
-<link rel="stylesheet" href="css/4-flow.css?v=14">
+<link rel="stylesheet" href="css/4-flow.css?v=15">
 </head>
 <body data-sum="b">
 
@@ -75,6 +75,9 @@ try {
       <div class="notif-pop" id="notifPop" hidden role="dialog" aria-label="Notifications"></div>
     </div>
     <div class="desk-tools" id="deskTools">
+      <span class="chip counter warm desk-streak" aria-label="Day streak" title="Day streak">
+        <svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg><b id="streakDeskN">0</b>
+      </span>
       <button class="dtool" type="button" data-desk-go="settings" aria-label="Settings" title="Settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></button>
       <button class="dtool" type="button" data-desk-go="profile" aria-label="Stats" title="Stats"><svg class="ic" aria-hidden="true"><use href="#i-path"/></svg></button>
     </div>
@@ -103,7 +106,7 @@ try {
 <div class="focusv" id="focusv" hidden role="dialog" aria-modal="true" aria-labelledby="focusTitle"></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="js/9-6-app.js?v=14"></script>
+<script src="js/9-6-app.js?v=15"></script>
 <script>
   // Flow runs with no service worker. This block exists only to take one back
   // from devices that still have the old one registered, and to drop its caches.
