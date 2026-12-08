@@ -649,12 +649,12 @@
       syncApplying = false;
       const doc = syncDoc();
       const same = remote && JSON.stringify(remote) === JSON.stringify(doc);
-      if (same) { syncRememberIds(); syncSetMeta({ at: Date.now(), err: 0, at2: Number((remote && remote.at) || 0) }); paintSync(); return null; }
+      if (same) { syncRememberIds(); syncSetMeta({ at: Date.now(), err: 0, ver: Number((remote && remote.ver) || 0) }); paintSync(); return null; }
       return syncFetch('/sync', 'POST', doc).then(p => {
         if (!p || p.err) { syncSetMeta(Object.assign(syncMeta(), { err: (p && p.err) || 'offline' })); paintSync(); return; }
         if (p.doc) { syncApplying = true; syncMerge(p.doc); syncApplying = false; }
         syncRememberIds();
-        syncSetMeta({ at: Date.now(), err: 0, at2: Number((p.doc && p.doc.at) || doc.at) || 0 });
+        syncSetMeta({ at: Date.now(), err: 0, ver: Number((p.doc && p.doc.ver) || 0) });
         paintSync();
         if (changed) { syncApplying = true; save(); syncApplying = false; render(); }
       });
@@ -666,17 +666,22 @@
     syncTimer = setTimeout(syncNow, 2500);
   }
   function syncWatch() {
-    clearInterval(liveTimer);
-    liveTimer = setInterval(() => { if (!document.hidden) livePing(); }, 3000);
+    /* every 3 s while a session is running, otherwise every 10 s, so the server is
+       only asked what it already knows and the free allowance is never at risk */
+    clearTimeout(liveTimer);
+    const tick = () => {
+      if (!document.hidden) livePing();
+      liveTimer = setTimeout(tick, store.live ? 3000 : 10000);
+    };
+    liveTimer = setTimeout(tick, store.live ? 3000 : 10000);
   }
   function livePing() {
     if (!syncLinked() || typeof fetch !== 'function') return;
     syncFetch('/live', 'GET').then(r => {
       if (!r || r.err) return;
-      const moved = Number(r.at) || 0;
       if (Number(r.liveU) > (Number(store.liveU) || 0)
         || Number(r.goalAt) > (Number(store.goalAt) || 0)
-        || moved > (Number(syncMeta().at2) || 0)) syncNow();
+        || Number(r.ver) > (Number(syncMeta().ver) || 0)) syncNow();
     }).catch(() => {});
   }
   function presyncHas() { try { return !!localStorage.getItem(PRESYNC_STORE); } catch (e) { return false; } }
