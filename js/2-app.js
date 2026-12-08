@@ -313,6 +313,14 @@
      decision asks these two first */
   function inWrapper() { return !!nativeBridge(); }
   function bridgeHas(m) { const b = nativeBridge(); return !!(b && typeof b[m] === 'function'); }
+  /* the wrapper calls this when the Android permission dialog closes, because
+     askNotif's own return can be false while the answer is still pending */
+  if (typeof window !== 'undefined') {
+    window.WiaNotifResult = function (ok) {
+      try { toast(ok ? 'Notifications on' : 'Notifications are still off'); } catch (e) {}
+      try { render(); } catch (e) {}
+    };
+  }
   function studySlots() {
     const a = store.settings && store.settings.studyAt;
     if (Array.isArray(a) && a.length === 3 && a.every(x => /^\d{1,2}:\d{2}$/.test(String(x)))) return a.map(String);
@@ -3151,9 +3159,11 @@
     if (b) {
       if (typeof b.testNotification === 'function') {
         let out = null;
-        try { out = b.testNotification(); } catch (e) { out = null; }
+        try { out = b.testNotification(); }
+        catch (e) { try { out = b.testNotification("Where I'm At", 'This is what a nudge looks like. You are all set.'); } catch (e2) { out = null; } }
         const msg = typeof out === 'string' && out ? out : (out === false ? 'The app could not post one' : 'Test notification sent');
         toast(msg.length > 90 ? msg.slice(0, 88) + '\u2026' : msg);
+        if (out === false) setTimeout(() => { try { render(); } catch (e) {} }, 300);
         return;
       }
       if (nativeTestAlarm()) { toast('Test notification set for 35 seconds from now'); return; }
@@ -3182,21 +3192,41 @@
     showNotification('Nothing logged today', 'A small block now beats a blank day. Even 10 minutes counts.');
   }
 
+  /* the wrapper may answer with a boolean, a word, or a small JSON object;
+     anything we cannot read stays unknown and the card says so instead of guessing */
+  function nativeNotif() {
+    const b = nativeBridge();
+    if (!b || typeof b.notifState !== 'function') return { known: false, allowed: null };
+    let raw = null;
+    try { raw = b.notifState(); } catch (e) { return { known: false, allowed: null }; }
+    if (raw === true || raw === false) return { known: true, allowed: raw };
+    if (typeof raw === 'number') return { known: true, allowed: raw !== 0 };
+    if (typeof raw !== 'string') return { known: false, allowed: null };
+    const t = raw.trim().toLowerCase();
+    if (t === 'true' || t === 'granted' || t === 'allowed' || t === 'on') return { known: true, allowed: true };
+    if (t === 'false' || t === 'denied' || t === 'blocked' || t === 'off') return { known: true, allowed: false };
+    if (t === '1' || t === 'yes') return { known: true, allowed: true };
+    if (t === '0' || t === 'no') return { known: true, allowed: false };
+    if (t.charAt(0) === '{') {
+      try {
+        const o = JSON.parse(raw);
+        if (o && typeof o === 'object') {
+          const allowed = typeof o.allowed === 'boolean' ? o.allowed : (typeof o.granted === 'boolean' ? o.granted : null);
+          const enabled = typeof o.enabled === 'boolean' ? o.enabled : null;
+          if (allowed === null && enabled === null) return { known: false, allowed: null };
+          return { known: true, allowed: (allowed !== false) && (enabled !== false) };
+        }
+      } catch (e) {}
+    }
+    return { known: false, allowed: null };
+  }
+
   function notifState() {
     if (inWrapper()) {
-      if (bridgeHas('notifState')) {
-        try {
-          const raw = nativeBridge().notifState();
-          const o = (typeof raw === 'string' && raw.charAt(0) === '{') ? JSON.parse(raw) : null;
-          if (o && typeof o === 'object') {
-            if (o.allowed && o.enabled) return 'On for this app';
-            if (o.allowed) return 'Off in Android settings';
-            return 'Off \u00b7 allow in Android settings';
-          }
-          if (typeof raw === 'string' && raw && raw.length <= 40) return raw;
-        } catch (e) {}
-      }
-      return 'Sent by the app';
+      const n = nativeNotif();
+      if (!n.known) return 'Sent by the app';
+      if (n.allowed) return 'On for this app';
+      return bridgeHas('askNotif') ? 'Off \u00b7 allow below' : 'Off in Android settings';
     }
     if (!('Notification' in window)) return 'Not available in this browser';
     if (Notification.permission === 'granted') return 'On for this device';
@@ -3222,10 +3252,12 @@
     const lastCopy = prefs.lastBackup ? new Date(prefs.lastBackup).toLocaleDateString([], { day: 'numeric', month: 'short' }) : 'never';
     const wrap = inWrapper();
     const allowBtn = wrap ? '' : '<button class="btn-ghost" data-act="push">' + ((('Notification' in window) && Notification.permission === 'granted') ? 'Notifications on' : 'Allow notifications') + '</button>';
+    const nst = wrap ? nativeNotif() : { known: false, allowed: null };
+    const askBtn = (wrap && nst.known && !nst.allowed && bridgeHas('askNotif')) ? '<button class="btn-ghost" data-act="ask-notif">Allow notifications</button>' : '';
     const setBtn = (wrap && bridgeHas('notifSettings')) ? '<button class="btn-ghost" data-act="notif-settings">Android settings</button>' : '';
     const notifHint = wrap
       ? (bridgeHas('testNotification')
-          ? "The test goes through the app itself, built exactly like a scheduled one."
+          ? "The test goes through the app itself, exactly like a scheduled one, and shows up straight away."
           : "The test goes through the app itself and shows up in about 35 seconds. If nothing arrives, allow notifications for Where I'm At in Android settings.")
       : "These come from the browser. Allow them once and this device keeps them.";
 
@@ -3291,6 +3323,7 @@
       </div>
       <div class="ghost-row tight">
         ${allowBtn}
+        ${askBtn}
         <button class="btn-ghost" data-act="test-notif">Send a test notification</button>
         ${setBtn}
       </div>
@@ -5539,6 +5572,18 @@
       if (a === 'share-week') { shareWeek(); return; }
       if (a === 'push') { askPush(); return; }
       if (a === 'test-notif') { testNotif(); return; }
+      if (a === 'ask-notif') {
+        const ab = nativeBridge();
+        if (!ab || typeof ab.askNotif !== 'function') { toast('The app cannot ask for this'); return; }
+        let out = null;
+        try { out = ab.askNotif(); } catch (e) { out = null; }
+        if (out === true) { toast('Notifications on'); try { render(); } catch (e) {} return; }
+        /* false means the dialog is up, not that it was refused: the wrapper
+           calls window.WiaNotifResult with the real answer */
+        toast('Allow it in the Android prompt');
+        setTimeout(() => { try { render(); } catch (e) {} }, 2500);
+        return;
+      }
       if (a === 'notif-settings') {
         const nb = nativeBridge();
         if (nb && typeof nb.notifSettings === 'function') { try { nb.notifSettings(); } catch (e) {} }
