@@ -10,7 +10,7 @@
   const FLOW_KEY = 'wia.v3.flow'; // Flow's own store - everything Flow writes goes here
   const DEMO_KEY = 'wia.v3.demo1';
   const PREFS_KEY = 'wia.v3.prefs';
-  const SESSION_MIN = 25;
+  let SESSION_MIN = 25;
   const DUCK_WORK = ['uff… one more task.', 'okay. five more pages.', 'not tired. just done.', 'almost there. promise.', 'one more. then a snack.'];
   const DUCK_DONE = ['told you. worth it.', 'the duck is proud.', 'same time tomorrow?'];
 
@@ -27,7 +27,12 @@
   const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const MONTH_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-  const TODAY = iso(new Date());
+  let TODAY = iso(new Date());
+  const dayStartHour = () => {
+    const n = Number((store.settings || {}).dayStartHour);
+    return Number.isFinite(n) && n > 0 && n <= 12 ? n : 0;
+  };
+  function recomputeToday() { TODAY = iso(new Date(Date.now() - dayStartHour() * 3600000)); }
 
   function mondayOf(dateStr) {
     const d = parseISO(dateStr);
@@ -262,6 +267,38 @@
 
   function savePrefs() {
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
+  }
+
+  function setPref(key, val) {
+    if (key === 'motion') prefs.motion = !prefs.motion;
+    else prefs[key] = val;
+    savePrefs();
+    applyPrefs();
+    applyTheme();
+    render();
+  }
+
+  function playAlarm() {
+    if (!(store.settings && store.settings.alarmOn)) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const now = ctx.currentTime;
+      [0, 0.32, 0.64].forEach((t, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = i === 2 ? 880 : 660;
+        g.gain.setValueAtTime(0.0001, now + t);
+        g.gain.exponentialRampToValueAtTime(0.2, now + t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.26);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + t); o.stop(now + t + 0.3);
+      });
+      setTimeout(() => { try { ctx.close(); } catch (e) {} }, 1500);
+    } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([120, 70, 120]); } catch (e) {}
   }
 
   function applyTheme() {
@@ -636,6 +673,7 @@
   };
   let prefs = loadPrefs();
   let running = null;
+  let breakRun = null;
   let ticker = 0;
   let notifOpen = false;
   let freezeOpen = false;
@@ -791,6 +829,94 @@
   }
 
   /* ── tasks ─────────────────────────────────────────────── */
+  // One word for the weather where he is, so the line under the date says
+  // something real. Cached for two hours, and silent if the answer never comes.
+  let weatherWord = '';
+  const WEATHER_KEY = 'wia.v3.weather';
+
+  function weatherWordOf(code, temp, wind) {
+    const c = Number(code), t = Number(temp), w = Number(wind);
+    if (Number.isFinite(w) && w >= 35 && c <= 2) return 'Windy';
+    if (c === 95 || c === 96 || c === 99) return 'Storm';
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'Snow';
+    if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return 'Rain';
+    if (c === 45 || c === 48) return 'Fog';
+    if (c === 3 || c === 2) return 'Cloudy';
+    if (c === 1) return 'Clear';
+    if (c === 0) { if (t >= 35) return 'Hot'; if (t <= 14) return 'Cool'; return 'Clear'; }
+    return '';
+  }
+
+  function loadWeather() {
+    try {
+      const c = JSON.parse(localStorage.getItem(WEATHER_KEY) || 'null');
+      if (c && c.date === TODAY && c.word && (Date.now() - (c.ts || 0)) < 2 * 3600000) {
+        weatherWord = c.word;
+        return;
+      }
+    } catch (e) {}
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=31.0409&longitude=31.3785'
+      + '&current=temperature_2m,weather_code,wind_speed_10m&timezone=Africa%2FCairo';
+    let done = false;
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 4000);
+    fetch(url, ctl ? { signal: ctl.signal } : {})
+      .then(r => r.json())
+      .then(d => {
+        done = true;
+        clearTimeout(timer);
+        const cur = (d && d.current) || {};
+        const word = weatherWordOf(cur.weather_code, cur.temperature_2m, cur.wind_speed_10m);
+        if (!word) return;
+        weatherWord = word;
+        try { localStorage.setItem(WEATHER_KEY, JSON.stringify({ date: TODAY, ts: Date.now(), word })); } catch (e) {}
+        if (S.tab === 'tasks' && !S.viewer && !S.sheet) render();
+      })
+      .catch(() => { clearTimeout(timer); });
+  }
+
+  // Short lines, written once, picked by the date so a day always shows the
+  // same one and it only changes at midnight. No exclamation marks, no cheer.
+  const LINES = [
+    'One page at a time.',
+    'Small hours, real work.',
+    'Do the next thing.',
+    'Boring reps count.',
+    'Show up, then see.',
+    'Slow is still forward.',
+    'Read it again.',
+    'Finish the row.',
+    'Half is not nothing.',
+    'The list does not shrink itself.',
+    'Numbers come from reps.',
+    'Quiet work still counts.',
+    'Ten minutes beats zero.',
+    'Keep it ordinary.',
+    'Start with the worst one.',
+    'You know the next step.',
+    'Close the tab, open the book.',
+    'Turn the page.',
+    'Progress hides in routine.',
+    'Late is still today.'
+  ];
+
+  const ARABIC_LINE = '\u0623\u062d\u0628 \u0627\u0644\u0623\u0639\u0645\u0627\u0644 \u0625\u0644\u0649 \u0627\u0644\u0644\u0647 \u0623\u064e\u062f\u0652\u0648\u064e\u0645\u064f\u0647\u064e\u0627 \u0648\u064e\u0625\u0650\u0646\u0652 \u0642\u064e\u0644\u0651\u064e';
+
+  function motivationLine(dateStr) {
+    const d = parseISO(dateStr) || new Date();
+    const start = new Date(d.getFullYear(), 0, 0);
+    const day = Math.floor((d - start) / 86400000);
+    return LINES[((day % LINES.length) + LINES.length) % LINES.length];
+  }
+
+  function greetingNow() {
+    const h = new Date().getHours();
+    if (h >= 22 || h < 5) return 'Late night';
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
   function tasksHead(dateStr) {
     const d = parseISO(dateStr);
     const isToday = dateStr === TODAY;
@@ -798,13 +924,15 @@
     const done = tasks.filter(t => t.done).length;
     const bits = [DOW[d.getDay()]];
     if (tasks.length) bits.push(done + ' of ' + tasks.length + ' done');
-    const sub = isToday ? HELLO[d.getDate() % HELLO.length] : bits.join(' · ');
-    return `<header class="page-head">
-      <div>
-        <h1>${d.getDate()} ${MONTH_FULL[d.getMonth()]}</h1>
-        <p class="head-sub">${sub}</p>
-      </div>
-      <button class="add" data-add="task" aria-label="Add task">${icon('plus')}</button>
+    const sub = isToday ? ARABIC_LINE : '';
+    const subRtl = isToday && /[\u0600-\u06FF]/.test(sub);
+    const quote = isToday ? ARABIC_LINE : '';
+    const top = isToday
+      ? `<p class="day-top"><span class="dt-greet">${esc(greetingNow())}</span> <b class="dt-name">Yousef</b></p>`
+      : `<h1>${d.getDate()} ${MONTH_FULL[d.getMonth()]}</h1>`;
+    return `<header class="page-head day-head">
+      <div class="day-left">${top}</div>
+      ${quote ? `<p class="day-line" dir="rtl">${esc(quote)}</p>` : ''}
     </header>`;
   }
 
@@ -911,7 +1039,10 @@
     <section class="block">
       <div class="block-head">
         <h2>Tasks</h2>
-        <span class="count">${done} / ${tasks.length}</span>
+        <span class="bh-right">
+          <span class="count">${done} / ${tasks.length}</span>
+          <button class="add add-inline" data-add="task" aria-label="Add task">${icon('plus')}</button>
+        </span>
       </div>
       ${body}
     </section>` + (isToday ? missedMarkup() : '');
@@ -1133,7 +1264,7 @@
         <h1>Calendar</h1>
         <p class="head-sub">${longDate(S.date)}</p>
       </div>
-      <button class="cal-arrow" data-nav="back" aria-label="Back">${icon('back')}</button>
+      <button class="back-btn" data-nav="back" aria-label="Back">${icon('back')}<span>Back</span></button>
     </header>
     <section class="block">
       <div class="cal-head">
@@ -1252,30 +1383,30 @@
   function coursesView() {
     const all = sortedCourses();
     const total = all.length;
-    const avg = total ? Math.round(all.reduce((a, c) => a + (Number(c.progress) || 0), 0) / total) : 0;
-    const active = all.filter(c => (Number(c.progress) || 0) > 0 && (Number(c.progress) || 0) < 100).length;
+    const avg = total ? Math.round(all.reduce((a, c) => a + (coursePct(c)), 0) / total) : 0;
+    const active = all.filter(c => (coursePct(c)) > 0 && (coursePct(c)) < 100).length;
     const list = S.courseFilter === 'all' ? all : all.filter(c => (c.type || 'video') === S.courseFilter);
-    const featured = S.courseFilter === 'all' ? all.find(c => { const p = Number(c.progress) || 0; return p > 0 && p < 100; }) : null;
+    const featured = S.courseFilter === 'all' ? all.find(c => { const p = coursePct(c); return p > 0 && p < 100; }) : null;
 
     const featureMarkup = featured ? `<button class="continue" data-course="${esc(featured.id)}">
       <span class="continue-top">
         <span class="continue-ico">${icon('book')}</span>
         <span class="continue-kn">Pick up where you left off</span>
-        <span class="continue-pct">${Math.max(0, Math.min(100, Number(featured.progress) || 0))}%</span>
+        <span class="continue-pct">${coursePct(featured)}%</span>
       </span>
       <b dir="auto">${esc(featured.title)}</b>
-      ${featured.sub ? `<span class="continue-sub" dir="auto">${esc(featured.sub)}</span>` : ''}
-      <span class="continue-bar"><i style="width:${Math.max(0, Math.min(100, Number(featured.progress) || 0))}%"></i></span>
+      ${courseLine(featured) ? `<span class="continue-sub" dir="auto">${esc(courseLine(featured))}</span>` : ''}
+      <span class="continue-bar"><i style="width:${coursePct(featured)}%"></i></span>
     </button>` : '';
 
     const listMarkup = list.length ? `<div class="list-card"><div class="list-stack">` + list.map(c => {
       const type = c.type || 'video';
-      const p = Math.max(0, Math.min(100, Number(c.progress) || 0));
+      const p = coursePct(c);
       return `<button class="course-row" data-course="${esc(c.id)}">
         <span class="type-ico ${type}">${icon(type === 'book' ? 'book' : type === 'path' ? 'path' : 'video')}</span>
         <span class="cbody">
           <b dir="auto">${esc(c.title)}</b>
-          ${c.sub ? `<small dir="auto">${esc(c.sub)}</small>` : ''}
+          ${courseLine(c) ? `<small dir="auto">${esc(courseLine(c))}</small>` : ''}
           <span class="bar"><i style="width:${p}%"></i></span>
         </span>
         <span class="cpct${p >= 100 ? ' done' : ''}">${p >= 100 ? 'Done' : p + '%'}</span>
@@ -1453,7 +1584,7 @@
       : doneTasks;
     const metricName = metric === 'focus' ? 'Focused' : metric === 'study' ? 'Study tasks' : 'Tasks done';
     const ach = achievementsData();
-    const courseRows = courses().filter(c => (Number(c.progress) || 0) < 100).slice(0, 6);
+    const courseRows = courses().filter(c => (coursePct(c)) < 100).slice(0, 6);
     const appCount = n => apps().filter(a => statusKey(a.status) === n).length;
     const about = prefs.about || {};
     const aboutRow = (key, label, val) => `<button class="ab-row" data-edit="${key}">
@@ -1466,7 +1597,7 @@
     return `
     <header class="page-head">
       <div><h1>Profile</h1></div>
-      <button class="cal-arrow" data-nav="back" aria-label="Back">${icon('back')}</button>
+      <button class="back-btn" data-nav="back" aria-label="Back">${icon('back')}<span>Back</span></button>
     </header>
 
     <section class="pr-head">
@@ -1549,7 +1680,7 @@
 
     <div class="sec"><span class="sec-n">04</span>Courses in progress</div>
     ${courseRows.length ? `<div class="list-card"><div class="list-stack">${courseRows.map(c => {
-      const pc = Math.max(0, Math.min(100, Number(c.progress) || 0));
+      const pc = coursePct(c);
       return `<button class="course-prog" data-course="${esc(c.id)}">
         <span class="cp-ring" style="--p:${pc}%"><b>${pc}</b></span>
         <span class="cp-name" dir="auto">${esc(en(c.title))}</span>
@@ -1558,11 +1689,13 @@
     }).join('')}</div></div>` : '<p class="muted-note">No courses in progress.</p>'}
 
     <div class="sec"><span class="sec-n">05</span>Applications</div>
-    <div class="app3">
-      <div><b>${appCount('submitted') + appCount('applied') + appCount('planned')}</b><span>Applied</span></div>
+    <div class="app3 four">
+      <div><b>${appCount('submitted') + appCount('applied')}</b><span>Submitted</span></div>
       <div><b>${appCount('interview')}</b><span>Interview</span></div>
       <div><b>${appCount('offer')}</b><span>Offer</span></div>
+      <div><b>${appCount('rejected')}</b><span>Rejected</span></div>
     </div>
+    ${appCount('planned') ? `<p class="muted-note">${appCount('planned')} planned, not sent yet.</p>` : ''}
 
     <div class="sec"><span class="sec-n">06</span>About me</div>
     <div class="list-card"><div class="list-stack">
@@ -1664,7 +1797,7 @@
         <h1>Achievements</h1>
         <p class="head-sub">${a.got.length} of ${a.list.length} earned</p>
       </div>
-      <button class="cal-arrow" data-nav="back" aria-label="Back">${icon('back')}</button>
+      <button class="back-btn" data-nav="back" aria-label="Back">${icon('back')}<span>Back</span></button>
     </header>
     <div class="badge-grid">
       ${a.list.map(x => `<div class="badge${x.got ? ' got' : ''}">
@@ -1683,7 +1816,7 @@
         <h1>Session history</h1>
         <p class="head-sub">${list.length} session${list.length === 1 ? '' : 's'}</p>
       </div>
-      <button class="cal-arrow" data-nav="back" aria-label="Back">${icon('back')}</button>
+      <button class="back-btn" data-nav="back" aria-label="Back">${icon('back')}<span>Back</span></button>
     </header>
     ${list.length ? `<div class="list-card"><div class="list-stack">${list.map(x => {
       const t = x.taskId ? store.tasks.find(k => k.id === x.taskId) : null;
@@ -1708,7 +1841,7 @@
         <h1>Weekly review</h1>
         <p class="head-sub">your week in hours</p>
       </div>
-      <button class="cal-arrow" data-nav="back" aria-label="Back">${icon('back')}</button>
+      <button class="back-btn" data-nav="back" aria-label="Back">${icon('back')}<span>Back</span></button>
     </header>
     <div class="week-card">
       <b>${fmtDur(w.secs)}</b>
@@ -1718,6 +1851,63 @@
     </div>
     <button class="btn-main" data-act="share-week">Share the week</button>
     <p class="profile-note">${esc(text)}</p>`;
+  }
+
+  function notifSW() {
+    if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+    return navigator.serviceWorker.register('sw-notify.js')
+      .then(() => navigator.serviceWorker.ready)
+      .catch(() => null);
+  }
+
+  function showNotification(title, body) {
+    return notifSW().then(reg => {
+      if (reg && reg.showNotification) {
+        return reg.showNotification(title, {
+          body, tag: 'flow', renotify: true,
+          icon: 'assets/duck/duck-tired.webp',
+          badge: 'assets/duck/duck-tired.webp'
+        });
+      }
+      if ('Notification' in window && Notification.permission === 'granted') return new Notification(title, { body });
+      return null;
+    }).catch(() => null);
+  }
+
+  function askPush() {
+    if (!('Notification' in window)) { toast('This browser cannot show notifications'); return; }
+    if (Notification.permission === 'granted') {
+      notifSW().then(() => { toast('Notifications are already on'); render(); });
+      return;
+    }
+    if (Notification.permission === 'denied') { toast('Notifications are blocked in the browser settings'); return; }
+    Notification.requestPermission().then(perm => {
+      if (perm === 'granted') { notifSW().then(() => { toast('Notifications on'); render(); }); }
+      else { toast('Not allowed'); render(); }
+    }).catch(() => toast('Could not ask for permission'));
+  }
+
+  function testNotif() {
+    if (!('Notification' in window)) { toast('This browser cannot show notifications'); return; }
+    if (Notification.permission !== 'granted') { askPush(); return; }
+    showNotification('Flow', 'This is what a nudge looks like. You are all set.').then(() => toast('Test notification sent'));
+  }
+
+  function checkEvening() {
+    const st = store.settings || (store.settings = {});
+    const m = String(st.eveningAt || '20:00').match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return;
+    const target = Number(m[1]) * 60 + Number(m[2]);
+    const now = new Date();
+    if (now.getHours() * 60 + now.getMinutes() < target) return;
+    if (st.eveningFiredOn === TODAY) return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const logged = (store.sessions || []).some(x => dayOf(x.date || x.ts) === TODAY)
+      || store.tasks.some(t => t.date === TODAY && t.done);
+    if (logged) return;
+    st.eveningFiredOn = TODAY;
+    save();
+    showNotification('Nothing logged today', 'A small block now beats a blank day. Even 10 minutes counts.');
   }
 
   function notifState() {
@@ -1732,7 +1922,7 @@
     const st = store.settings || (store.settings = {});
     const num = (k, d) => Number(st[k]) || d;
     const goal = num('dayGoalMin', 120);
-    const block = num('goalMin', 45);
+    const block = Math.max(5, Math.min(120, Number(st.sessionMin) || SESSION_MIN));
     const shortB = num('shortBreakMin', 5);
     const longB = num('longBreakMin', 15);
     const dayStart = num('dayStartHour', 0);
@@ -1745,30 +1935,15 @@
     return `
     <header class="page-head">
       <div><h1>Settings</h1></div>
-      <button class="cal-arrow" data-nav="back" aria-label="Back">${icon('back')}</button>
+      <button class="back-btn" data-nav="back" aria-label="Back">${icon('back')}<span>Back</span></button>
     </header>
 
     <div class="sec"><span class="sec-n">01</span>Appearance</div>
     <div class="set-card">
-      <div class="set-line">
-        <span class="set-lbl">Focus length</span>
-        <span class="set-num"><input type="number" inputmode="numeric" min="5" max="180" step="5" value="${block}" data-num="goalMin"><i>min</i></span>
-      </div>
-      <div class="set-line">
-        <span class="set-lbl">Streak freezes</span>
-        <span class="set-val">${freezesLeft} left</span>
-      </div>
-      <p class="set-hint">A missed day spends one instead of breaking your streak. One is earned every 5 days, up to 3.</p>
-      <button class="set-toggle" data-pref="theme" role="switch" aria-checked="${dark}">
-        <span class="set-txt"><b>Light mode</b><small>${dark ? 'Off · deep pine' : 'On · cream mint'}</small></span>
-        <span class="switch${dark ? '' : ' on'}" aria-hidden="true"><i></i></span>
-      </button>
       <div class="set-sub">Font</div>
       <div class="set-chips">${chip('data-pref', 'font', 'hand', prefs.font, 'Hand')}${chip('data-pref', 'font', 'clean', prefs.font, 'Clean')}${chip('data-pref', 'font', 'plain', prefs.font, 'Plain')}</div>
       <div class="set-sub">Text size</div>
       <div class="set-chips">${chip('data-pref', 'textSize', 's', prefs.textSize, 'S')}${chip('data-pref', 'textSize', 'm', prefs.textSize, 'M')}${chip('data-pref', 'textSize', 'l', prefs.textSize, 'L')}</div>
-      <div class="set-sub">Default focus look</div>
-      <div class="set-chips">${chip('data-cfg', 'focusTheme', 'duck', look, 'Duck')}${chip('data-cfg', 'focusTheme', 'rings', look, 'Rings')}</div>
       <button class="set-toggle" data-pref="motion" role="switch" aria-checked="${prefs.motion}">
         <span class="set-txt"><b>Reduce motion</b><small>${prefs.motion ? 'On · calm' : 'Off · duck moves'}</small></span>
         <span class="switch${prefs.motion ? ' on' : ''}" aria-hidden="true"><i></i></span>
@@ -1777,9 +1952,10 @@
 
     <div class="sec"><span class="sec-n">02</span>Focus</div>
     <div class="set-card">
-      <div class="set-sub">Day starts</div>
-      <div class="set-chips">${chip('data-cfg', 'dayStartHour', 0, dayStart, 'Midnight')}${chip('data-cfg', 'dayStartHour', 6, dayStart, '6 AM')}</div>
-      <p class="set-hint">When the new day begins for minutes, sessions and streak.</p>
+      <div class="set-line">
+        <span class="set-lbl">Session length</span>
+        <span class="set-num"><input type="number" inputmode="numeric" min="5" max="120" step="5" value="${block}" data-num="sessionMin"><i>min</i></span>
+      </div>
       <div class="set-line">
         <span class="set-lbl">Daily goal</span>
         <span class="set-num"><input type="number" inputmode="numeric" min="10" max="720" step="10" value="${goal}" data-num="dayGoalMin"><i>min</i></span>
@@ -1796,9 +1972,22 @@
         <span class="set-txt"><b>Session alarm</b><small>${st.alarmOn ? 'On · a ping when the block ends' : 'Off'}</small></span>
         <span class="switch${st.alarmOn ? ' on' : ''}" aria-hidden="true"><i></i></span>
       </button>
+      <p class="set-hint">A long break is offered after every fourth session of the day.</p>
     </div>
 
-    <div class="sec"><span class="sec-n">03</span>Reminders</div>
+    <div class="sec"><span class="sec-n">03</span>Day &amp; streak</div>
+    <div class="set-card">
+      <div class="set-sub">Day starts</div>
+      <div class="set-chips">${chip('data-cfg', 'dayStartHour', 0, dayStart, 'Midnight')}${chip('data-cfg', 'dayStartHour', 6, dayStart, '6 AM')}</div>
+      <p class="set-hint">When the new day begins for minutes, sessions and streak.</p>
+      <div class="set-line">
+        <span class="set-lbl">Streak freezes</span>
+        <span class="set-val">${freezesLeft} left</span>
+      </div>
+      <p class="set-hint">A missed day spends one instead of breaking your streak. One is earned every 5 days, up to 3.</p>
+    </div>
+
+    <div class="sec"><span class="sec-n">04</span>Reminders</div>
     <div class="set-card">
       <div class="set-line">
         <span class="set-lbl">Push notifications</span>
@@ -1815,7 +2004,7 @@
       <p class="set-hint">A nudge at that time on days with nothing logged yet.</p>
     </div>
 
-    <div class="sec"><span class="sec-n">04</span>Data</div>
+    <div class="sec"><span class="sec-n">05</span>Data</div>
     <div class="set-card">
       <button class="set-act" data-act="export">Export a backup</button>
       <button class="set-act" data-act="restore">Restore from backup</button>
@@ -1832,7 +2021,7 @@
       </div>
     </div>
 
-    <div class="sec"><span class="sec-n">05</span>About</div>
+    <div class="sec"><span class="sec-n">06</span>About</div>
     <div class="set-card">
       <div class="set-line"><span class="set-lbl">Version</span><span class="set-val">Flow 0.4</span></div>
       <div class="set-line"><span class="set-lbl">Store</span><span class="set-val">${real ? (storeSource === 'derived' ? 'copied from your live app' : 'on this device') : 'preview data'}</span></div>
@@ -1976,7 +2165,69 @@
     return id ? (store.tasks || []).find(t => t.id === id) : null;
   }
 
+  function breakMarkup() {
+    const left = Math.max(0, breakRun.endsAt - Date.now());
+    const total = breakRun.total || 1;
+    const pct = Math.max(0, Math.min(100, (total - left) / total * 100));
+    const long = breakRun.kind === 'long';
+    return `
+    <div class="focus-shell break-shell">
+      <header class="focus-top">
+        <button class="fclose" data-fact="break-skip" aria-label="Skip break">${icon('x')}</button>
+        <span class="focus-mode"><i></i>${long ? 'LONG BREAK' : 'SHORT BREAK'}</span>
+        <span class="focus-live">rest</span>
+      </header>
+      <section class="focus-stage">
+        <button type="button" class="focus-duck" data-fact="none" aria-label="On a break">
+          <span class="duck-media"><img class="focus-poster" src="assets/duck/duck-tired.webp" alt="Duck taking a break"></span>
+          <span class="focus-whisper">off the desk.</span>
+        </button>
+      </section>
+      <div class="focus-time">
+        <b class="focus-clock" id="breakClock">${clock(left)}</b>
+        <span class="focus-cap">${long ? 'long break left' : 'short break left'}</span>
+      </div>
+      <div class="focus-progress"><i id="breakBar" style="width:${pct}%"></i></div>
+      <div class="focus-task">
+        <span class="focus-kicker">Step away</span>
+        <h2 class="hand">stand up, look out a window.</h2>
+      </div>
+      <div class="focus-controls"><button class="focus-primary" data-fact="break-end">${icon('play')}<span>Back to work</span></button></div>
+      <button class="focus-end" data-fact="break-skip">Skip break</button>
+      <p class="focus-foot">${long ? 'the long one. you earned it.' : 'a short one. back soon.'}</p>
+    </div>`;
+  }
+
+  function breakPlan() {
+    const st = store.settings || {};
+    const shortM = Math.max(1, Math.min(30, Number(st.shortBreakMin) || 5));
+    const longM = Math.max(5, Math.min(60, Number(st.longBreakMin) || 15));
+    const done = (store.sessions || []).filter(x => dayOf(x.date || x.ts) === TODAY).length;
+    const kind = done > 0 && done % 4 === 0 ? 'long' : 'short';
+    return { kind, mins: kind === 'long' ? longM : shortM };
+  }
+
+  function startBreak() {
+    const plan = breakPlan();
+    breakRun = { endsAt: Date.now() + plan.mins * 60000, total: plan.mins * 60000, kind: plan.kind };
+    S.focusOpen = true;
+    renderFocus();
+    clearInterval(ticker);
+    ticker = setInterval(updateTimer, 250);
+  }
+
+  function endBreak(finished) {
+    breakRun = null;
+    clearInterval(ticker);
+    ticker = 0;
+    if (finished) playAlarm();
+    renderFocus();
+    render();
+    if (finished) toast('Break over · back to it');
+  }
+
   function focusMarkup() {
+    if (breakRun) return breakMarkup();
     const task = focusTaskRecord();
     const done = S.focusDone;
     const total = done ? ((S.focusInfo && S.focusInfo.total) || SESSION_MIN * 60000)
@@ -2010,8 +2261,10 @@
     const kicker = done ? 'Session logged'
       : task ? 'Working on' : 'Free focus';
     const live = done ? 'done' : paused ? 'paused' : 'live';
+    const nextBreak = breakPlan();
     const controls = done
-      ? `<button class="focus-primary" data-fact="again">${icon('play')}<span>Another ${SESSION_MIN} min</span></button>`
+      ? `<button class="focus-primary" data-fact="again">${icon('play')}<span>Another ${SESSION_MIN} min</span></button>
+         <button class="focus-secondary" data-fact="break-start">${nextBreak.mins} min break</button>`
       : `<button class="focus-primary" data-fact="toggle" id="focusPause">${icon(paused ? 'play' : 'pause')}<span>${paused ? 'Resume' : 'Pause'}</span></button>
          <button class="focus-secondary" data-fact="plus5">+5 min</button>`;
 
@@ -2056,7 +2309,7 @@
   function renderFocus() {
     const el = $('#focusv');
     if (!el) return;
-    if (!S.focusOpen || (!running && !S.focusDone)) {
+    if (!S.focusOpen || (!running && !S.focusDone && !breakRun)) {
       el.hidden = true;
       el.innerHTML = '';
       lockScroll();
@@ -2075,6 +2328,7 @@
   }
 
   function closeFocus() {
+    breakRun = null;
     S.focusOpen = false;
     S.focusDone = false;
     S.focusInfo = null;
@@ -2165,6 +2419,7 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     prefs.lastBackup = new Date().toISOString();
+    savePrefs();
     if (S.tab === 'settings') render();
     toast('Backup saved');
   }
@@ -2218,6 +2473,9 @@
 
   function openSheet(kind, opts) {
     S.sheet = Object.assign({ kind, mode: 'add' }, opts || {});
+    if (kind === 'goal') {
+      Object.assign(S.sheet, { gField: 'day', gDay: goal(), gSess: SESSION_MIN });
+    }
     if (kind === 'log') {
       Object.assign(S.sheet, { day: TODAY });
     }
@@ -2393,7 +2651,7 @@
     const edit = S.sheet.mode === 'edit';
     const c = edit ? courses().find(x => x.id === S.sheet.id) : null;
     if (edit && !c) return '';
-    const p = c ? Math.max(0, Math.min(100, Number(c.progress) || 0)) : 0;
+    const p = c ? coursePct(c) : 0;
     const type = (c && c.type) || S.sheet.type || 'video';
     return sheetTitle(edit ? 'Edit course' : 'New course') + `
       <label class="f-field">
@@ -2586,17 +2844,24 @@
   function closeFreeze() { if (freezeOpen) setFreeze(false); }
 
   function sheetMarkupGoal() {
-    const cur = goal();
-    const presets = [60, 90, 120, 180];
-    return sheetTitle('Daily goal') + `
-      <p class="goal-hint">Focused minutes that make a full day.</p>
+    const f = (S.sheet && S.sheet.gField) || 'day';
+    const day = Number(S.sheet && S.sheet.gDay) || goal();
+    const sess = Number(S.sheet && S.sheet.gSess) || SESSION_MIN;
+    const cur = f === 'day' ? day : sess;
+    const presets = f === 'day' ? [60, 90, 120, 180] : [15, 25, 45, 50];
+    return `<div class="sheet-head goal-head">
+        <h2 class="sheet-title" id="sheetTitle">Goal</h2>
+        <div class="goal-pills">
+          <button type="button" class="gp-pill${f === 'day' ? ' on' : ''}" data-act="goal-field" data-field="day" aria-pressed="${f === 'day'}" aria-label="Daily goal, ${day} minutes">${icon('tasks')}<b>${day}</b></button>
+          <button type="button" class="gp-pill${f === 'session' ? ' on' : ''}" data-act="goal-field" data-field="session" aria-pressed="${f === 'session'}" aria-label="Session length, ${sess} minutes">${icon('play')}<b>${sess}</b></button>
+        </div>
+        <button type="button" class="sheet-x" data-act="sheet-close" aria-label="Close">${icon('x')}</button>
+      </div>
+      <p class="goal-hint"><b>${f === 'day' ? 'Daily goal' : 'Session length'}</b>${f === 'day' ? 'Focused minutes that make a full day.' : 'How long one focus session runs.'}</p>
       <div class="goal-presets">
         ${presets.map(n => `<button type="button" class="goal-preset${n === cur ? ' on' : ''}" data-act="goal-preset" data-min="${n}">${n}</button>`).join('')}
       </div>
-      <label class="f-field">
-        <span class="f-label">Exact minutes</span>
-        <input class="f-input" id="goalMinInput" type="number" inputmode="numeric" min="15" max="600" step="5" value="${cur}">
-      </label>
+      <input class="f-input goal-in" id="goalMinInput" type="number" inputmode="numeric" min="${f === 'day' ? 15 : 5}" max="${f === 'day' ? 600 : 120}" step="5" value="${cur}" aria-label="${f === 'day' ? 'Daily goal in minutes' : 'Session length in minutes'}">
       <div class="sheet-actions">
         <button type="button" class="btn-main" data-act="goal-save">Save</button>
         <button type="button" class="btn-ghost" data-act="goal-cancel">Cancel</button>
@@ -2819,6 +3084,45 @@
     toast('Image saved');
   }
 
+  // One editor for the profile's own fields: the name, the one-line tagline and
+  // the five About rows. Every one of them opens the same sheet.
+  const EDIT_LABELS = {
+    name: 'Your name', tagline: 'One line about you', email: 'Email',
+    location: 'Location', role: 'Target role', linkedin: 'LinkedIn', github: 'GitHub'
+  };
+
+  function editField(key) {
+    const about = prefs.about || {};
+    const cur = key === 'name' ? profileName()
+      : key === 'tagline' ? (prefs.tagline || '')
+        : (about[key] || '');
+    openSheet('edit', { key: key, label: EDIT_LABELS[key] || key, value: cur });
+  }
+
+  function sheetMarkupEdit() {
+    const s = S.sheet || {};
+    return sheetTitle(s.label || 'Edit') + `
+      <form id="editForm" novalidate>
+        <label class="f-field">
+          <input class="f-input" id="editVal" type="text" dir="auto" maxlength="120" autocomplete="off" value="${esc(s.value || '')}" placeholder="${esc(s.label || 'Type here')}" aria-label="${esc(s.label || '')}">
+        </label>
+        <button type="submit" class="btn-main">Save</button>
+      </form>`;
+  }
+
+  function saveEditField() {
+    const s = S.sheet || {};
+    const el = $('#editVal');
+    const val = ((el && el.value) || '').trim().slice(0, 120);
+    if (s.key === 'name') prefs.name = val;
+    else if (s.key === 'tagline') prefs.tagline = val;
+    else { prefs.about = prefs.about || {}; prefs.about[s.key] = val; }
+    savePrefs();
+    closeSheet();
+    render();
+    toast('Saved');
+  }
+
   function sheetMarkup() {
     if (!S.sheet) return '';
     switch (S.sheet.kind) {
@@ -2829,6 +3133,7 @@
       case 'draft': return sheetMarkupDraft();
       case 'daily': return sheetMarkupDaily();
       case 'log': return sheetMarkupLog();
+      case 'edit': return sheetMarkupEdit();
       case 'share': return sheetMarkupShare();
       case 'restore': return sheetMarkupRestore();
       case 'plan': return sheetMarkupPlan();
@@ -3136,47 +3441,205 @@
     return raw.filter(i => i && typeof i.title === 'string' && i.title.trim());
   }
 
+  // One source of truth: with a video list the percentage is the ticks. A course
+  // with no list (a finished certificate) keeps its stored number, since there
+  // is nothing to derive it from.
+  function coursePct(c) {
+    const pagesTotal = Number(c && c.pagesTotal) || 0;
+    if (pagesTotal > 0) {
+      const pagesDone = Number(c && c.pagesDone) || 0;
+      return Math.max(0, Math.min(100, Math.round(pagesDone / pagesTotal * 100)));
+    }
+    const items = courseItems(c);
+    if (!items.length) return Math.max(0, Math.min(100, Number(c && c.progress) || 0));
+    return Math.round(items.filter(i => i.done).length / items.length * 100);
+  }
+
+  // Books record one position: pages read over total pages. This seeds it once
+  // from what the record already says, so a refresh can never wipe it.
+  const BOOK_PAGES_ONCE = { 'effective threat investigation for soc analysts': 216 };
+
+  function migrateBookPages() {
+    if (store.settings && store.settings.bookPagesFix1) return;
+    let touched = false;
+    ((store.items && store.items.courses) || []).forEach(c => {
+      if (!c || !/book/i.test(String(c.title || ''))) return;
+      if (Number(c.pagesTotal) > 0) return;
+      const sub = String(c.sub || '');
+      const total = Number((sub.match(/of\s+(\d{2,4})/) || [])[1]) || 0;
+      if (!total) return;
+      const key = String(c.title || '').toLowerCase().replace(/^book:\s*/, '').trim();
+      const known = BOOK_PAGES_ONCE[key] || Number((sub.match(/p\.\s*(\d{1,4})/) || [])[1]) || 0;
+      c.pagesTotal = total;
+      c.pagesDone = Math.max(0, Math.min(total, known));
+      c.u = Date.now();
+      touched = true;
+    });
+    store.settings = store.settings || {};
+    store.settings.bookPagesFix1 = true;
+    if (touched) save();
+  }
+
+  // A video's own address when we have one, else the playlist it came from, else
+  // a YouTube search for its exact title.
+  function itemUrl(c, i) {
+    const direct = (i && (i.url || i.link)) || '';
+    if (/^https?:\/\//i.test(direct)) return direct;
+    const pl = (c && c.link) || '';
+    if (/^https?:\/\//i.test(pl)) return pl;
+    return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(en((i && i.title) || ''));
+  }
+
+  // True once this video has been put into today's tasks.
+  function itemInToday(i) {
+    const id = i && i.taskId;
+    if (!id) return false;
+    return (store.tasks || []).some(t => t && t.id === id && t.date === TODAY);
+  }
+
+  function addItemToToday(courseId, itemId) {
+    const c = courses().find(x => x.id === courseId);
+    if (!c) return;
+    const it = (c.items || []).find(x => x && x.id === itemId);
+    if (!it) return;
+    if (itemInToday(it)) { toast('Already in today'); return; }
+    const title = en(it.title) || it.title || 'Video';
+    store.tasks = Array.isArray(store.tasks) ? store.tasks : [];
+    const rec = {
+      id: uid(), title, tag: shortTag(c.title), date: TODAY, notes: '',
+      done: false, subs: [], prio: 'medium', est: 25, created: Date.now(), u: Date.now()
+    };
+    store.tasks.push(rec);
+    it.taskId = rec.id;
+    c.u = Date.now();
+    save(); render(); toast('Added to today');
+  }
+
+  function shortTag(title) {
+    const t = String(title || '').trim();
+    const first = (t.match(/^[A-Za-z][A-Za-z0-9+#.]*/) || [''])[0];
+    if (first && first.length <= 12) return first;
+    return t.split(/[:(\-]/)[0].trim().slice(0, 12) || 'Course';
+  }
+
+  // A book is shown as its reading ranges, and each range's tick is the position
+  // read back: a range counts as read only when it ends at or before pages done.
+  function bookRanges(total, size, done) {
+    const out = [];
+    let start = 1;
+    const step = size || 15;
+    const at = Math.max(0, Math.min(total, Number(done) || 0));
+    while (start <= total) {
+      let end = Math.min(total, start + step - 1);
+      // The range that holds the recorded position ends there, so the ticked
+      // rows stop exactly where he stopped reading.
+      if (at > 0 && start <= at && end > at) end = at;
+      out.push([start, end]);
+      start = end + 1;
+    }
+    return out;
+  }
+
+  // The furthest ticked position, so "finished through video N" follows the ticks.
+  function courseThrough(c) {
+    let n = 0;
+    courseItems(c).forEach((i, idx) => { if (i.done) n = idx + 1; });
+    return n;
+  }
+
+  // The description's own "Finished through ..." sentence is dropped; the page
+  // prints that line from the ticks instead.
+  function courseSub(c) {
+    return String((c && c.sub) || '')
+      .replace(/Finished through[^.]*\.?\s*/i, '')
+      .replace(/Reached p\.\s*\d+\s*of\s*\d+,?\s*/i, '')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  // The list card says the same numbers the course page says, derived from the
+  // record itself. Stored progress sentences are never printed on the list.
+  function courseLine(c) {
+    const pagesTotal = Number(c && c.pagesTotal) || 0;
+    const pagesDone = Math.min(pagesTotal, Number(c && c.pagesDone) || 0);
+    if (pagesTotal > 0) {
+      const left = pagesTotal - pagesDone;
+      return pagesDone + ' of ' + pagesTotal + ' pages' + (left ? ' · ' + left + ' left' : ' · finished');
+    }
+    const raw = Array.isArray(c && c.items) ? c.items.filter(Boolean) : [];
+    if (raw.length) {
+      const doneN = raw.filter(i => i.done).length;
+      let through = 0;
+      raw.forEach((i, idx) => { if (i.done) through = idx + 1; });
+      return doneN + ' of ' + raw.length + ' done' + (through ? ' · finished through video ' + through : '');
+    }
+    return courseSub(c);
+  }
+
   function courseView() {
     const c = courses().find(x => x.id === S.courseId);
     if (!c) { S.tab = 'courses'; return coursesView(); }
-    const p = Math.max(0, Math.min(100, Number(c.progress) || 0));
+    const p = coursePct(c);
     const items = courseItems(c);
     const doneN = items.filter(i => i.done).length;
+    const through = courseThrough(c);
+    const pagesTotal = Number(c.pagesTotal) || 0;
+    const pagesDone = Math.min(pagesTotal, Number(c.pagesDone) || 0);
+    const pagesLeft = Math.max(0, pagesTotal - pagesDone);
+    const isBook = pagesTotal > 0 || c.type === 'book' || /^book\b/i.test(String(c.title || ''));
     const pid = playlistId(c);
     const loading = S.courseLoad === c.id;
     const err = S.courseErr === c.id;
-    const rows = items.length ? items.map(i => `
+    const bookRows = pagesTotal > 0 ? bookRanges(pagesTotal, 15, pagesDone).map(([a, b]) => {
+      const read = b <= pagesDone;
+      return `
+      <li class="ctask${read ? ' done' : ''}">
+        <span class="ctask-check${read ? ' on' : ''}" aria-hidden="true">${read ? icon('check') : ''}</span>
+        <span class="ctask-t" dir="auto">Pages ${a}-${b}</span>
+      </li>`;
+    }).join('') : '';
+    const rows = items.length ? items.map(i => {
+      const url = itemUrl(c, i);
+      const taken = itemInToday(i);
+      return `
       <li class="ctask${i.done ? ' done' : ''}">
         <button class="ctask-check${i.done ? ' on' : ''}" data-course="${esc(c.id)}" data-course-item="${esc(i.id)}" aria-pressed="${i.done}" aria-label="${i.done ? 'Mark not done' : 'Mark done'}">${i.done ? icon('check') : ''}</button>
         <span class="ctask-t" dir="auto">${esc(en(i.title))}</span>
-      </li>`).join('') : '';
+        <span class="ctask-acts">
+          <a class="ctask-ico" href="${esc(url)}" target="_blank" rel="noopener" aria-label="Open this video">${icon('link')}</a>
+          <button type="button" class="ctask-ico${taken ? ' taken' : ''}" data-course="${esc(c.id)}" data-course-item="${esc(i.id)}" data-item-task="1" aria-label="${taken ? 'Already in today\'s tasks' : 'Add to today\'s tasks'}" aria-pressed="${taken ? 'true' : 'false'}">${icon(taken ? 'check' : 'plus')}</button>
+        </span>
+      </li>`;
+    }).join('') : '';
 
     return `<header class="page-head course-head">
       <div>
         <h1 dir="auto">${esc(en(c.title))}</h1>
-        <p class="head-sub">${items.length ? doneN + ' of ' + items.length + ' done' : (pid ? 'Playlist' : 'No items yet')}</p>
+        <p class="head-sub">${pagesTotal > 0
+          ? pagesDone + ' of ' + pagesTotal + ' pages' + (pagesLeft ? ' · ' + pagesLeft + ' left (p.' + (pagesDone + 1) + '-' + pagesTotal + ')' : ' · finished')
+          : (items.length ? doneN + ' of ' + items.length + ' done' + (through ? ' · finished through video ' + through : '') : (pid ? 'Playlist' : 'No items yet'))}</p>
       </div>
-      <button class="cal-arrow" data-nav="back" aria-label="Back">${icon('back')}</button>
+      <button class="back-btn" data-nav="back" aria-label="Back">${icon('back')}<span>Back</span></button>
     </header>
     <section class="block">
       <div class="course-meta">
         <span class="type-ico ${c.type || 'video'}">${icon((c.type === 'book') ? 'book' : (c.type === 'path') ? 'path' : 'video')}</span>
         <span class="cbody">
-          ${c.sub ? `<small dir="auto">${esc(c.sub)}</small>` : '<small>No source</small>'}
+          ${courseSub(c) ? `<small dir="auto">${esc(courseSub(c))}</small>` : '<small>No source</small>'}
           <span class="bar"><i style="width:${p}%"></i></span>
         </span>
         <span class="cpct">${p}%</span>
       </div>
     </section>
     <section class="block">
-      <div class="block-head"><h2>Videos</h2><span class="count">${doneN} / ${items.length}</span></div>
+      <div class="block-head"><h2>${pagesTotal > 0 ? 'Pages' : 'Videos'}</h2><span class="count">${pagesTotal > 0 ? coursePct(c) + '%' : doneN + ' / ' + items.length}</span></div>
+      ${pagesTotal > 0 ? `<p class="citem-note">${pagesDone} of ${pagesTotal} pages read · ${pagesLeft} left</p>` : ''}
       ${loading ? '<p class="citem-note">Loading videos…</p>' : ''}
       ${err ? '<p class="citem-note err">Could not read that playlist. Add them by hand below.</p>' : ''}
       ${(!loading && pid && !items.length && !err) ? `<button class="citem-fetch" data-course-fetch="${esc(c.id)}">Pull videos from the playlist</button>` : ''}
-      ${rows ? `<ul class="ctasks">${rows}</ul>` : (loading ? '' : '<p class="citem-note">No items yet.</p>')}
+      ${bookRows ? `<ul class="ctasks">${bookRows}</ul>` : (rows ? `<ul class="ctasks">${rows}</ul>` : ((loading || pagesTotal > 0) ? '' : '<p class="citem-note">No items yet.</p>'))}
       <div class="citem-add">
-        <input class="citem-input" data-course-input="${esc(c.id)}" type="text" dir="auto" maxlength="90" autocomplete="off" enterkeyhint="done" placeholder="Add a video or task…">
-        <button data-course-add="${esc(c.id)}" aria-label="Add item">${icon('plus')}</button>
+        <input class="citem-input" data-course-input="${esc(c.id)}" type="text" dir="auto" maxlength="90" autocomplete="off" enterkeyhint="done" placeholder="${isBook ? 'Add a reading range, e.g. 217-231' : 'Add a video or task…'}">
+        <button data-course-add="${esc(c.id)}" aria-label="${isBook ? 'Add a range' : 'Add item'}">${icon('plus')}</button>
       </div>
       <button class="btn-ghost view-edit" data-course-edit="${esc(c.id)}">Edit course</button>
     </section>`;
@@ -3203,7 +3666,12 @@
         if (!course) return;
         const titles = ((d && d.titles) || []).map(t => String(t || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
         if (!titles.length) throw new Error('empty');
-        course.items = titles.map(t => ({ id: uid(), title: t, done: false }));
+        // Merge by position so a refresh never throws away what is ticked.
+        const prev = Array.isArray(course.items) ? course.items : [];
+        course.items = titles.map((t, idx) => {
+          const old = prev[idx] || prev.find(x => x && x.title === t) || null;
+          return { id: (old && old.id) || uid(), title: t, done: !!(old && old.done) };
+        });
         course.u = Date.now();
         S.courseLoad = null;
         save(); render(); toast(course.items.length + ' videos added');
@@ -3337,6 +3805,7 @@
 
   function completeTimer() {
     const info = collectSession();
+    playAlarm();
     if (S.focusOpen) {
       S.focusDone = true;
       S.focusInfo = info;
@@ -3431,6 +3900,15 @@
 
   /* ── render ────────────────────────────────────────────── */
   function updateTimer() {
+    if (breakRun) {
+      const left = Math.max(0, breakRun.endsAt - Date.now());
+      const c = $('#breakClock');
+      if (c) c.textContent = clock(left);
+      const b = $('#breakBar');
+      if (b) b.style.width = (100 * (breakRun.total - left) / breakRun.total).toFixed(1) + '%';
+      if (left <= 0) endBreak(true);
+      return;
+    }
     if (!running) return;
     const left = remainingMs();
     const label = $('#ctaLabel');
@@ -3559,6 +4037,7 @@
       const val = cfgEl.dataset.val;
       store.settings = store.settings || {};
       store.settings[key] = /^\d+$/.test(val) ? Number(val) : val;
+      if (key === 'dayStartHour') { const wasToday = TODAY; recomputeToday(); if (S.date === wasToday) S.date = TODAY; }
       save(); render(); toast('Saved');
       return;
     }
@@ -3729,7 +4208,10 @@
     if (cFetch) { loadPlaylist(cFetch.dataset.courseFetch); return; }
 
     const cItem = e.target.closest('[data-course-item]');
-    if (cItem) { toggleCourseItem(cItem.dataset.course, cItem.dataset.courseItem); return; }
+    if (cItem) {
+      if (cItem.dataset.itemTask) { addItemToToday(cItem.dataset.course, cItem.dataset.courseItem); return; }
+      toggleCourseItem(cItem.dataset.course, cItem.dataset.courseItem); return;
+    }
 
     const cAdd = e.target.closest('[data-course-add]');
     if (cAdd) { addCourseItem(cAdd.dataset.courseAdd); return; }
@@ -3746,7 +4228,7 @@
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       const c = courses().find(x => x.id === id);
-      if (c && playlistId(c) && !courseItems(c).length) loadPlaylist(id);
+      if (c && playlistId(c) && !((c.items || []).length)) loadPlaylist(id);
       return;
     }
     if (courseRow) { openSheet('course', { mode: 'edit', id: courseRow.dataset.course }); return; }
@@ -3798,6 +4280,7 @@
       const v = Math.max(Number(num.min) || 1, Math.min(Number(num.max) || 999, Number(num.value) || 0));
       store.settings = store.settings || {};
       store.settings[num.dataset.num] = v;
+      if (num.dataset.num === 'sessionMin') SESSION_MIN = Math.max(5, Math.min(120, v));
       save(); render(); toast('Saved');
       return;
     }
@@ -3917,6 +4400,10 @@
     if (!act) return;
     const fact = act.dataset.fact;
     if (fact === 'close') closeFocus();
+    else if (fact === 'break-start') startBreak();
+    else if (fact === 'break-end') endBreak(false);
+    else if (fact === 'break-skip') endBreak(false);
+    else if (fact === 'none') {}
     else if (fact === 'toggle') togglePause();
     else if (fact === 'plus5') addFive();
     else if (fact === 'end') endFocus();
@@ -4037,22 +4524,47 @@
     if (act.dataset.act === 'goal-preset') {
       const inp = $('#goalMinInput');
       if (inp) inp.value = act.dataset.min;
+      if (S.sheet) {
+        const f = S.sheet.gField || 'day';
+        if (f === 'day') S.sheet.gDay = Number(act.dataset.min); else S.sheet.gSess = Number(act.dataset.min);
+      }
       $$('.goal-preset').forEach(b => b.classList.toggle('on', b === act));
+      const chip = document.querySelector('.goal-chip.on b');
+      if (chip) chip.textContent = act.dataset.min;
+      return;
+    }
+    if (act.dataset.act === 'goal-field') {
+      const inp = $('#goalMinInput');
+      if (S.sheet) {
+        const f = S.sheet.gField || 'day';
+        const v = Math.round(Number(inp && inp.value) || 0);
+        if (v) { if (f === 'day') S.sheet.gDay = v; else S.sheet.gSess = v; }
+        S.sheet.gField = act.dataset.field;
+      }
+      renderSheet();
       return;
     }
     if (act.dataset.act === 'goal-cancel') { closeSheet(); return; }
     if (act.dataset.act === 'goal-save') {
       const inp = $('#goalMinInput');
-      const n = Math.max(15, Math.min(600, Math.round(Number(inp && inp.value) || 0)));
-      if (!n) { if (inp) shakeEl(inp); return; }
+      const f = (S.sheet && S.sheet.gField) || 'day';
+      const v = Math.round(Number(inp && inp.value) || 0);
+      if (!v) { if (inp) shakeEl(inp); return; }
+      if (S.sheet) { if (f === 'day') S.sheet.gDay = v; else S.sheet.gSess = v; }
+      const n = Math.max(15, Math.min(600, Math.round(Number(S.sheet && S.sheet.gDay) || 0)));
+      const sm = Math.max(5, Math.min(120, Math.round(Number(S.sheet && S.sheet.gSess) || 0)));
+      if (!n || !sm) { if (inp) shakeEl(inp); return; }
       store.settings = store.settings || {};
       store.settings.dayGoalMin = n;
+      store.settings.sessionMin = sm;
+      SESSION_MIN = sm;
       save();
       closeSheet();
       render();
-      toast('Daily goal set to ' + n + ' min');
+      toast('Daily goal ' + n + ' min · session ' + sm + ' min');
       return;
     }
+
     if (act.dataset.act === 'draft-src') { if (S.sheet) { S.sheet.srcMode = act.dataset.mode; renderSheet(); } return; }
     if (act.dataset.act === 'clear-photo') { if (S.sheet) { S.sheet.photo = ''; S.sheet.photoCleared = true; renderSheet(); } return; }
     if (act.dataset.act === 'sheet-close') { closeSheet(); return; }
@@ -4075,6 +4587,7 @@
 
   $('#sheet').addEventListener('submit', e => {
     if (e.target.id === 'logForm') { e.preventDefault(); saveLogSession(); return; }
+    if (e.target.id === 'editForm') { e.preventDefault(); saveEditField(); return; }
     if (e.target.id !== 'taskForm') return;
     e.preventDefault();
     saveTaskFromSheet();
@@ -4200,6 +4713,13 @@
   seedApplications();
   applyTheme();
   migrateNotesEn();
+  migrateBookPages();
+  SESSION_MIN = Math.max(5, Math.min(120, Math.round(Number((store.settings || {}).sessionMin) || 25)));
+  recomputeToday();
+  if ('Notification' in window && Notification.permission === 'granted') notifSW();
+  checkEvening();
+  setInterval(checkEvening, 300000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkEvening(); });
   const hash = (location.hash || '').replace('#/', '');
   if (ROUTES.includes(hash)) S.tab = hash;
   (function ensureFreezePop() {
