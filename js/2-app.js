@@ -5122,6 +5122,15 @@
   $('#scrim').addEventListener('click', closeSheet);
 
   document.addEventListener('keydown', e => {
+    if ((e.key === ' ' || e.code === 'Space') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const t = e.target;
+      if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName || ''))) return;
+      if (S.sheet || S.viewer || freezeOpen || notifOpen) return;
+      e.preventDefault();
+      if (running) togglePause();
+      else { startTimer(null); if (isDesk()) closeFocus(); }
+      return;
+    }
     if (e.key === 'Escape') {
       if (S.sheet) closeSheet();
       else if (S.viewer) { if (!goBack()) closeViewer(); }
