@@ -4011,3 +4011,7 @@ body[data-tab="settings"] .data-sec .data-frow .f-input { flex: 1; min-width: 0;
 body[data-tab="settings"] .data-sec .data-sm { flex: 0 0 auto; height: 44px; padding: 0 14px; border: 1px solid var(--line-2);
   border-radius: 12px; background: var(--surface); font-family: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; }
 body[data-tab="settings"] .data-sec .data-fhint { margin: 9px 0 0; font-size: 11px; font-weight: 500; color: var(--faint); line-height: 1.35; }
+
+/* the restore sheet must not sit under the keyboard */
+body.kb-open .sheet { bottom: var(--kb, 0px); max-height: calc(100dvh - var(--kb, 0px) - 12px); }
+body[data-tab="settings"] .data-sec .data-err { margin: 9px 0 0; font-size: 11px; font-weight: 600; color: #b4463f; line-height: 1.35; }

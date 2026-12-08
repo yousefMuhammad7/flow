@@ -784,19 +784,34 @@
       S.syncLink = location.origin + location.pathname + '#connect=' + j.t;
       S.syncPaste = false;
       render(); syncNow(); syncWatch();
+      showLinkBox();
     });
+  }
+  /* the link is useless below the fold: centre it the way the paste field is centred */
+  function showLinkBox() {
+    const centre = () => { const b = $('#syncLinkBox'); if (b) { try { b.scrollIntoView({ block: 'center' }); } catch (e) {} } };
+    centre();
+    setTimeout(centre, 340);
+  }
+  function syncErr(msg) {
+    const el = $('#syncLinkErr');
+    const f = $('#syncLinkIn');
+    if (!el) { toast(msg); return; }
+    el.textContent = msg;
+    el.hidden = false;
+    if (f) { try { f.scrollIntoView({ block: 'center' }); } catch (e) {} }
   }
   function syncConnect(link) {
     const m = String(link || '').match(/connect=([A-Za-z0-9._~-]+)/);
-    if (!m) { toast('That is not a sync link'); return; }
+    if (!m) { syncErr('That is not a sync link'); return; }
     fetch(SYNC_API + '/connect', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ t: m[1] }) })
       .then(r => r.ok ? r.json() : null).then(j => {
-        if (!j || !j.ok || !j.k) { toast('That link expired or was already used'); return; }
+        if (!j || !j.ok || !j.k) { syncErr('That link expired or was already used'); return; }
         syncStoreKey(j.k);
         S.syncPaste = false; S.syncLink = '';
         toast('Linked');
         syncNow(); syncWatch(); render();
-      }).catch(() => toast('Could not reach the server'));
+      }).catch(() => syncErr('Could not reach the server'));
   }
   /* ── the live session, so both devices show the same running clock ── */
   function liveElapsed(l) {
@@ -3146,6 +3161,7 @@
     const study = studySlots();
     const freezesLeft = freezes();
     const lastBackup = prefs.lastBackup ? shortDate(prefs.lastBackup) : 'never';
+    const lastCopy = prefs.lastBackup ? new Date(prefs.lastBackup).toLocaleDateString([], { day: 'numeric', month: 'short' }) : 'never';
 
     return `
     <header class="page-head">
@@ -3235,6 +3251,7 @@
         ${S.syncPaste ? `<div class="data-field">
           <label class="data-flabel" for="syncLinkIn">Paste the link from your other device</label>
           <div class="data-frow"><input class="f-input data-paste" id="syncLinkIn" placeholder="Paste the link here" autocomplete="off"><button class="data-sm" data-act="sync-connect">Connect</button></div>
+          <p class="data-err" id="syncLinkErr" hidden></p>
           <p class="data-fhint">The link is the whole key. It works once, for 10 minutes.</p>
         </div>` : ''}
         <button class="data-row top" data-act="sync-make"><span class="rt"><b>Add another device</b><small>Shows a link to paste on the other device</small></span>${icon('chev')}</button>
@@ -3246,7 +3263,7 @@
         <button class="data-row" data-act="export"><span class="rt"><b>Save a copy</b><small>A file you can put back later</small></span>${icon('chev')}</button>
         <button class="data-row" data-act="restore"><span class="rt"><b>Put a copy back</b><small>Pick a file you saved before</small></span>${icon('chev')}</button>
         <input type="file" id="restoreFile" accept="application/json,.json" hidden>
-        <p class="data-foot">Last copy: ${esc(lastBackup)}</p>
+        <p class="data-foot">Last copy: ${esc(lastCopy)}</p>
       </div>
 
       <p class="data-grp">If something looks wrong</p>
@@ -3648,15 +3665,7 @@
     return !(store.tasks || []).length && !(store.sessions || []).length && !courses().length && !drafts().length;
   }
 
-  let resetArmed = 0;
-  function resetFlow(btn) {
-    if (!resetArmed || Date.now() - resetArmed > 6000) {
-      resetArmed = Date.now();
-      if (btn) btn.textContent = 'Press again to replace';
-      toast('Press again within six seconds to replace Flow with a fresh copy of your live app');
-      return;
-    }
-    resetArmed = 0;
+  function resetFlow() {
     let live = null;
     try { live = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { live = null; }
     if (!live || !Array.isArray(live.tasks)) { toast('There is no live app copy on this device to read'); return; }
@@ -3698,6 +3707,7 @@
   }
 
   function restoreBackup() { openSheet('restore'); }
+
 
   function applyRestoreText(text) {
     let parsed = null;
@@ -4147,17 +4157,21 @@
 
   function sheetMarkupConfirm() {
     const c = S.confirm || {};
-    return sheetTitle('Delete ' + (c.label || 'this') + '?') + `
-      <p class="f-hint">This cannot be undone.</p>
+    return sheetTitle(c.title || ('Delete ' + (c.label || 'this') + '?')) + `
+      <p class="f-hint">${esc(c.body || 'This cannot be undone.')}</p>
       <div class="sheet-actions">
-        <button type="button" class="btn-ghost" data-act="confirm-no">Keep it</button>
-        <button type="button" class="btn-main danger-solid" data-act="confirm-yes">Delete</button>
+        <button type="button" class="btn-ghost" data-act="confirm-no">${esc(c.cancel || 'Keep it')}</button>
+        <button type="button" class="btn-main danger-solid" data-act="confirm-yes">${esc(c.ok || 'Delete')}</button>
       </div>`;
   }
 
-  function askDelete(label, run) {
-    S.confirm = { label, run };
+  function askConfirm(o) {
+    S.confirm = { title: o.title, body: o.body, ok: o.ok, cancel: o.cancel, run: o.run };
     openSheet('confirm');
+  }
+
+  function askDelete(label, run) {
+    askConfirm({ title: 'Delete ' + (label || 'this') + '?', body: 'This cannot be undone.', ok: 'Delete', cancel: 'Keep it', run });
   }
 
   function sheetMarkupLog() {
@@ -5407,7 +5421,14 @@
       if (a === 'test-notif') { testNotif(); return; }
       if (a === 'export') { exportStore(); return; }
       if (a === 'restore') { restoreBackup(); return; }
-      if (a === 'reset') { resetFlow(actBtn); return; }
+      if (a === 'reset') {
+        askConfirm({
+          title: 'Replace everything?',
+          body: "Flow clears its own copy on this device and copies it again from your live app. Anything you changed in Flow that the live app does not have will be gone. Nothing is deleted from your other app.",
+          ok: 'Replace everything', cancel: 'Keep it', run: resetFlow
+        });
+        return;
+      }
       if (a === 'sync-make') { syncMakeLink(); return; }
       if (a === 'sync-paste') {
         S.syncPaste = !S.syncPaste;
@@ -5430,7 +5451,14 @@
         toast('Checking');
         return;
       }
-      if (a === 'sync-undo') { presyncRestore(); return; }
+      if (a === 'sync-undo') {
+        askConfirm({
+          title: 'Go back to before the last sync?',
+          body: 'This device goes back to the copy Flow kept before its first sync. Anything you added or changed here since then will be gone. Your other device is not touched.',
+          ok: 'Go back', cancel: 'Keep it', run: presyncRestore
+        });
+        return;
+      }
       if (a === 'sync-undo-notes') { presyncRestoreNotes(); return; }
       if (a === 'sync-copy') {
         const box = $('#syncLinkBox');
@@ -5462,7 +5490,11 @@
     const dataEl = e.target.closest('[data-act="export"], [data-act="reset"]');
     if (dataEl) {
       if (dataEl.dataset.act === 'export') { exportStore(); return; }
-      resetFlow(dataEl);
+      askConfirm({
+        title: 'Replace everything?',
+        body: "Flow clears its own copy on this device and copies it again from your live app. Anything you changed in Flow that the live app does not have will be gone. Nothing is deleted from your other app.",
+        ok: 'Replace everything', cancel: 'Keep it', run: resetFlow
+      });
       return;
     }
 
@@ -5781,14 +5813,19 @@
       setTimeout(apply, 260);
       setTimeout(apply, 620);
     });
-    document.addEventListener('focusout', () => {
+    document.addEventListener('focusout', e => {
+      // only a field that actually had the keyboard open may pull the page back.
+      // a tap that re-renders the page removes the focused button, and that focusout
+      // must never move the page: it was throwing the settings screen to the top.
+      const wasField = !!(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName));
+      const hadKb = document.body.classList.contains('kb-open');
       setTimeout(() => {
         const a = document.activeElement;
         if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
         typing = false;
         document.body.classList.remove('kb-open');
         document.documentElement.style.setProperty('--kb', '0px');
-        if (prevScroll >= 0 && Math.abs(window.scrollY - prevScroll) > 4) {
+        if (wasField && hadKb && prevScroll >= 0 && Math.abs(window.scrollY - prevScroll) > 4) {
           window.scrollTo({ top: prevScroll });
         }
       }, 140);
