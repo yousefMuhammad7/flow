@@ -3114,15 +3114,17 @@
   }
 
   /* 1.10.x exposes setAlarms and nothing else, so the test is a real alarm
-     twenty seconds out: the same path, the same notification, and the normal
-     list is put back a minute and a half later. */
+     thirty-five seconds out: the same path, the same notification, and the
+     normal list is put back a minute and a half later. The wrapper's
+     Scheduler.apply skips anything closer than 20 seconds, so 20 was never
+     registered at all. */
   function nativeTestAlarm() {
     const b = nativeBridge();
     if (!b || typeof b.setAlarms !== 'function') return false;
     try {
       const p = nativePayload();
       p.alarms = [{
-        at: Date.now() + 20000,
+        at: Date.now() + 35000,
         tag: 'flow:test:' + Date.now(),
         kind: 'test',
         title: "Where I'm At",
@@ -3151,7 +3153,7 @@
         toast(msg.length > 90 ? msg.slice(0, 88) + '\u2026' : msg);
         return;
       }
-      if (nativeTestAlarm()) { toast('Test notification set for 20 seconds from now'); return; }
+      if (nativeTestAlarm()) { toast('Test notification set for 35 seconds from now'); return; }
       toast('The app could not post one');
       return;
     }
@@ -3221,7 +3223,7 @@
     const notifHint = wrap
       ? (bridgeHas('testNotification')
           ? "The test goes through the app itself, built exactly like a scheduled one."
-          : "The test goes through the app itself and shows up in about 20 seconds. If nothing arrives, allow notifications for Where I'm At in Android settings.")
+          : "The test goes through the app itself and shows up in about 35 seconds. If nothing arrives, allow notifications for Where I'm At in Android settings.")
       : "These come from the browser. Allow them once and this device keeps them.";
 
     return `
@@ -3341,8 +3343,9 @@
 
     <div class="sec"><span class="sec-n">06</span>About</div>
     <div class="set-card">
-      <div class="set-line"><span class="set-lbl">App</span><span class="set-val">Where I'm At ${esc(APP_VER)}</span></div>
-      <div class="set-line"><span class="set-lbl">Page build</span><span class="set-val">v${esc(pageBuild())}${buildDate() ? ' · ' + esc(buildDate()) : ''}</span></div>
+      <div class="set-line"><span class="set-lbl">Page</span><span class="set-val">${esc(APP_VER)} · v${esc(pageBuild())} · ${esc(buildDate())}</span></div>
+      <div class="set-line"><span class="set-lbl">Installed app</span><span class="set-val">${esc(appVersion() || (inWrapper() ? 'unknown' : 'not detected'))}</span></div>
+      <div class="set-line"><span class="set-lbl">Wrapper</span><span class="set-val">${esc(wrapperCaps().length ? wrapperCaps().join(', ') : 'none')}</span></div>
       <div class="set-line"><span class="set-lbl">Store</span><span class="set-val">${real ? (storeSource === 'derived' ? 'copied from your live app' : 'on this device') : 'preview data'}</span></div>
       <button class="set-act" data-act="copy-version">Copy the version line</button>
       <p class="set-hint">${esc(versionLine())}</p>
@@ -3371,8 +3374,32 @@
     if (!d) return '';
     try { return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return d; }
   }
+  function appVersion() {
+    const b = nativeBridge();
+    if (!b || typeof b.version !== 'function') return '';
+    try { const v = b.version(); return (typeof v === 'string' && v.trim()) ? v.trim().slice(0, 24) : ''; } catch (e) { return ''; }
+  }
+  /* exactly the bridge methods this installed build answers to, so one paste
+     from the phone says which build is on it */
+  function wrapperCaps() {
+    const b = nativeBridge();
+    if (!b) return [];
+    const names = ['setAlarms', 'studyStart', 'studyPause', 'studyResume', 'studyStop',
+      'notifState', 'askNotif', 'testNotification', 'notifSettings', 'notifLog',
+      'version', 'platform', 'pair', 'setSyncKey', 'toast', 'http', 'saveFile'];
+    const out = [];
+    for (let i = 0; i < names.length; i++) {
+      try { if (typeof b[names[i]] === 'function') out.push(names[i]); } catch (e) {}
+    }
+    return out;
+  }
+
   function versionLine() {
-    return "Where I'm At " + APP_VER + ' \u00b7 page v' + pageBuild() + ' \u00b7 ' + buildDate();
+    const caps = wrapperCaps();
+    const av = appVersion();
+    const appPart = av ? ('app ' + av) : (nativeBridge() ? 'app unknown' : 'app not detected');
+    return "Where I'm At \u00b7 page " + APP_VER + ' \u00b7 build v' + pageBuild() + ' \u00b7 ' + buildDate()
+      + ' \u00b7 ' + appPart + ' \u00b7 wrapper ' + (caps.length ? caps.join(', ') : 'none');
   }
 
   function saveName() {
