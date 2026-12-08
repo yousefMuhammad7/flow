@@ -243,6 +243,9 @@
      drops past entries and anything past 7 days. */
   const NATIVE_FEED = 'https://where-im-at-push.yousefmuhammad217.workers.dev/items';
   const STUDY_SLOTS = ['16:00', '20:00', '00:00'];
+  /* one nudge every hour from 4 PM until 6 AM, silent from 6 AM to 4 PM */
+  const HOURLY_FROM = 16;
+  const HOURLY_TO = 6;
   const PLAN_SLOT = '21:00';
   const NOTIF_COPY = {
     session_start: ["يلا بينا، التايمر قاعد مستنيك", "أول خمس دقايق وبعدها الدنيا بتمشي", "سيب الموبايل واقعد، نص ساعة بس", "القهوة التركي جاهزة؟ يلا نبدأ ☕", "ابدأ بأي حاجة صغيرة، الباقي هيلحق"],
@@ -327,6 +330,11 @@
     return STUDY_SLOTS.slice();
   }
   function planSlot() { return String((store.settings && store.settings.eveningAt) || PLAN_SLOT); }
+  function hourlySlots() {
+    const out = [];
+    for (let h = HOURLY_FROM; h !== HOURLY_TO; h = (h + 1) % 24) out.push((h < 10 ? '0' : '') + h + ':00');
+    return out;
+  }
   function slotMinutes(hhmm) {
     const m = String(hhmm).match(/^(\d{1,2}):(\d{2})$/);
     return m ? [Number(m[1]), Number(m[2])] : [0, 0];
@@ -382,6 +390,27 @@
         });
       });
     });
+    const busy = {};
+    studySlots().forEach(x => { busy[x] = 1; });
+    busy[planSlot()] = 1;
+    hourlySlots().forEach(slot => {
+      if (busy[slot]) return;                 // the study card or the plan already fills that hour
+      nextTimes(slot, 7).forEach((t, k) => {
+        const sit = studySituation(slot, t.ms);
+        const task = open.length ? open[k % open.length] : null;
+        alarms.push({
+          at: t.ms,
+          tag: 'flow:hour:' + t.day + ':' + slot,
+          kind: 'hour',
+          title: 'Flow',
+          body: notifLine(sit, nextK(sit)),
+          open: '#/tasks',
+          minutes: 0,
+          taskId: String((task && task.id) || ''),
+          dayKey: t.day
+        });
+      });
+    });
     nextTimes(planSlot(), 7).forEach((t, k) => {
       alarms.push({
         at: t.ms,
@@ -411,7 +440,7 @@
         awayDays: 0,
         sessionRunning: !!running
       },
-      alarms: alarms.slice(0, 48)
+      alarms: alarms.slice(0, 96)
     };
   }
 
@@ -3130,15 +3159,27 @@
      normal list is put back a minute and a half later. The wrapper's
      Scheduler.apply skips anything closer than 20 seconds, so 20 was never
      registered at all. */
+  /* the exact title and body of the next notification the app would post, so a
+     test shows the real thing instead of a canned line */
+  function nextAlarmLine() {
+    try {
+      const a = (nativePayload().alarms || []).filter(x => x.at > Date.now()).sort((x, y) => x.at - y.at);
+      const f = a[0];
+      if (f && f.body) return { title: f.title || 'Flow', body: f.body, at: f.at };
+    } catch (e) {}
+    return null;
+  }
+
   function nativeTestAlarm() {
     const b = nativeBridge();
     if (!b || typeof b.setAlarms !== 'function') return false;
+    const real = nextAlarmLine();
     testAlarm = {
       at: Date.now() + 35000,
       tag: 'flow:test:' + Date.now(),
       kind: 'test',
-      title: "Where I'm At",
-      body: 'This is what a nudge looks like. You are all set.',
+      title: (real && real.title) || 'Flow',
+      body: (real && real.body) || 'This is what a nudge looks like. You are all set.',
       open: '#/tasks',
       minutes: 0,
       taskId: '',
@@ -3158,9 +3199,13 @@
     const b = nativeBridge();
     if (b) {
       if (typeof b.testNotification === 'function') {
+        const real = nextAlarmLine();
         let out = null;
-        try { out = b.testNotification(); }
-        catch (e) { try { out = b.testNotification("Where I'm At", 'This is what a nudge looks like. You are all set.'); } catch (e2) { out = null; } }
+        try {
+          out = real ? b.testNotification(real.title, real.body) : b.testNotification();
+        } catch (e) {
+          try { out = b.testNotification(); } catch (e2) { out = null; }
+        }
         const msg = typeof out === 'string' && out ? out : (out === false ? 'The app could not post one' : 'Test notification sent');
         toast(msg.length > 90 ? msg.slice(0, 88) + '\u2026' : msg);
         if (out === false) setTimeout(() => { try { render(); } catch (e) {} }, 300);
@@ -3172,7 +3217,8 @@
     }
     if (!('Notification' in window)) { toast('This browser cannot show notifications'); return; }
     if (Notification.permission !== 'granted') { askPush(); return; }
-    showNotification('Flow', 'This is what a nudge looks like. You are all set.').then(() => toast('Test notification sent'));
+    const real = nextAlarmLine();
+    showNotification((real && real.title) || 'Flow', (real && real.body) || 'This is what a nudge looks like. You are all set.').then(() => toast('Test notification sent'));
   }
 
   function checkEvening() {
@@ -3332,7 +3378,7 @@
       <div class="set-line"><span class="set-lbl">Study item 2</span><span class="set-num set-time"><input type="time" value="${esc(study[1])}" data-study="1"></span></div>
       <div class="set-line"><span class="set-lbl">Study item 3</span><span class="set-num set-time"><input type="time" value="${esc(study[2])}" data-study="2"></span></div>
       <div class="set-line"><span class="set-lbl">Daily plan</span><span class="set-num set-time"><input type="time" value="${esc(st.eveningAt || '21:00')}" data-time="eveningAt"></span></div>
-      <p class="set-hint">Study items bring the next learning card at those three times. The daily plan looks back on the day. Both fire from the installed app${wrap ? ' as Android notifications' : ''}.</p>
+      <p class="set-hint">Study items bring the next learning card at those three times. The daily plan looks back on the day. Every other hour between 4 PM and 6 AM brings a short nudge built from that day, and nothing arrives from 6 AM to 4 PM. All of it fires from the installed app${wrap ? ' as Android notifications' : ''}.</p>
     </div>
 
     <div class="sec"><span class="sec-n">05</span>Data</div>
