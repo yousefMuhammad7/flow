@@ -656,7 +656,7 @@
         syncRememberIds();
         syncSetMeta({ at: Date.now(), err: 0, ver: Number((p.doc && p.doc.ver) || 0) });
         paintSync();
-        if (changed) { syncApplying = true; save(); syncApplying = false; render(); }
+        if (changed) { if (storeSource === 'empty') { storeSource = 'flow'; real = true; } syncApplying = true; save(); syncApplying = false; render(); }
       });
     }).catch(() => {}).then(() => { syncBusy = false; });
   }
