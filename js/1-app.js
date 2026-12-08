@@ -364,7 +364,204 @@
     return dailyItems().filter(it => !isJunkNote(it));
   }
 
+  // Notes live in topics so related ones sit together. The filter on the list
+  // and the Previous/Next walk both use this order.
+  const NOTE_TOPICS = [
+    { name: 'English', re: /english|إنجليزي/i },
+    { name: 'Networking', re: /\bOSI\b|\bARP\b|\bDNS\b|\bDHCP\b|\bTCP\b|\bUDP\b|\bOSPF\b|subnet|layer\s*\d|طبقة/i },
+    { name: 'Security', re: /SEC504|SIEM|phish|\bIOC\b|event id|\bMFA\b|\bCIA\b|false positive|malware|brute|4625|4740/i }
+  ];
+
+  // Every topic gets a filter chip, whether or not it holds a note yet, so the
+  // filter is never narrower than the list.
+  const NOTE_ORDER = ['Security', 'Networking', 'English', 'General'];
+
+  function topicOf(it) {
+    const n = noteShape(it);
+    const hay = [n.term, n.def, (n.keyPoints || []).join(' ')].join(' ');
+    for (let i = 0; i < NOTE_TOPICS.length; i++) {
+      if (NOTE_TOPICS[i].re.test(hay)) return NOTE_TOPICS[i].name;
+    }
+    return 'General';
+  }
+
+  function noteGroups() {
+    const map = {};
+    dailyNotes().forEach(it => {
+      const tp = topicOf(it);
+      (map[tp] = map[tp] || []).push(it);
+    });
+    return NOTE_ORDER.filter(n => map[n]).map(n => ({ name: n, items: map[n] }));
+  }
+
+  function noteSeq() {
+    const f = S.noteFilter || 'all';
+    const groups = noteGroups();
+    const picked = f === 'all' ? groups : groups.filter(g => g.name === f);
+    return picked.reduce((acc, g) => acc.concat(g.items), []);
+  }
+
   const hasArabic = t => /[\u0600-\u06FF]/.test(String(t || ''));
+
+  // Notes the app wrote in Arabic before the English-only rule. The English
+  // body is authored here, term for term, and fills in once on load.
+  const NOTE_EN = {
+  "2026-12-08-soc-layer2": {
+    "term": "OSI Layer 2",
+    "def": "The Data Link layer.",
+    "points": [
+      "Works with the MAC address.",
+      "The switch operates at this layer.",
+      "Two devices on the same network share it."
+    ],
+    "example": ""
+  },
+  "2026-12-07-soc-dhcp": {
+    "term": "DHCP",
+    "def": "Hands out IP addresses to devices when they join the network.",
+    "points": [
+      "The four steps are called DORA: Discover, Offer, Request, Ack.",
+      "A device asks for an address before it can use the network."
+    ],
+    "example": ""
+  },
+  "2026-12-07-soc-4740": {
+    "term": "Event ID 4740",
+    "def": "An account locked after too many failed sign-ins.",
+    "points": [
+      "It follows a run of Event ID 4625 failures.",
+      "A lockout can be the attack or the protection, depending on the source."
+    ],
+    "example": ""
+  },
+  "2026-12-07-soc-ioc": {
+    "term": "IOC",
+    "def": "An artifact or sign that an intrusion actually happened.",
+    "points": [
+      "A connection to a strange domain, or a file that changed on its own.",
+      "An indicator is evidence to investigate, not proof by itself."
+    ],
+    "example": ""
+  },
+  "2026-12-06-soc-false-positive": {
+    "term": "False positive",
+    "def": "An alert that fires without a real attack, so it costs the analyst time.",
+    "points": [
+      "A real attack that fires an alert is a true positive.",
+      "Tune the rule that fired instead of ignoring the alert."
+    ],
+    "example": ""
+  },
+  "2026-12-06-osi-l4": {
+    "term": "Layer 4: Transport",
+    "def": "The transport layer carries data between hosts.",
+    "points": [
+      "TCP is reliable and ordered, but slower.",
+      "UDP is fast with no guarantee."
+    ],
+    "example": ""
+  },
+  "2026-12-06-osi-arp": {
+    "term": "ARP",
+    "def": "Layer 2.",
+    "points": [
+      "It asks who holds an IP address, and the owner answers with its MAC address.",
+      "A forged reply that steals the address is ARP spoofing."
+    ],
+    "example": ""
+  },
+  "2026-12-05-siem-alert": {
+    "term": "SIEM alert",
+    "def": "A rule in the SIEM fired.",
+    "points": [
+      "Rule: repeated failed sign-ins followed by a success.",
+      "15 failures on one account, then a successful sign-in from the same host."
+    ],
+    "example": ""
+  },
+  "2026-12-05-4625": {
+    "term": "Windows Event ID 4625",
+    "def": "A failed sign-in attempt.",
+    "points": [
+      "Twenty of them in a minute from one host is a brute-force pattern.",
+      "Check the source host and the account before locking anything."
+    ],
+    "example": ""
+  },
+  "2026-12-05-phishing": {
+    "term": "Phishing",
+    "def": "A message that gets you to tap a link or type a password on a fake site.",
+    "points": [
+      "Signs: urgency, a strange sender name, a link that differs from the company's.",
+      "Open the site yourself instead of using the link."
+    ],
+    "example": ""
+  },
+  "2026-12-04-dns": {
+    "term": "DNS",
+    "def": "Turns a site name into an IP address, like a phone book for the internet.",
+    "points": [
+      "If DNS is down, the connection works but sites do not open.",
+      "A ping to an IP that answers while sites fail points at DNS."
+    ],
+    "example": ""
+  },
+  "2026-12-04-mfa": {
+    "term": "MFA",
+    "def": "A second step of verification blocks sign-in even when the password is stolen.",
+    "points": [
+      "The second step is usually a code from an app.",
+      "An app code is safer than an SMS code, because SMS can be intercepted."
+    ],
+    "example": ""
+  },
+  "2026-12-04-eventid": {
+    "term": "Event ID 4740",
+    "def": "An account locked after too many failed sign-ins.",
+    "points": [
+      "The first question is which host the failures came from."
+    ],
+    "example": ""
+  },
+  "dl1": {
+    "term": "CIA Triad",
+    "def": "The three pillars of security.",
+    "points": [
+      "Confidentiality: only authorised people see the data.",
+      "Integrity: data is not changed without permission.",
+      "Availability: the data and the systems are there when they are needed."
+    ],
+    "example": ""
+  },
+  "dl2": {
+    "term": "Event ID 4625",
+    "def": "A failed Windows sign-in.",
+    "points": [
+      "40 failures in two minutes on one account is password guessing.",
+      "The source IP shows where the attempts come from."
+    ],
+    "example": ""
+  },
+  "dl3": {
+    "term": "DHCP",
+    "def": "How a device gets its IP.",
+    "points": [
+      "A device joins the network with no address and asks for one.",
+      "The DHCP server answers with an IP, the subnet mask, the gateway and DNS."
+    ],
+    "example": ""
+  }
+};
+
+  function migrateNotesEn() {
+    const list = (store.items && store.items.daily) || [];
+    let changed = false;
+    list.forEach(it => {
+      if (it && !it.en && NOTE_EN[it.id]) { it.en = NOTE_EN[it.id]; changed = true; }
+    });
+    if (changed) save();
+    return changed;
+  }
 
   function noteShape(it) {
     const stored = it && it.en && typeof it.en === 'object' ? it.en : null;
@@ -391,13 +588,14 @@
         needsEn: false
       };
     }
-    // No English body stored yet: show the original text rather than a half-translation.
+    // Notes are English only. Anything without an English body says so instead
+    // of showing Arabic, which the app never displays.
     return {
       date: it.time || stamp(createdOf(it)),
       term: String(it.title || ''),
-      def: String(it.sub || ''),
-      keyPoints: cleanPoints(paras),
-      example: exampleFromBody(),
+      def: '',
+      keyPoints: [],
+      example: '',
       needsEn: true
     };
   }
@@ -583,8 +781,8 @@
     </div>`;
   }
 
-  function railChips(options, current, kind) {
-    return `<div class="pills" role="tablist" aria-label="Filter">` + options.map(op => {
+  function railChips(options, current, kind, scroll) {
+    return `<div class="pills${scroll ? ' pills-scroll' : ''}" role="tablist" aria-label="Filter">` + options.map(op => {
       const val = typeof op === 'string' ? op : op.value;
       const label = typeof op === 'string' ? op : op.label;
       const on = current === val;
@@ -638,13 +836,13 @@
           <p class="hero-say">${esc(l1)}<br><span>${esc(l2.replace(/\.$/, ''))}<i>.</i></span></p>
           ${isToday && open > 0 ? `<button type="button" class="hero-note hero-note-btn" data-act="open-tasks">${esc(note)}</button>` : `<span class="hero-note">${esc(note)}</span>`}
         </div>
-        <div class="ring" role="img" aria-label="${min} of ${g} minutes">
+        <button type="button" class="ring" data-act="goal-edit" aria-label="${min} of ${g} minutes. Edit the daily goal">
           ${ringMarkup()}
-          <div class="ring-core">
+          <span class="ring-core">
             <b id="ringNum"${showTimer ? ' class="time"' : ''}>${num}</b>
             <span id="ringCap">${cap}</span>
-          </div>
-        </div>
+          </span>
+        </button>
       </div>
       <dl class="hero-stats">
         <div><dt>Left</dt><dd id="lgLeft">${left}<small>m</small></dd></div>
@@ -1109,7 +1307,7 @@
         </span>
         <span class="draft-body">
           <span class="draft-name" dir="auto">${esc(en(d.name) || 'Untitled')}</span>
-          <span class="draft-meta">${stamp(d.at)}</span>
+          <span class="draft-meta"><span>${stamp(d.at)}</span>${safeLink(d.link) ? `<span class="draft-link">${icon('link')}${esc(hostOf(d.link))}</span>` : ''}</span>
         </span>
       </button>`;
     }).join('') + `</div>`
@@ -1132,7 +1330,7 @@
         + emptyBlock('No notes yet', 'Write the first thing worth keeping.', 'Add note', 'daily');
     }
 
-    const rows = all.map(it => {
+    const rowFor = it => {
       const n = noteShape(it);
       const line = n.def || n.keyPoints[0] || '';
       return `<button class="daily-row" data-daily="${esc(it.id)}">
@@ -1143,12 +1341,19 @@
         </span>
         <span class="dchev">${icon('chev')}</span>
       </button>`;
-    }).join('');
+    };
+    const groups = noteGroups();
+    const filter = S.noteFilter || 'all';
+    const shown = filter === 'all' ? groups : groups.filter(g => g.name === filter);
+    const body = shown.length ? shown.map(g => `<section class="block note-group">
+        <div class="note-group-head"><b>${esc(g.name)}</b><span>${g.items.length}</span></div>
+        <div class="list-card"><div class="list-stack">${g.items.map(rowFor).join('')}</div></div>
+      </section>`).join('')
+      : emptyBlock(`No notes in ${filter}`, 'Nothing is filed under this topic yet.', null, null);
 
-    return pageHead('Daily', `${total} note${total === 1 ? '' : 's'} · newest first`, 'daily', 'Add note')
-      + `<section class="block">
-        <div class="list-card"><div class="list-stack">${rows}</div></div>
-      </section>`;
+    return pageHead('Daily', `${total} note${total === 1 ? '' : 's'} · grouped by topic`, 'daily', 'Add note')
+      + railChips([{ value: 'all', label: 'All' }, ...NOTE_ORDER.map(n => ({ value: n, label: n }))], filter, 'notefilter', true)
+      + body;
   }
 
   /* ── profile / settings ────────────────────────────────── */
@@ -1677,25 +1882,45 @@
       </div>
       ${S.noteMenu ? `<div class="note-menu"><button data-vact="edit-daily">Edit note</button><button class="danger" data-vact="del-daily">Delete note</button></div>` : ''}
       <div class="viewer-body note-body">
-        <span class="viewer-date">${esc(n.date)}</span>
-        <h1 class="viewer-title" id="viewerTitle" dir="auto">${esc(n.term)}</h1>
-        ${n.def ? `<section class="note-block">
-          <span class="nb-label">What it is</span>
-          <p dir="auto">${esc(n.def)}</p>
-        </section>` : ''}
-        ${n.keyPoints.length ? `<section class="note-block">
-          <span class="nb-label">Key points</span>
-          <ul class="nb-list">${n.keyPoints.map(p => `<li dir="auto">${esc(p)}</li>`).join('')}</ul>
-        </section>` : ''}
-        ${n.example ? `<section class="note-block">
-          <span class="nb-label">Example</span>
-          <p dir="auto">${esc(n.example)}</p>
-        </section>` : ''}
+        <div class="note-card">
+          <span class="viewer-date">${esc(n.date)}</span>
+          <h1 class="viewer-title" id="viewerTitle" dir="auto">${esc(n.term)}</h1>
+          ${n.def ? `<section class="note-block">
+            <span class="nb-label">What it is</span>
+            <p dir="auto">${esc(n.def)}</p>
+          </section>` : ''}
+          ${n.keyPoints.length ? `<section class="note-block">
+            <span class="nb-label">Key points</span>
+            <div class="nb-list">${n.keyPoints.map(p => `<div class="nb-item${/[\u0590-\u08FF]/.test(p) ? ' rtl' : ''}"><span class="nb-dot" aria-hidden="true"></span><p class="nb-text" dir="auto">${esc(p)}</p></div>`).join('')}</div>
+          </section>` : ''}
+          ${n.example ? `<section class="note-block">
+            <span class="nb-label">Example</span>
+            <p dir="auto">${esc(n.example)}</p>
+          </section>` : ''}
+          ${n.needsEn ? `<section class="note-block">
+            <p class="nb-pending">No English text for this note yet. Open the note menu and edit it to write one.</p>
+          </section>` : ''}
+        </div>
+        ${(() => {
+          const list = noteSeq();
+          const i = list.findIndex(x => x.id === it.id);
+          const total = list.length;
+          if (total < 2) return '';
+          const prev = i > 0 ? list[i - 1] : null;
+          const next = i >= 0 && i < total - 1 ? list[i + 1] : null;
+          return `<div class="note-nav">
+            <button type="button" class="nav-btn" data-vact="note-prev"${prev ? '' : ' disabled'} aria-label="Previous note">${icon('back')}Previous</button>
+            <span class="nav-count">${i + 1} of ${total}</span>
+            <button type="button" class="nav-btn next" data-vact="note-next"${next ? '' : ' disabled'} aria-label="Next note">Next${icon('chev')}</button>
+          </div>`;
+        })()}
       </div>`;
     }
     if (S.viewer.kind === 'draft') {
       const d = drafts().find(x => x.id === S.viewer.id);
       if (!d) return '';
+      const link = safeLink(d.link);
+      const head = link ? hostOf(link) : '';
       return `
       <div class="viewer-top">
         <button class="vbtn" data-vact="close" aria-label="Back">${icon('back')}</button>
@@ -1704,10 +1929,11 @@
       </div>
       <div class="viewer-body">
         ${d.src ? `<figure class="viewer-photo"><img src="${esc(d.src)}" alt=""></figure>`
+          : link ? `<div class="link-card viewer-link">${linkPreviewMarkup(link)}</div>`
           : `<div class="viewer-blank ${catClass(d.cat)}" aria-hidden="true"><span>${esc((d.name || '·').trim().charAt(0).toUpperCase() || '·')}</span></div>`}
         <span class="viewer-date">${esc(d.cat || 'Draft')} · ${stamp(d.at)}</span>
-        <h1 class="viewer-title" id="viewerTitle" dir="auto">${esc(en(d.name) || 'Untitled')}</h1>
-        ${safeLink(d.link) ? `<a class="vlink" href="${esc(safeLink(d.link))}" target="_blank" rel="noopener">${icon('link')}${esc(hostOf(d.link))}</a>` : ''}
+        <h1 class="viewer-title" id="viewerTitle" dir="auto">${esc(en(d.name) || head || 'Untitled')}</h1>
+        ${link ? `<a class="btn-main vopen" href="${esc(link)}" target="_blank" rel="noopener">${icon('link')}Open link</a>` : ''}
         <div class="viewer-foot"><button class="btn-danger" data-vact="del-draft">Delete draft</button></div>
       </div>`;
     }
@@ -2198,24 +2424,62 @@
       </div>`;
   }
 
+  function linkPreviewMarkup(link) {
+    const safe = safeLink(link);
+    if (!safe) {
+      return `<span class="lk-empty">${icon('link')}<span>Nothing pasted yet. A link on its own is a whole draft.</span></span>`;
+    }
+    const host = hostOf(safe);
+    let path = '';
+    try { path = new URL(safe).pathname.replace(/\/$/, ''); } catch (e) {}
+    return `<span class="lk-badge">${esc((host[0] || 'l').toUpperCase())}</span>
+      <span class="lk-main"><b>${esc(host)}</b><small>${esc(path || 'link')}</small></span>
+      <span class="lk-ok">${icon('check')}</span>`;
+  }
+
+  function paintLinkPreview() {
+    const box = $('#linkPreview');
+    if (!box || !S.sheet) return;
+    const inp = $('#draftLink');
+    box.innerHTML = linkPreviewMarkup(inp ? inp.value : '');
+  }
+
   function sheetMarkupDraft() {
     const edit = S.sheet.mode === 'edit';
     const d = edit ? drafts().find(x => x.id === S.sheet.id) : null;
     if (edit && !d) return '';
     const cat = S.sheet.cat || (d && d.cat) || 'Buy later';
-    const photo = S.sheet.photo || (d && d.src) || '';
-    return sheetTitle(edit ? 'Edit draft' : 'New draft') + `
-      <button type="button" class="photo-btn" id="photoPick" data-act="pick-photo" aria-label="Add a photo">
-        ${photo ? `<img src="${esc(photo)}" alt="">` : `<span class="ph">${icon('camera')}Add a photo</span>`}
-      </button>
-      <input type="file" id="photoInput" accept="image/*" hidden>
-      <label class="f-field">
-        <span class="f-label">Name it</span>
-        <input class="f-input" id="draftName" type="text" dir="auto" maxlength="80" autocomplete="off" value="${esc(d ? d.name : '')}" placeholder="e.g. Standing desk lamp">
+    const photo = S.sheet.photoCleared ? '' : (S.sheet.photo || (d && d.src) || '');
+    const link = S.sheet.link != null ? S.sheet.link : ((d && d.link) || '');
+    const mode = S.sheet.srcMode || (photo ? 'photo' : 'link');
+    const name = S.sheet.name != null ? S.sheet.name : (d ? d.name : '');
+    const host = safeLink(link) ? hostOf(link) : '';
+    const srcRow = `<div class="src-tabs" role="group" aria-label="What is this draft">
+        <button type="button" class="src-tab${mode === 'link' ? ' on' : ''}" data-act="draft-src" data-mode="link">Link</button>
+        <button type="button" class="src-tab${mode === 'camera' ? ' on' : ''}" data-act="draft-src" data-mode="camera">Camera</button>
+        <button type="button" class="src-tab${mode === 'photo' ? ' on' : ''}" data-act="draft-src" data-mode="photo">Photo</button>
+      </div>`;
+    const linkBody = `<label class="f-field">
+        <span class="f-label">Paste a link</span>
+        <input class="f-input" id="draftLink" type="url" inputmode="url" autocomplete="off" value="${esc(link)}" placeholder="https://…">
       </label>
+      <div class="link-card" id="linkPreview">${linkPreviewMarkup(link)}</div>`;
+    const tile = (act, label) => `<button type="button" class="photo-btn" data-act="${act}" aria-label="${label}">
+        <span class="ph">${icon('camera')}${label}</span>
+      </button>`;
+    const photoBody = photo
+      ? `<div class="photo-wrap"><img src="${esc(photo)}" alt="">
+           <button type="button" class="photo-x" data-act="clear-photo" aria-label="Remove photo">${icon('x')}</button>
+         </div>
+         <div class="photo-row"><button type="button" class="btn-ghost" data-act="${mode === 'camera' ? 'pick-camera' : 'pick-photo'}">${mode === 'camera' ? 'Retake' : 'Change photo'}</button></div>`
+      : (mode === 'camera' ? tile('pick-camera', 'Take a photo') : tile('pick-photo', 'Choose from your photos'));
+    return sheetTitle(edit ? 'Edit draft' : 'New draft') + srcRow + `
+      <input type="file" id="photoInput" accept="image/*" hidden>
+      <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+      ${mode === 'link' ? linkBody : photoBody}
       <label class="f-field">
-        <span class="f-label">Link (optional)</span>
-        <input class="f-input" id="draftLink" type="url" autocomplete="off" value="${esc(d && d.link ? d.link : '')}" placeholder="https://…">
+        <span class="f-label">Name<b>optional</b></span>
+        <input class="f-input" id="draftName" type="text" dir="auto" maxlength="80" autocomplete="off" value="${esc(name)}" placeholder="${mode === 'link' ? (host ? esc(host) : 'Fills in from the link') : 'e.g. Standing desk lamp'}">
       </label>
       <div class="f-field">
         <span class="f-label">Category</span>
@@ -2320,6 +2584,24 @@
 
   function toggleFreeze() { setFreeze(!freezeOpen); }
   function closeFreeze() { if (freezeOpen) setFreeze(false); }
+
+  function sheetMarkupGoal() {
+    const cur = goal();
+    const presets = [60, 90, 120, 180];
+    return sheetTitle('Daily goal') + `
+      <p class="goal-hint">Focused minutes that make a full day.</p>
+      <div class="goal-presets">
+        ${presets.map(n => `<button type="button" class="goal-preset${n === cur ? ' on' : ''}" data-act="goal-preset" data-min="${n}">${n}</button>`).join('')}
+      </div>
+      <label class="f-field">
+        <span class="f-label">Exact minutes</span>
+        <input class="f-input" id="goalMinInput" type="number" inputmode="numeric" min="15" max="600" step="5" value="${cur}">
+      </label>
+      <div class="sheet-actions">
+        <button type="button" class="btn-main" data-act="goal-save">Save</button>
+        <button type="button" class="btn-ghost" data-act="goal-cancel">Cancel</button>
+      </div>`;
+  }
 
   function sheetMarkupConfirm() {
     const c = S.confirm || {};
@@ -2551,12 +2833,15 @@
       case 'restore': return sheetMarkupRestore();
       case 'plan': return sheetMarkupPlan();
       case 'confirm': return sheetMarkupConfirm();
+      case 'goal': return sheetMarkupGoal();
       case 'opentasks': return sheetMarkupOpenTasks();
       default: return '';
     }
   }
 
   function renderSheet() {
+    const box = $('#sheet');
+    if (box) box.classList.toggle('dialog', !!(S.sheet && S.sheet.kind === 'goal'));
     $('#sheetBody').innerHTML = sheetMarkup();
   }
 
@@ -2609,17 +2894,20 @@
   }
 
   function saveDraft() {
-    const name = ($('#draftName') || {}).value ? $('#draftName').value.trim() : '';
+    const typed = ($('#draftName') || {}).value ? $('#draftName').value.trim() : '';
     const link = safeLink(($('#draftLink') || {}).value || '');
     const current = S.sheet.mode === 'edit' ? drafts().find(x => x.id === S.sheet.id) : null;
     const cat = S.sheet.cat || (current && current.cat) || 'Buy later';
     const photo = S.sheet.photo || '';
-    if (!name) { shakeEl($('#draftName')); return; }
+    // a link alone, a camera shot alone, or a photo alone is a whole draft
+    if (!typed && !link && !photo) { toast('Add a link or a photo'); return; }
+    const name = typed || (link ? hostOf(link) : 'Photo');
     if (S.sheet.mode === 'edit') {
       const d = drafts().find(x => x.id === S.sheet.id);
       if (d) {
         d.name = name; d.cat = cat; d.link = link || null;
-        if (photo && photo !== d.src) d.src = photo;
+        if (S.sheet.photoCleared) d.src = null;
+        else if (photo && photo !== d.src) d.src = photo;
         d.u = Date.now();
       }
       closeSheet(); save(); render(); renderViewer(); toast('Changes saved');
@@ -2712,6 +3000,7 @@
   }
 
   function paintPhotoPreview() {
+    if (S.sheet && S.sheet.kind === 'draft') { renderSheet(); return; }
     const btn = $('#photoPick');
     if (!btn) return;
     const photo = S.sheet && S.sheet.photo;
@@ -3351,6 +3640,7 @@
     const subAct = e.target.closest('.task [data-act], .missed-block [data-act], .mv-actions [data-act], .mv-card [data-act], .hero [data-act]');
     if (subAct) {
       const act = subAct.dataset.act;
+      if (act === 'goal-edit') { openSheet('goal'); return; }
       if (act === 'subs') {
         const id = subAct.closest('.task').dataset.id;
         S.openSubs = S.openSubs === id ? null : id;
@@ -3423,6 +3713,8 @@
     const filter = e.target.closest('[data-filter]');
     if (filter) { S.appFilter = filter.dataset.filter; render(); return; }
 
+    const nf = e.target.closest('[data-notefilter]');
+    if (nf) { S.noteFilter = nf.dataset.notefilter; render(); return; }
     const ctype = e.target.closest('[data-ctype]');
     if (ctype) { S.courseFilter = ctype.dataset.ctype; render(); return; }
 
@@ -3741,6 +4033,28 @@
     if (!act) return;
     if (act.dataset.act === 'tsub-add') { addDraftSub(); return; }
     if (act.dataset.act === 'pick-photo') { const f = $('#photoInput'); if (f) f.click(); return; }
+    if (act.dataset.act === 'pick-camera') { const f = $('#camInput'); if (f) f.click(); return; }
+    if (act.dataset.act === 'goal-preset') {
+      const inp = $('#goalMinInput');
+      if (inp) inp.value = act.dataset.min;
+      $$('.goal-preset').forEach(b => b.classList.toggle('on', b === act));
+      return;
+    }
+    if (act.dataset.act === 'goal-cancel') { closeSheet(); return; }
+    if (act.dataset.act === 'goal-save') {
+      const inp = $('#goalMinInput');
+      const n = Math.max(15, Math.min(600, Math.round(Number(inp && inp.value) || 0)));
+      if (!n) { if (inp) shakeEl(inp); return; }
+      store.settings = store.settings || {};
+      store.settings.dayGoalMin = n;
+      save();
+      closeSheet();
+      render();
+      toast('Daily goal set to ' + n + ' min');
+      return;
+    }
+    if (act.dataset.act === 'draft-src') { if (S.sheet) { S.sheet.srcMode = act.dataset.mode; renderSheet(); } return; }
+    if (act.dataset.act === 'clear-photo') { if (S.sheet) { S.sheet.photo = ''; S.sheet.photoCleared = true; renderSheet(); } return; }
     if (act.dataset.act === 'sheet-close') { closeSheet(); return; }
     if (act.dataset.act === 'app-edit') { openSheet('app', { mode: 'edit', id: S.sheet.id }); return; }
     if (act.dataset.act === 'sheet-save') {
@@ -3777,6 +4091,10 @@
       if (e.target.id === 'taskNotes') { S.sheet.notes = e.target.value; return; }
       if (e.target.id === 'taskSub') { S.sheet.subDraft = e.target.value; return; }
     }
+    if (S.sheet && S.sheet.kind === 'draft') {
+      if (e.target.id === 'draftName') { S.sheet.name = e.target.value; return; }
+      if (e.target.id === 'draftLink') { S.sheet.link = e.target.value; paintLinkPreview(); return; }
+    }
     if (e.target.id === 'courseProgress') {
       e.target.style.setProperty('--p', e.target.value + '%');
       const v = $('#progVal');
@@ -3799,7 +4117,7 @@
       $$('#dayChips .f-chip').forEach(c => c.classList.toggle('on', c.dataset.tday === S.sheet.day));
       return;
     }
-    if (e.target.id !== 'photoInput') return;
+    if (e.target.id !== 'photoInput' && e.target.id !== 'camInput') return;
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     shrinkPhoto(file, data => {
@@ -3817,6 +4135,19 @@
     if (act.dataset.vact === 'note-menu') { S.noteMenu = !S.noteMenu; renderViewer(); return; }
     if (act.dataset.vact === 'close') closeViewer();
     if (act.dataset.vact === 'edit-daily') { S.noteMenu = false; openSheet('daily', { mode: 'edit', id }); }
+    if (act.dataset.vact === 'note-prev' || act.dataset.vact === 'note-next') {
+      const list = noteSeq();
+      const i = list.findIndex(x => x.id === id);
+      const j = act.dataset.vact === 'note-prev' ? i - 1 : i + 1;
+      if (i >= 0 && j >= 0 && j < list.length) {
+        S.viewer = { kind: 'daily', id: list[j].id };
+        S.noteMenu = false;
+        renderViewer();
+        const v = $('#viewer');
+        if (v) v.scrollTop = 0;
+      }
+      return;
+    }
     if (act.dataset.vact === 'del-daily') { S.noteMenu = false; askDelete('note', () => deleteDaily(id)); }
     if (act.dataset.vact === 'edit-draft') openSheet('draft', { mode: 'edit', id });
     if (act.dataset.vact === 'del-draft') askDelete('draft', () => deleteDraft(id));
@@ -3868,6 +4199,7 @@
   rollRepeats();
   seedApplications();
   applyTheme();
+  migrateNotesEn();
   const hash = (location.hash || '').replace('#/', '');
   if (ROUTES.includes(hash)) S.tab = hash;
   (function ensureFreezePop() {
