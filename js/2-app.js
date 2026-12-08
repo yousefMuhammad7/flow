@@ -666,14 +666,9 @@
     syncTimer = setTimeout(syncNow, 2500);
   }
   function syncWatch() {
-    /* every 3 s while a session is running, otherwise every 10 s, so the server is
-       only asked what it already knows and the free allowance is never at risk */
-    clearTimeout(liveTimer);
-    const tick = () => {
-      if (!document.hidden) livePing();
-      liveTimer = setTimeout(tick, store.live ? 3000 : 10000);
-    };
-    liveTimer = setTimeout(tick, store.live ? 3000 : 10000);
+    /* every 3 s while the app is on screen; a hidden app asks nothing at all */
+    clearInterval(liveTimer);
+    liveTimer = setInterval(() => { if (!document.hidden) livePing(); }, 3000);
   }
   function livePing() {
     if (!syncLinked() || typeof fetch !== 'function') return;
