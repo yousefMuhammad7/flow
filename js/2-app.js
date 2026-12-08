@@ -353,6 +353,55 @@
     return raw;
   }
 
+  /* A note is one fixed shape: definition, key points, one example.
+     Junk rows (a note whose whole title is "Task") never render. */
+  function isJunkNote(it) {
+    const t = String(it && it.title || '').trim().toLowerCase();
+    return !t || t === 'task' || t === 'note' || t === 'daily note';
+  }
+
+  function dailyNotes() {
+    return dailyItems().filter(it => !isJunkNote(it));
+  }
+
+  const hasArabic = t => /[\u0600-\u06FF]/.test(String(t || ''));
+
+  function noteShape(it) {
+    const stored = it && it.en && typeof it.en === 'object' ? it.en : null;
+    const paras = dailyParagraphs(it);
+    const exampleFromBody = () => {
+      let found = '';
+      paras.forEach(p => {
+        const bare = p.replace(/^[-*•]\s*/, '');
+        if (!found && /^(example|e\.g\.|for example)\b[:：]?/i.test(bare)) {
+          found = bare.replace(/^(example|e\.g\.|for example)\b[:：]?\s*/i, '');
+        }
+      });
+      return found;
+    };
+    const cleanPoints = list => list.filter(p => !/[?\u061F]\s*$/.test(p) && !/^(question|سؤال)\b[:：]?/i.test(p));
+
+    if (stored) {
+      return {
+        date: it.time || stamp(createdOf(it)),
+        term: String(stored.term || it.title || ''),
+        def: String(stored.def || ''),
+        keyPoints: cleanPoints((stored.points || []).map(String)),
+        example: String(stored.example || ''),
+        needsEn: false
+      };
+    }
+    // No English body stored yet: show the original text rather than a half-translation.
+    return {
+      date: it.time || stamp(createdOf(it)),
+      term: String(it.title || ''),
+      def: String(it.sub || ''),
+      keyPoints: cleanPoints(paras),
+      example: exampleFromBody(),
+      needsEn: true
+    };
+  }
+
   function hostOf(link) {
     try { return new URL(link).hostname.replace(/^www\./, ''); } catch (e) { return 'open link'; }
   }
@@ -637,6 +686,7 @@
           <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="${S.openMenu === t.id}">${icon('more')}</button>
           ${S.openMenu === t.id ? `<div class="tmenu" role="menu">
             ${!t.done && isToday ? `<button data-act="rowstart" role="menuitem">Focus ${SESSION_MIN} min</button>` : ''}
+            <button data-act="move" role="menuitem">Move to another day</button>
             <button class="danger" data-act="delete" role="menuitem">Delete task</button>
           </div>` : ''}
         </div>
@@ -664,7 +714,65 @@
         <span class="count">${done} / ${tasks.length}</span>
       </div>
       ${body}
+    </section>` + (isToday ? missedMarkup() : '');
+  }
+
+  function applyPlan() {
+    const picks = $$('#sheetBody [data-plan]').filter(el => el.checked).map(el => el.dataset.plan);
+    if (!picks.length) { toast('Pick at least one'); return; }
+    const moved = [];
+    picks.forEach(id => {
+      const t = (store.tasks || []).find(x => x.id === id);
+      if (t) { moved.push({ id: t.id, from: t.date }); t.date = TODAY; t.carried = true; t.u = Date.now(); }
+    });
+    S.lastPlan = moved; store.lastPlan = moved;
+    save(); closeSheet(); S.tab = 'tasks'; render();
+    toast(moved.length + (moved.length === 1 ? ' added to today' : ' added to today'));
+  }
+
+  function missedTasks() {
+    return (store.tasks || [])
+      .filter(t => t && t.date && t.date < TODAY && !t.done && !t.skipped)
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }
+
+  function missedMarkup() {
+    const list = missedTasks();
+    const canUndo = !!((store.lastPlan || S.lastPlan || []).length);
+    if (!list.length && !canUndo) return '';
+    const rows = list.slice(0, 8).map(t => `<div class="missed-row" data-missed="${esc(t.id)}">
+        <span class="mr-main"><b dir="auto">${esc(en(t.title))}</b><small>${esc(shortDate(t.date))}${t.tag && t.tag !== 'General' ? ' · ' + esc(t.tag) : ''}</small></span>
+        <button type="button" class="mr-btn" data-act="bring" data-id="${esc(t.id)}">Bring to today</button>
+      </div>`).join('');
+    return `<section class="block">
+      <div class="block-head">
+        <h2>Missed</h2>
+        <span class="count">${list.length || ''}</span>
+      </div>
+      <div class="list-card">
+        ${rows}
+        <div class="missed-foot">
+          <button type="button" class="btn-soft" data-act="plan">Plan my day</button>
+          ${canUndo ? `<button type="button" class="btn-ghost" data-act="plan-undo">Undo last plan</button>` : ''}
+        </div>
+      </div>
+      <p class="muted-note">Nothing moves on its own. These stay on their day until you bring one forward.</p>
     </section>`;
+  }
+
+  function sheetMarkupPlan() {
+    const list = missedTasks();
+    if (!list.length) return sheetTitle('Plan my day') + '<p class="f-hint">Nothing is missed. Today is clear.</p>';
+    const rows = list.map(t => `<label class="plan-row">
+        <input type="checkbox" data-plan="${esc(t.id)}">
+        <span class="pl-main"><b dir="auto">${esc(en(t.title))}</b><small>${esc(shortDate(t.date))}${t.est ? ' · ' + t.est + 'm' : ''}</small></span>
+      </label>`).join('');
+    return sheetTitle('Plan my day') + `
+      <p class="f-hint">Pick what comes to today. Nothing else moves.</p>
+      <div class="plan-list">${rows}</div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-main" data-act="plan-apply">Add the ones I picked</button>
+      </div>`;
   }
 
   function weekMarkup() {
@@ -679,6 +787,7 @@
       if (st) cls.push('s-' + st);
       if (ds === S.date) cls.push('on');
       if (ds > TODAY) cls.push('future');
+      if (ds === TODAY) cls.push('today');
       cells.push(`<button class="${cls.join(' ')}" data-date="${ds}" aria-label="${longDate(ds)}"${ds === S.date ? ' aria-current="date"' : ''}>
         <span class="dow">${DOW1[(d.getDay() + 6) % 7]}</span>
         <span class="num">${d.getDate()}</span>
@@ -710,7 +819,9 @@
     if (!on) return;
     const sr = strip.getBoundingClientRect();
     const br = on.getBoundingClientRect();
-    strip.scrollLeft += br.left - sr.left - (strip.clientWidth - br.width) / 2;
+    const want = strip.scrollLeft + (br.left - sr.left) - (strip.clientWidth - br.width) / 2;
+    const cell = br.width || 46;
+    strip.scrollLeft = Math.max(0, Math.round(want / cell) * cell);
   }
 
   function calMonthDate() {
@@ -736,6 +847,7 @@
       if (ds === S.date) cls.push('on');
       if (ds === TODAY) cls.push('today');
       if (ds > TODAY) cls.push('future');
+      if (ds === TODAY) cls.push('today');
       const dots = n ? new Array(Math.min(n, 3)).fill('<i class="cd ' + (st || 'planned') + '"></i>').join('') : '';
       cells.push(`<button class="${cls.join(' ')}" data-cal-day="${ds}" aria-label="${longDate(ds)}"${ds === S.date ? ' aria-current="date"' : ''}>
         <span class="cnum">${d}</span><span class="cdots">${dots}</span>
@@ -784,22 +896,11 @@
   }
 
   function wireWeekSwipe() {
+    // The strip is a free horizontal scroller: dragging it never changes the
+    // selected day. Only tapping a chip does that.
     const strip = $('#weekStrip');
     if (!strip) return;
-    let x0 = null, y0 = null;
-    strip.addEventListener('touchstart', e => {
-      const t = e.touches[0];
-      if (!t) return;
-      x0 = t.clientX; y0 = t.clientY;
-    }, { passive: true });
-    strip.addEventListener('touchend', e => {
-      if (x0 == null) return;
-      const t = e.changedTouches[0];
-      if (!t) { x0 = null; return; }
-      const dx = t.clientX - x0, dy = t.clientY - y0;
-      x0 = null;
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) shiftMonth(dx < 0 ? 1 : -1);
-    }, { passive: true });
+    strip.addEventListener('touchmove', e => { e.stopPropagation(); }, { passive: true });
   }
 
   function tasksView() {
@@ -939,37 +1040,31 @@
 
   /* ── daily ─────────────────────────────────────────────── */
   function dailyView() {
-    const all = dailyItems();
+    const all = dailyNotes();
     const total = all.length;
-    const feature = all[0];
-    const earlier = all.slice(1);
 
     if (!total) {
       return pageHead('Daily', 'One note a day', 'daily', 'Add note')
         + emptyBlock('No notes yet', 'Write the first thing worth keeping.', 'Add note', 'daily');
     }
 
-    const featureMarkup = `<button class="daily-feature" data-daily="${esc(feature.id)}">
-      <span class="df-date">${esc(feature.time || stamp(createdOf(feature)))}</span>
-      <h3 dir="auto">${esc(en(feature.title))}</h3>
-      ${feature.sub ? `<p dir="auto">${esc(feature.sub)}</p>` : ''}
-      <span class="df-cta">Read note ${icon('chev')}</span>
-    </button>`;
-
-    const earlierMarkup = earlier.length ? `<section class="block">
-      <div class="block-head"><h2>Earlier</h2><span class="meta">${earlier.length} note${earlier.length === 1 ? '' : 's'}</span></div>
-      <div class="list-card"><div class="list-stack">
-        ${earlier.map(it => `<button class="daily-row" data-daily="${esc(it.id)}">
-          <span class="d-date">${esc(it.time || stamp(createdOf(it)))}</span>
-          <span class="dmain"><b dir="auto">${esc(en(it.title))}</b>${it.sub ? `<small dir="auto">${esc(it.sub)}</small>` : ''}</span>
-          <span class="dchev">${icon('chev')}</span>
-        </button>`).join('')}
-      </div></div>
-    </section>` : '';
+    const rows = all.map(it => {
+      const n = noteShape(it);
+      const line = n.def || n.keyPoints[0] || '';
+      return `<button class="daily-row" data-daily="${esc(it.id)}">
+        <span class="d-date">${esc(n.date)}</span>
+        <span class="dmain">
+          <b dir="auto">${esc(n.term)}</b>
+          ${line ? `<small dir="auto">${esc(line)}</small>` : ''}
+        </span>
+        <span class="dchev">${icon('chev')}</span>
+      </button>`;
+    }).join('');
 
     return pageHead('Daily', `${total} note${total === 1 ? '' : 's'} · newest first`, 'daily', 'Add note')
-      + featureMarkup
-      + earlierMarkup;
+      + `<section class="block">
+        <div class="list-card"><div class="list-stack">${rows}</div></div>
+      </section>`;
   }
 
   /* ── profile / settings ────────────────────────────────── */
@@ -1489,19 +1584,29 @@
     if (S.viewer.kind === 'daily') {
       const it = dailyItems().find(x => x.id === S.viewer.id);
       if (!it) return '';
-      const paras = dailyParagraphs(it);
+      const n = noteShape(it);
       return `
       <div class="viewer-top">
         <button class="vbtn" data-vact="close" aria-label="Back">${icon('back')}</button>
         <span class="vlabel">Daily note</span>
-        <button class="vpill" data-vact="edit-daily">Edit</button>
+        <button class="vbtn" data-vact="note-menu" aria-label="Note menu">${icon('more')}</button>
       </div>
-      <div class="viewer-body">
-        <span class="viewer-date">${esc(it.time || stamp(createdOf(it)))}</span>
-        <h1 class="viewer-title" id="viewerTitle" dir="auto">${esc(en(it.title))}</h1>
-        ${it.sub ? `<p class="viewer-lede" dir="auto">${esc(it.sub)}</p>` : ''}
-        ${paras.length ? `<div class="viewer-text">${paras.map(p => `<p dir="auto">${esc(p)}</p>`).join('')}</div>` : ''}
-        <div class="viewer-foot"><button class="btn-danger" data-vact="del-daily">Delete note</button></div>
+      ${S.noteMenu ? `<div class="note-menu"><button data-vact="edit-daily">Edit note</button><button class="danger" data-vact="del-daily">Delete note</button></div>` : ''}
+      <div class="viewer-body note-body">
+        <span class="viewer-date">${esc(n.date)}</span>
+        <h1 class="viewer-title" id="viewerTitle" dir="auto">${esc(n.term)}</h1>
+        ${n.def ? `<section class="note-block">
+          <span class="nb-label">What it is</span>
+          <p dir="auto">${esc(n.def)}</p>
+        </section>` : ''}
+        ${n.keyPoints.length ? `<section class="note-block">
+          <span class="nb-label">Key points</span>
+          <ul class="nb-list">${n.keyPoints.map(p => `<li dir="auto">${esc(p)}</li>`).join('')}</ul>
+        </section>` : ''}
+        ${n.example ? `<section class="note-block">
+          <span class="nb-label">Example</span>
+          <p dir="auto">${esc(n.example)}</p>
+        </section>` : ''}
       </div>`;
     }
     if (S.viewer.kind === 'draft') {
@@ -1539,11 +1644,13 @@
   }
 
   function openViewer(kind, id) {
+    S.noteMenu = false;
     S.viewer = { kind, id };
     renderViewer();
   }
 
   function closeViewer() {
+    S.noteMenu = false;
     S.viewer = null;
     renderViewer();
   }
@@ -1862,7 +1969,7 @@
       { k: S.date, l: shortDate(S.date) }
     ].filter((x, i, arr) => arr.findIndex(y => y.k === x.k) === i);
     const prios = [{ k: 'low', l: 'Low' }, { k: 'medium', l: 'Normal' }, { k: 'high', l: 'High' }];
-    const reps = [{ k: 'never', l: 'Never' }, { k: 'daily', l: 'Daily' }, { k: 'weekdays', l: 'Weekdays' }, { k: 'weekly', l: 'Weekly' }];
+    const reps = [{ k: 'never', l: 'Never' }, { k: 'daily', l: 'Daily' }, { k: 'weekdays', l: 'Weekdays' }, { k: 'weekly', l: 'Weekly' }, { k: 'every3', l: 'Every 3 days' }];
 
     return sheetTitle('New task') + `
       <form id="taskForm" novalidate>
@@ -2278,6 +2385,7 @@
       case 'log': return sheetMarkupLog();
       case 'share': return sheetMarkupShare();
       case 'restore': return sheetMarkupRestore();
+      case 'plan': return sheetMarkupPlan();
       default: return '';
     }
   }
@@ -2370,12 +2478,34 @@
     const time = ($('#dailyTime') || {}).value ? $('#dailyTime').value.trim() : '';
     const body = ($('#dailyBody') || {}).value ? $('#dailyBody').value.trim() : '';
     if (!title) { shakeEl($('#dailyTitle')); return; }
+    // A note keeps its own English text. English-authored text becomes the stored
+    // English body; Arabic source is kept as-is and stays marked for translation.
+    const english = !hasArabic(title + ' ' + sub + ' ' + body);
+    const buildEn = () => {
+      const paras = body.split('\n').map(x => x.trim()).filter(Boolean)
+        .filter(x => !/[?\u061F]\s*$/.test(x));
+      let example = '';
+      const points = [];
+      paras.forEach(x => {
+        const bare = x.replace(/^[-*•]\s*/, '');
+        if (!example && /^(example|e\.g\.|for example)\b[:：]?/i.test(bare)) {
+          example = bare.replace(/^(example|e\.g\.|for example)\b[:：]?\s*/i, '');
+        } else points.push(bare);
+      });
+      return { term: title, def: sub, points, example };
+    };
     if (S.sheet.mode === 'edit') {
       const it = dailyItems().find(x => x.id === S.sheet.id);
-      if (it) Object.assign(it, { title, sub, time: time || it.time || '', body, u: Date.now() });
+      if (it) {
+        Object.assign(it, { title, sub, time: time || it.time || '', body, u: Date.now() });
+        if (english) it.en = buildEn();
+        else if (it.en) delete it.en;
+      }
       closeSheet(); save(); render(); renderViewer(); toast('Changes saved');
     } else {
-      items().daily.unshift({ title, sub, status: '', progress: 0, time: time || stamp(Date.now()), type: 'video', body, id: uid(), created: Date.now(), src: 'mine' });
+      const rec = { title, sub, status: '', progress: 0, time: time || stamp(Date.now()), type: 'video', body, id: uid(), created: Date.now(), src: 'mine' };
+      if (english) rec.en = buildEn();
+      items().daily.unshift(rec);
       save(); closeSheet(); render(); toast('Note added');
     }
   }
@@ -2818,14 +2948,21 @@
     list.slice().forEach(t => {
       const rep = t.repeat || 'never';
       if (rep === 'never' || !t.date || t.date >= TODAY) return;
+      if (t.lastRoll === TODAY) return;
       let due = null;
       if (rep === 'daily') due = TODAY;
       else if (rep === 'weekdays') due = (dow === 0 || dow === 6) ? null : TODAY;
       else if (rep === 'weekly') due = parseISO(t.date).getDay() === dow ? TODAY : null;
+      else if (rep === 'every3') {
+        const gap = Math.round((parseISO(TODAY) - parseISO(t.date)) / 86400000);
+        due = gap > 0 && gap % 3 === 0 ? TODAY : null;
+      }
       if (!due) return;
       const key = due + '|' + String(t.title || '').trim().toLowerCase();
       if (have.has(key)) return;
       have.add(key);
+      t.lastRoll = TODAY;
+      t.skipped = TODAY;
       add.push(Object.assign({}, t, {
         id: 'v3-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4),
         date: due,
@@ -3012,6 +3149,20 @@
     }
 
     const day = e.target.closest('.day');
+    if (day && S.moveTask) {
+      const t = (store.tasks || []).find(x => x.id === S.moveTask);
+      if (t) {
+        t.date = day.dataset.date;
+        t.u = Date.now();
+        save();
+        toast('Moved to ' + shortDate(t.date));
+      }
+      S.moveTask = null;
+      S.date = day.dataset.date;
+      S.openMenu = null;
+      render();
+      return;
+    }
     if (day) {
       S.date = day.dataset.date;
       S.openMenu = null;
@@ -3030,7 +3181,7 @@
       if (sa === 'restore-file') { const f = $('#restoreFile'); if (f) f.click(); return; }
     }
 
-    const subAct = e.target.closest('.task [data-act]');
+    const subAct = e.target.closest('.task [data-act], .missed-row [data-act], .missed-foot [data-act]');
     if (subAct) {
       const act = subAct.dataset.act;
       if (act === 'subs') {
@@ -3051,6 +3202,26 @@
         return;
       }
       if (act === 'share-image') { shareImage(); return; }
+      if (act === 'move') {
+        const id = subAct.closest('.task').dataset.id;
+        S.moveTask = id;
+        S.openMenu = null;
+        render();
+        toast('Tap a day below to move it');
+        return;
+      }
+      if (act === 'bring') {
+        const t = (store.tasks || []).find(x => x.id === subAct.dataset.id);
+        if (t) { t.date = TODAY; t.carried = true; t.u = Date.now(); save(); render(); toast('Brought to today'); }
+        return;
+      }
+      if (act === 'plan') { openSheet('plan'); return; }
+      if (act === 'plan-undo') {
+        ((store.lastPlan || S.lastPlan) || []).forEach(x => { const t = (store.tasks || []).find(y => y.id === x.id); if (t) t.date = x.from; });
+        store.lastPlan = []; S.lastPlan = null; save(); render(); toast('Plan undone');
+        return;
+      }
+      if (act === 'plan-apply') { applyPlan(); return; }
       if (act === 'sub-toggle' || act === 'sub-del' || act === 'sub-add') {
         const task = subAct.closest('.task');
         const id = task.dataset.id;
@@ -3257,6 +3428,7 @@
       if (sa === 'share-image') { shareImage(); return; }
       if (sa === 'restore-paste') { applyRestoreText(($('#pasteBackup') || {}).value || ''); return; }
       if (sa === 'restore-file') { const rf = $('#restoreFile'); if (rf) rf.click(); return; }
+      if (sa === 'plan-apply') { applyPlan(); return; }
     }
 
     const est = e.target.closest('[data-est]');
@@ -3395,9 +3567,10 @@
     const act = e.target.closest('[data-vact]');
     if (!act || !S.viewer) return;
     const id = S.viewer.id;
+    if (act.dataset.vact === 'note-menu') { S.noteMenu = !S.noteMenu; renderViewer(); return; }
     if (act.dataset.vact === 'close') closeViewer();
-    if (act.dataset.vact === 'edit-daily') openSheet('daily', { mode: 'edit', id });
-    if (act.dataset.vact === 'del-daily') deleteDaily(id);
+    if (act.dataset.vact === 'edit-daily') { S.noteMenu = false; openSheet('daily', { mode: 'edit', id }); }
+    if (act.dataset.vact === 'del-daily') { S.noteMenu = false; deleteDaily(id); }
     if (act.dataset.vact === 'edit-draft') openSheet('draft', { mode: 'edit', id });
     if (act.dataset.vact === 'del-draft') deleteDraft(id);
   });
