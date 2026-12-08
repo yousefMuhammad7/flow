@@ -3892,3 +3892,23 @@ body[data-sum="b"] .sum-bar { border-radius: 5px 5px 0 0; }
 .sum-tip b { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 }
+
+/* mobile profile: the two secondary actions join the app's language, and the page rhythm tightens */
+@media (max-width: 899px) {
+  body[data-tab="profile"] .ghost-row { gap: 9px; margin: 12px 0 14px; }
+  body[data-tab="profile"] .list-card + .sec { margin-top: 18px; }
+  body[data-tab="profile"] .app { padding-bottom: 44px; }
+  body[data-tab="profile"] .ghost-row .btn-ghost {
+    height: 44px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line-2);
+    border-radius: 13px;
+    box-shadow: 0 1px 2px rgba(18, 33, 28, .05);
+  }
+  body[data-tab="profile"] .ghost-row .btn-ghost:active { background: var(--soft); }
+  body[data-tab="profile"] .app3 { margin-bottom: 12px; }
+  body[data-tab="profile"] .view { padding-bottom: calc(50px + env(safe-area-inset-bottom, 0px)); }
+}
