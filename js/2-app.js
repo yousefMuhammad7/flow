@@ -232,10 +232,151 @@
     } catch (e) {}
   }
 
+  /* ── the wrapper app's alarms, owned by Flow ─────────────
+     The installed app asks this page for the schedule instead of keeping its
+     own copy, so stopping the old app cannot leave dead reminders behind.
+     Payload (contract v1): { v:1, src:"flow", items:[{ at, tag, kind, title,
+     body, open, minutes, taskId }] }. at is absolute epoch ms; tag is unique
+     per occurrence; the wrapper replaces the whole list on every call and
+     drops past entries and anything past 7 days. */
+  const NATIVE_FEED = 'https://where-im-at-push.yousefmuhammad217.workers.dev/items';
+  const STUDY_SLOTS = ['16:00', '20:00', '00:00'];
+  const PLAN_SLOT = '21:00';
+  let nativeJson = '';
+  let nativeTimer = null;
+
+  function nativeBridge() {
+    return (typeof window !== 'undefined' && window.WiaAndroid) ? window.WiaAndroid : null;
+  }
+  function studySlots() {
+    const a = store.settings && store.settings.studyAt;
+    if (Array.isArray(a) && a.length === 3 && a.every(x => /^\d{1,2}:\d{2}$/.test(String(x)))) return a.map(String);
+    return STUDY_SLOTS.slice();
+  }
+  function planSlot() { return String((store.settings && store.settings.eveningAt) || PLAN_SLOT); }
+  function slotMinutes(hhmm) {
+    const m = String(hhmm).match(/^(\d{1,2}):(\d{2})$/);
+    return m ? [Number(m[1]), Number(m[2])] : [0, 0];
+  }
+  function nextTimes(hhmm, count) {
+    const hm = slotMinutes(hhmm);
+    const out = [];
+    const d = new Date();
+    d.setHours(hm[0], hm[1], 0, 0);
+    if (d.getTime() <= Date.now() + 60000) d.setDate(d.getDate() + 1);
+    for (let i = 0; i < count; i++) {
+      out.push({ ms: d.getTime(), day: iso(d) });
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+  function feedItems() {
+    const c = store.itemsCache;
+    return c && Array.isArray(c.items) ? c.items : [];
+  }
+  function feedLine(item) {
+    return String((item && item.t) || '').split('\n').map(x => x.trim()).filter(Boolean)[0].slice(0, 140);
+  }
+  function syncKey() {
+    try { return localStorage.getItem('wia.synck') || ''; } catch (e) { return ''; }
+  }
+  function nativePayload() {
+    const items = feedItems();
+    const open = store.tasks.filter(t => t.date === TODAY && !t.done);
+    const mins = minutesOn(TODAY);
+    const goalMin = Number((store.settings || {}).dayGoalMin) || 120;
+    const sess = Math.max(5, Number((store.settings || {}).sessionMin) || SESSION_MIN);
+    const alarms = [];
+    studySlots().forEach((slot, si) => {
+      nextTimes(slot, 7).forEach((t, k) => {
+        const item = items.length ? items[(si * 7 + k) % items.length] : null;
+        const task = open.length ? open[k % open.length] : null;
+        alarms.push({
+          at: t.ms,
+          tag: 'flow:study:' + slot,
+          kind: 'study',
+          title: 'Study item',
+          body: feedLine(item) || 'A short block now keeps the day alive.',
+          open: '#/tasks',
+          minutes: Math.round(sess),
+          taskId: String((task && task.id) || ''),
+          dayKey: t.day
+        });
+      });
+    });
+    const planBody = (open.length ? open.length + (open.length === 1 ? ' task left' : ' tasks left') : 'Nothing left today')
+      + ' · ' + mins + ' of ' + goalMin + ' min';
+    nextTimes(planSlot(), 7).forEach(t => {
+      alarms.push({
+        at: t.ms,
+        tag: 'flow:plan:' + planSlot(),
+        kind: 'plan',
+        title: 'Daily plan',
+        body: planBody,
+        open: '#/tasks',
+        minutes: 0,
+        taskId: '',
+        dayKey: t.day
+      });
+    });
+    alarms.sort((a, b) => a.at - b.at);
+    return {
+      v: 2,
+      dayKey: TODAY,
+      key: syncKey(),
+      context: {
+        goalMin: goalMin,
+        minutesToday: mins,
+        quietFrom: -1,
+        quietTo: -1,
+        awayDays: 0,
+        sessionRunning: !!running
+      },
+      alarms: alarms.slice(0, 48)
+    };
+  }
+
+  function flowNativeSchedule() {
+    const b = nativeBridge();
+    if (!b || typeof b.setAlarms !== 'function') return false;
+    let json = '';
+    try { json = JSON.stringify(nativePayload()); } catch (e) { return false; }
+    if (json === nativeJson) return false;
+    nativeJson = json;
+    try { b.setAlarms(json); } catch (e) { return false; }
+    return true;
+  }
+  function queueNativeSchedule() {
+    if (!nativeBridge()) return;
+    clearTimeout(nativeTimer);
+    nativeTimer = setTimeout(flowNativeSchedule, 800);
+  }
+  function refreshFeed() {
+    if (typeof fetch !== 'function') return;
+    fetch(NATIVE_FEED, { cache: 'no-store' })
+      .then(r => r.json())
+      .then(d => {
+        if (!d || !Array.isArray(d.items)) return;
+        store.itemsCache = {
+          at: Date.now(),
+          items: d.items.slice(0, 12).map(x => ({ id: String(x.id || ''), t: String(x.t || ''), at: String(x.at || '') }))
+        };
+        save();
+      })
+      .catch(() => {});
+  }
+  function nativeSession(fn, arg) {
+    const b = nativeBridge();
+    if (!b || typeof b[fn] !== 'function') return;
+    try { arg === undefined ? b[fn]() : b[fn](arg); }
+    catch (e) { try { if (arg !== undefined) b[fn](JSON.stringify(arg)); } catch (e2) {} }
+  }
+
   function save() {
     // Flow never writes to wia.v1 or anything else the live app owns.
     if (storeSource === 'empty') return;
     try { localStorage.setItem(real ? FLOW_KEY : DEMO_KEY, JSON.stringify(store)); } catch (e) {}
+    queueNativeSchedule();
   }
 
   function loadPrefs() {
@@ -2410,7 +2551,7 @@
 
   function checkEvening() {
     const st = store.settings || (store.settings = {});
-    const m = String(st.eveningAt || '20:00').match(/^(\d{1,2}):(\d{2})$/);
+    const m = String(st.eveningAt || '21:00').match(/^(\d{1,2}):(\d{2})$/);
     if (!m) return;
     const target = Number(m[1]) * 60 + Number(m[2]);
     const now = new Date();
@@ -2444,6 +2585,7 @@
     const look = st.focusTheme === 'rings' || st.focusTheme === 'plain' ? 'rings' : 'duck';
     const dark = prefs.theme === 'dark';
     const chip = (attr, key, val, cur, label) => `<button class="s-chip${String(cur) === String(val) ? ' on' : ''}" ${attr}="${key}" data-val="${val}">${label}</button>`;
+    const study = studySlots();
     const freezesLeft = freezes();
     const lastBackup = prefs.lastBackup ? shortDate(prefs.lastBackup) : 'never';
 
@@ -2510,11 +2652,11 @@
         <button class="btn-ghost" data-act="push">${('Notification' in window) && Notification.permission === 'granted' ? 'Notifications on' : 'Allow notifications'}</button>
         <button class="btn-ghost" data-act="test-notif">Send a test notification</button>
       </div>
-      <div class="set-line">
-        <span class="set-lbl">Evening reminder</span>
-        <span class="set-num"><input type="time" value="${esc(st.eveningAt || '20:00')}" data-time="eveningAt"></span>
-      </div>
-      <p class="set-hint">A nudge at that time on days with nothing logged yet.</p>
+      <div class="set-line"><span class="set-lbl">Study item 1</span><span class="set-num set-time"><input type="time" value="${esc(study[0])}" data-study="0"></span></div>
+      <div class="set-line"><span class="set-lbl">Study item 2</span><span class="set-num set-time"><input type="time" value="${esc(study[1])}" data-study="1"></span></div>
+      <div class="set-line"><span class="set-lbl">Study item 3</span><span class="set-num set-time"><input type="time" value="${esc(study[2])}" data-study="2"></span></div>
+      <div class="set-line"><span class="set-lbl">Daily plan</span><span class="set-num set-time"><input type="time" value="${esc(st.eveningAt || '21:00')}" data-time="eveningAt"></span></div>
+      <p class="set-hint">Study items bring the next learning card at those three times. The daily plan looks back on the day. Both fire from the installed app.</p>
     </div>
 
     <div class="sec"><span class="sec-n">05</span>Data</div>
@@ -2882,10 +3024,12 @@
       running.endsAt = Date.now() + running.pauseLeft;
       syncFocusPause();
       updateTimer();
+      nativeSession('studyResume');
     } else {
       running.pauseLeft = Math.max(0, running.endsAt - Date.now());
       running.paused = true;
       syncFocusPause();
+      nativeSession('studyPause');
     }
   }
 
@@ -4330,10 +4474,13 @@
     clearInterval(ticker);
     ticker = setInterval(updateTimer, 250);
     updateTimer();
+    const t = running.taskId ? store.tasks.find(x => x.id === running.taskId) : null;
+    nativeSession('studyStart', { durationMs: Math.round(running.total), subject: t ? String(t.title || '') : '', taskId: running.taskId || '' });
   }
 
   function collectSession() {
     if (!running) return { mins: 0, taskId: null, elapsed: 0, total: 0 };
+    nativeSession('studyStop');
     const total = running.total;
     const elapsed = Math.min(total, total - remainingMs());
     const mins = Math.max(0, Math.round(elapsed / 60000));
@@ -4895,6 +5042,15 @@
       save(); render(); toast('Saved');
       return;
     }
+    const stEl = e.target.closest('[data-study]');
+    if (stEl) {
+      const cfg = store.settings || (store.settings = {});
+      const arr = studySlots();
+      arr[Number(stEl.dataset.study)] = stEl.value;
+      cfg.studyAt = arr;
+      save(); toast('Saved');
+      return;
+    }
     const tm = e.target.closest('[data-time]');
     if (tm) {
       store.settings = store.settings || {};
@@ -5402,6 +5558,8 @@
 
   /* ── boot ──────────────────────────────────────────────── */
   store = loadStore();
+  flowNativeSchedule();
+  refreshFeed();
   applyPrefs();
   placeNav();
   rollRepeats();
@@ -5416,7 +5574,12 @@
   checkEvening();
   setInterval(checkEvening, 300000);
   setTimeout(() => { syncOldApp(false); }, 0);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkEvening(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    checkEvening();
+    flowNativeSchedule();
+    refreshFeed();
+  });
   const hash = (location.hash || '').replace('#/', '');
   if (ROUTES.includes(hash)) S.tab = hash;
   (function ensureFreezePop() {

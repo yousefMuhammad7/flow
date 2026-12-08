@@ -3959,3 +3959,6 @@ body[data-tab="settings"] .ghost-row { flex: none; }
 body[data-tab="settings"] .ghost-row .btn-ghost,
 body[data-tab="settings"] .set-act { flex: none; min-height: 44px; }
 body[data-tab="settings"] .set-counts > span { white-space: nowrap; }
+/* a 12-hour time field needs room for its AM/PM half, or it clips */
+body[data-tab="settings"] .set-num.set-time { width: 128px; }
+body[data-tab="settings"] .set-num.set-time input { flex: 1; min-width: 0; text-align: center; }
