@@ -3575,3 +3575,145 @@ html[data-theme="dark"] .duck-tap { background: rgba(16, 29, 25, .82) !important
   .ttitle { font-size: 13px; }
   .tmeta { font-size: 11.5px; }
 }
+
+/* ── desktop: the timer page, ported from the old Where I'm At file ── */
+.desk {
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 8px 0 26px;
+  text-align: left;
+}
+.desk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.desk-date {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .015em;
+  color: var(--muted);
+}
+.desk-add {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color .15s, color .15s, transform .12s var(--ease);
+}
+.desk-add .ic { width: 18px; height: 18px; stroke-width: 2; }
+.desk-add:hover { border-color: var(--brand); color: var(--brand-deep); }
+.desk-add:active { transform: scale(.94); }
+
+.tp {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 22px 16px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background:
+    radial-gradient(125% 150% at 100% 0%, var(--brand-tint-2) 0%, rgba(238, 250, 245, 0) 58%),
+    var(--surface);
+  box-shadow: 0 26px 52px -42px rgba(18, 33, 28, .45);
+}
+.tp-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tp-kicker {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tp-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.tp-live i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); }
+.tp-live.live { color: var(--brand-deep); }
+.tp-live.live i { background: var(--brand); box-shadow: 0 0 0 3px var(--brand-tint); animation: focusPulse 2.4s ease-in-out infinite; }
+.tp-live.paused { color: var(--amber); }
+.tp-live.paused i { background: var(--amber); }
+.tp-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 8px;
+}
+.tp-num { min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+.tp-num b {
+  font-size: clamp(58px, 8.6vh, 80px);
+  line-height: .82;
+  font-weight: 800;
+  letter-spacing: -.065em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.tp-num span { font-size: 10px; font-weight: 600; color: var(--muted); }
+.tp-go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 46px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--night);
+  color: var(--mint);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: -.005em;
+  cursor: pointer;
+  transition: background .15s, transform .12s var(--ease), color .15s;
+}
+.tp-go .ic { width: 15px; height: 15px; flex: none; }
+.tp-go:hover { background: #1b3a2f; }
+.tp-go:active { transform: scale(.97); }
+.tp-go.is-run { background: var(--brand-tint); color: var(--brand-deep); }
+.tp-go.is-run:hover { background: var(--brand); color: #06241c; }
+.tp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.desk .block { margin-top: 24px; }
+.desk .block-head { margin: 0 2px 10px; }
+.desk .task-row { grid-template-columns: 28px minmax(0, 1fr) 30px; gap: 12px; padding: 13px 15px; }
+.desk .ttitle { font-size: 14.5px; }
+.desk .task + .task { margin-top: 1px; }
+.desk .tasklist { gap: 9px; }
+.desk .subs { margin-left: 43px; }
+
+@media (min-width: 900px) {
+  body[data-tab="tasks"] .app { max-width: 720px; }
+  body[data-tab="tasks"] .topbar { padding-top: 26px; padding-bottom: 0; }
+  body[data-tab="tasks"] .topbar-r { display: none; }
+  body[data-tab="tasks"] .wordmark { font-size: 32px; }
+  body[data-tab="tasks"] .wordmark span { font-size: 37px; }
+  body[data-tab="tasks"] .view { animation: none; }
+  body[data-tab="tasks"] .tabbar { display: none; }
+}

@@ -1400,7 +1400,51 @@
   }
 
   function tasksView() {
+    if (isDesk()) return deskView();
     return tasksHead(S.date) + heroMarkup(S.date) + weekMarkup() + tasksMarkup(S.date);
+  }
+
+  /* ── desktop: the timer page, ported from the old Where I'm At file ── */
+  const DESK_MQ = '(min-width: 900px)';
+  function isDesk() { return !!(window.matchMedia && window.matchMedia(DESK_MQ).matches); }
+
+  function deskView() {
+    const tasks = tasksOn(TODAY);
+    const done = tasks.filter(t => t.done).length;
+    const open = tasks.length - done;
+    const min = minutesOn(TODAY);
+    const g = goal();
+    const d = parseISO(TODAY);
+    const live = running ? (running.paused ? 'paused' : 'live') : 'ready';
+    const cap = running ? 'left in this block' : 'ready when you are';
+    return `
+    <section class="desk" id="desk" aria-label="Today's focus">
+      <header class="desk-head">
+        <span class="desk-date">${DOW[d.getDay()]} · ${d.getDate()} ${MONTH[d.getMonth()]}</span>
+        <button class="desk-add" data-add="task" aria-label="Add task">${icon('plus')}</button>
+      </header>
+      <section class="tp" aria-label="Focus timer">
+        <div class="tp-top">
+          <span class="tp-kicker">Focus block · ${SESSION_MIN} min</span>
+          <span class="tp-live ${live}"><i></i>${live}</span>
+        </div>
+        <div class="tp-row">
+          <div class="tp-num">
+            <b id="ringNum">${running ? clock(remainingMs()) : SESSION_MIN + ':00'}</b>
+            <span id="ringCap">${cap}</span>
+          </div>
+          <button class="tp-go${running ? ' is-run' : ''}" data-act="desk-start" id="cta">
+            ${icon(running ? 'chev' : 'play')}
+            <span id="ctaLabel">${running ? 'Back to focus · ' + clock(remainingMs()) : 'Start ' + SESSION_MIN + ' min'}</span>
+          </button>
+        </div>
+        <div class="tp-foot">
+          <span>${min} of ${g} min today</span>
+          <span>${open ? open + ' left' : tasks.length ? 'all done' : 'no tasks'}</span>
+        </div>
+      </section>
+      ${tasksMarkup(TODAY)}
+    </section>`;
   }
 
   /* ── apps ──────────────────────────────────────────────── */
@@ -4125,6 +4169,7 @@
   function render() {
     const tabChanged = S.tab !== lastPushedTab;
     lastPushedTab = S.tab;
+    document.body.dataset.tab = S.tab;
     if (REAL_TABS.includes(S.tab)) S.lastTab = S.tab;
     $('#streakN').textContent = streak();
     $('#freezeN').textContent = freezes();
@@ -4146,7 +4191,7 @@
         <button type="button" class="btn-main" data-act="restore">Restore a backup</button>
       </div></section>`);
     }
-    if (S.tab === 'tasks') {
+    if (S.tab === 'tasks' && !isDesk()) {
       const g = goal();
       paintRing(running && S.date === TODAY
         ? Math.max(0, remainingMs() / running.total)
@@ -4451,6 +4496,13 @@
       if (act === 'start') {
         if (S.date !== TODAY) { S.date = TODAY; S.tab = 'tasks'; render(); return; }
         if (running) openFocus(); else startTimer(null);
+        return;
+      }
+      if (act === 'desk-start') {
+        // the desk page keeps its own clock, so starting does not throw the focus screen up
+        if (running) { openFocus(); return; }
+        startTimer(null);
+        closeFocus();
         return;
       }
     }
