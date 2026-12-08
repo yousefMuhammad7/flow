@@ -235,13 +235,70 @@
   /* ── the wrapper app's alarms, owned by Flow ─────────────
      The installed app asks this page for the schedule instead of keeping its
      own copy, so stopping the old app cannot leave dead reminders behind.
-     Payload (contract v1): { v:1, src:"flow", items:[{ at, tag, kind, title,
-     body, open, minutes, taskId }] }. at is absolute epoch ms; tag is unique
+     Payload (contract v2): { v:2, dayKey, key, context:{...}, alarms:[{ at, tag,
+     kind, title, body, open, minutes, taskId, dayKey }] }. at is absolute epoch ms; tag is unique
      per occurrence; the wrapper replaces the whole list on every call and
      drops past entries and anything past 7 days. */
   const NATIVE_FEED = 'https://where-im-at-push.yousefmuhammad217.workers.dev/items';
   const STUDY_SLOTS = ['16:00', '20:00', '00:00'];
   const PLAN_SLOT = '21:00';
+  const NOTIF_COPY = {
+    session_start: ["يلا بينا، التايمر قاعد مستنيك", "أول خمس دقايق وبعدها الدنيا بتمشي", "سيب الموبايل واقعد، نص ساعة بس", "القهوة التركي جاهزة؟ يلا نبدأ ☕", "ابدأ بأي حاجة صغيرة، الباقي هيلحق"],
+    mid_session: ["لسه فاضل شوية، وانت ماشي صح", "نص الطريق خلص، كمّل عادي", "خد نفس وارجع تاني بنفس التركيز", "البطة بتقولك كمّل، وانا كمان", "الشغل اللي بتعمله دلوقتي هو الفرق"],
+    no_session_today: ["النهارده لسه مفيهوش ولا دقيقة، نبدأ؟", "اليوم فاضي من المذاكرة، عشر دقايق تكفي", "لو مش قادر تذاكر، افتح بس واقعد", "لسه في وقت، ابدأ بأي فيديو قصير", "يومك لسه أبيض، نلوّنه شوية؟"],
+    missed_two_days: ["وحشتنا، يومين عدّوا من غير ما نقعد", "مش مشكلة، ابدأ من غير ما تحاسب نفسك", "الجلسة الجديدة بتمسح اللي فات", "رجوعك أهم من الغيبة، يلا بينا", "الخطة لسه مستنياك زي ما هي"],
+    streak_at_risk: ["الاستريك محتاج دقايق بس النهارده", "خمس دقايق قبل ما اليوم يخلص ونسلم", "بلاش نكسر السلسلة، دقيقة واحدة تكفي", "الاستريك واقف على آخر نفس، الحق أنقذه", "فاضل شوية على نص الليل، الحقها"],
+    streak_milestone: ["خمس أيام ورا بعض، شغل نضيف يسطا", "عشرة أيام، الاستريك بقى ليه شخصية", "خمسطاشر يوم ورا بعض، ده مش صدفة", "شهر كامل، الاستريك ده بقى حديد", "الرقم ده مكتوب باسمك، متسيبهوش"],
+    task_due: ["عندك تاسك النهارده، والوقت بيجري", "التاسك بتاع النهارده لسه واقف مستنيك", "خد التاسك ده الأول، وبعدها ريّح", "مهمة واحدة بس النهارده، تقدر عليها", "التاسك ده نص ساعة وخلاص، يلا"],
+    evening_plan: ["الساعة تسعة، نرتب بكرة سوا؟", "يلا نكتب خطة بكرة قبل ما تنام", "بكرة عايز إيه؟ اكتبه في دقيقة", "خطة الليل هي اللي بتخلي الصبح أسهل", "قعدة التسعة الصغيرة، خمس دقايق وخلصنا"],
+    day_end_empty: ["اليوم خلص من غير ولا دقيقة، عادي", "مفيش حاجة متسجلة، ومفيش حاجة ضاعت", "نام واقفل اليوم، بكرة صفحة جديدة", "لو تعبان للآخر، النوم راحة مش تقصير", "مش كل يوم شغل، وده طبيعي"],
+    encourage: ["انت أقرب ما تكون، كمّل بس", "شغل صغير كل يوم بيجمع لرقم كبير", "الـSOC مش بعيدة، كل صفحة بتقربك", "انا معاك، لو قعدت تقرا بصوت واطي", "اللي بتعمله استثمار، مش مذاكرة وبس"]
+  };
+  function notifCopy(sit) { const a = NOTIF_COPY[sit]; return Array.isArray(a) && a.length ? a : null; }
+  function notifAnchor() {
+    const s = store.settings || (store.settings = {});
+    let a = s.notifAnchor;
+    if (!a || typeof a !== 'object' || !a.day) {
+      a = s.notifAnchor = { day: TODAY, idx: {} };
+      try { localStorage.setItem(real ? FLOW_KEY : DEMO_KEY, JSON.stringify(store)); } catch (e) {}
+    }
+    if (!a.idx || typeof a.idx !== 'object') a.idx = {};
+    return a;
+  }
+  /* one line per situation, in turn: the stored index moves one step per day,
+     and each further occurrence in the same payload steps on from there */
+  function notifLine(sit, k) {
+    const lines = notifCopy(sit);
+    if (!lines) return '';
+    const a = notifAnchor();
+    const days = Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(a.day)) / 86400000));
+    const base = ((Number(a.idx[sit]) || 0) + days) % lines.length;
+    return lines[(base + (Number(k) || 0)) % lines.length];
+  }
+  function dayShift(key, n) {
+    const d = new Date(String(key) + 'T12:00:00');
+    d.setDate(d.getDate() + n);
+    return iso(d);
+  }
+  /* which line a study nudge carries when there is no card to show; only for
+     the next 12 hours, because Flow cannot know how a later day will go */
+  function studySituation(slot, ms) {
+    if (ms - Date.now() > 12 * 3600 * 1000) return 'encourage';
+    const mins = minutesOn(TODAY);
+    const goalMin = Number((store.settings || {}).dayGoalMin) || 120;
+    const open = (store.tasks || []).filter(t => t.date === TODAY && !t.done);
+    const lateSlot = Number(String(slot).split(':')[0]) === 0;
+    if (lateSlot) {
+      if (mins <= 0) return 'day_end_empty';
+      return mins < goalMin ? 'streak_at_risk' : 'encourage';
+    }
+    if (mins <= 0) {
+      const y = minutesOn(dayShift(TODAY, -1));
+      return (y <= 0 && streak() === 0) ? 'missed_two_days' : 'no_session_today';
+    }
+    if (mins < goalMin && streak() > 0) return 'streak_at_risk';
+    return open.length ? 'task_due' : 'encourage';
+  }
   let nativeJson = '';
   let nativeTimer = null;
 
@@ -275,14 +332,19 @@
     return c && Array.isArray(c.items) ? c.items : [];
   }
   function feedLine(item) {
-    return String((item && item.t) || '').split('\n').map(x => x.trim()).filter(Boolean)[0].slice(0, 140);
+    const first = String((item && item.t) || '').split('\n').map(x => x.trim()).filter(Boolean)[0];
+    return first ? first.slice(0, 140) : '';
   }
   function syncKey() {
     try { return localStorage.getItem('wia.synck') || ''; } catch (e) { return ''; }
   }
   function nativePayload() {
     const items = feedItems();
-    const open = store.tasks.filter(t => t.date === TODAY && !t.done);
+    /* each situation steps to its next line per occurrence, so no line repeats
+       back to back even when two slots share the same situation */
+    const seen = {};
+    const nextK = sit => (seen[sit] = (seen[sit] || 0) + 1) - 1;
+    const open = (store.tasks || []).filter(t => t.date === TODAY && !t.done);
     const mins = minutesOn(TODAY);
     const goalMin = Number((store.settings || {}).dayGoalMin) || 120;
     const sess = Math.max(5, Number((store.settings || {}).sessionMin) || SESSION_MIN);
@@ -296,7 +358,7 @@
           tag: 'flow:study:' + slot,
           kind: 'study',
           title: 'Study item',
-          body: feedLine(item) || 'A short block now keeps the day alive.',
+          body: feedLine(item) || notifLine(studySituation(slot, t.ms), nextK(studySituation(slot, t.ms))),
           open: '#/tasks',
           minutes: Math.round(sess),
           taskId: String((task && task.id) || ''),
@@ -304,15 +366,13 @@
         });
       });
     });
-    const planBody = (open.length ? open.length + (open.length === 1 ? ' task left' : ' tasks left') : 'Nothing left today')
-      + ' · ' + mins + ' of ' + goalMin + ' min';
-    nextTimes(planSlot(), 7).forEach(t => {
+    nextTimes(planSlot(), 7).forEach((t, k) => {
       alarms.push({
         at: t.ms,
         tag: 'flow:plan:' + planSlot(),
         kind: 'plan',
         title: 'Daily plan',
-        body: planBody,
+        body: notifLine('evening_plan', k),
         open: '#/tasks',
         minutes: 0,
         taskId: '',
@@ -340,7 +400,7 @@
     const b = nativeBridge();
     if (!b || typeof b.setAlarms !== 'function') return false;
     let json = '';
-    try { json = JSON.stringify(nativePayload()); } catch (e) { return false; }
+    try { json = JSON.stringify(nativePayload()); } catch (e) { try { console.error('flowNativeSchedule', e && (e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 4).join(' | '))); } catch (e2) {} return false; }
     if (json === nativeJson) return false;
     nativeJson = json;
     try { b.setAlarms(json); } catch (e) { return false; }
@@ -372,6 +432,24 @@
     catch (e) { try { if (arg !== undefined) b[fn](JSON.stringify(arg)); } catch (e2) {} }
   }
 
+  /* launcher icon faces, owned by the installed app; the page only asks it to switch */
+  const ICON_FACES = ['dark', 'light', 'green'];
+  function iconBridge() {
+    const b = nativeBridge();
+    return (b && typeof b.setIcon === 'function' && typeof b.iconState === 'function') ? b : null;
+  }
+  function currentIcon() {
+    const b = iconBridge();
+    if (!b) return '';
+    try { const v = String(b.iconState()); return ICON_FACES.indexOf(v) >= 0 ? v : 'dark'; } catch (e) { return 'dark'; }
+  }
+  function iconRow() {
+    if (!iconBridge()) return '';
+    const cur = currentIcon();
+    const one = (v, l) => `<button class="s-chip${cur === v ? ' on' : ''}" data-icon="${v}">${l}</button>`;
+    return '<div class="set-line"><span class="set-lbl">Launcher icon</span><span class="set-chips">'
+      + one('dark', 'Dark') + one('light', 'Light') + one('green', 'Green') + '</span></div>';
+  }
   function save() {
     // Flow never writes to wia.v1 or anything else the live app owns.
     if (storeSource === 'empty') return;
@@ -2600,6 +2678,7 @@
       <div class="set-line"><span class="set-lbl">Theme</span><span class="set-chips">${chip('data-pref', 'theme', 'light', themeMode(), 'Light')}${chip('data-pref', 'theme', 'dark', themeMode(), 'Dark')}${chip('data-pref', 'theme', 'auto', themeMode(), 'Auto')}</span></div>
       <div class="set-line"><span class="set-lbl">Font</span><span class="set-chips">${chip('data-pref', 'font', 'hand', prefs.font, 'Hand')}${chip('data-pref', 'font', 'clean', prefs.font, 'Clean')}${chip('data-pref', 'font', 'plain', prefs.font, 'Plain')}</span></div>
       <div class="set-line"><span class="set-lbl">Text size</span><span class="set-chips">${chip('data-pref', 'textSize', 's', prefs.textSize, 'S')}${chip('data-pref', 'textSize', 'm', prefs.textSize, 'M')}${chip('data-pref', 'textSize', 'l', prefs.textSize, 'L')}</span></div>
+      ${iconRow()}
       <button class="set-toggle" data-pref="motion" role="switch" aria-checked="${prefs.motion}">
         <span class="set-txt"><b>Reduce motion</b><small>${prefs.motion ? 'On · calm' : 'Off · duck moves'}</small></span>
         <span class="switch${prefs.motion ? ' on' : ''}" aria-hidden="true"><i></i></span>
@@ -4757,6 +4836,18 @@
 
     const editEl = e.target.closest('[data-edit]');
     if (editEl) { editField(editEl.dataset.edit); return; }
+
+    const iconEl = e.target.closest('[data-icon]');
+    if (iconEl) {
+      const b = iconBridge();
+      if (!b) return;
+      let ok = false;
+      try { ok = b.setIcon(iconEl.dataset.icon) !== false; } catch (err) { ok = false; }
+      if (ok && iconEl.parentNode) {
+        iconEl.parentNode.querySelectorAll('[data-icon]').forEach(x => x.classList.toggle('on', x === iconEl));
+      }
+      return;
+    }
 
     const prefEl = e.target.closest('[data-pref]');
     if (prefEl) { setPref(prefEl.dataset.pref, prefEl.dataset.val); return; }
