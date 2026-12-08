@@ -497,6 +497,13 @@
     if (presyncHas()) h += '<button class="set-act" data-act="sync-undo-notes">Bring back notes from the pre-sync copy</button>';
     return h;
   }
+  function dataState() {
+    if (!syncLinked()) return { t: 'Not linked to another device', when: '', ok: false };
+    const m = syncMeta();
+    if (m.err) return { t: syncLabel(), when: '', ok: false };
+    if (m.at) return { t: 'Phone and desktop match', when: new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), ok: true };
+    return { t: 'Linked, waiting for the first sync', when: '', ok: false };
+  }
   function syncLabel() {
     if (!syncLinked()) return 'Off · not linked';
     const m = syncMeta();
@@ -3212,22 +3219,43 @@
     </div>
 
     <div class="sec"><span class="sec-n">05</span>Data</div>
-    <div class="set-card">
-      <button class="set-act" data-act="old-sync">Sync from the old app</button>
-      <div class="set-line"><span class="set-lbl">Old app sync</span><span class="set-val">${esc(oldSyncLabel())}</span></div>
-      ${syncRows()}
-      <button class="set-act" data-act="export">Export a backup</button>
-      <button class="set-act" data-act="restore">Restore from backup</button>
-      <input type="file" id="restoreFile" accept="application/json,.json" hidden>
-      <div class="set-line"><span class="set-lbl">Last backup</span><span class="set-val">${esc(lastBackup)}</span></div>
-      <button class="set-act danger" data-act="reset">Replace everything</button>
-      <p class="set-hint">Replace clears Flow's own copy and re-copies from your live app. Nothing is deleted from your other app.</p>
-      <div class="set-counts">
-        <span><b>${store.tasks.length}</b>Tasks</span>
-        <span><b>${(store.sessions || []).length}</b>Sessions</span>
-        <span><b>${courses().length}</b>Courses</span>
-        <span><b>${apps().length}</b>Apps</span>
-        <span><b>${drafts().length}</b>Drafts</span>
+    <div class="data-sec">
+      <p class="data-grp">Both devices</p>
+      <div class="set-card">
+        <div class="data-status">
+          <div class="data-line"><i class="data-dot${dataState().ok ? '' : ' off'}"></i><b>${esc(dataState().t)}</b>${dataState().when ? `<span class="data-when">${esc(dataState().when)}</span>` : ''}</div>
+          <p class="data-sub">${store.tasks.length} tasks &middot; ${(store.sessions || []).length} sessions &middot; ${courses().length} courses &middot; ${apps().length} applications</p>
+        </div>
+        <button class="data-main" data-act="sync-now">Sync now</button>
+        ${S.syncLink ? `<div class="data-field">
+          <label class="data-flabel" for="syncLinkBox">Your sync link</label>
+          <div class="data-frow"><input class="f-input data-lnk" id="syncLinkBox" readonly value="${esc(S.syncLink)}"><button class="data-sm" data-act="sync-copy">Copy</button></div>
+          <p class="data-fhint">Paste it on the other device. It works once, for 10 minutes.</p>
+        </div>` : ''}
+        ${S.syncPaste ? `<div class="data-field">
+          <label class="data-flabel" for="syncLinkIn">Paste the link from your other device</label>
+          <div class="data-frow"><input class="f-input data-paste" id="syncLinkIn" placeholder="Paste the link here" autocomplete="off"><button class="data-sm" data-act="sync-connect">Connect</button></div>
+          <p class="data-fhint">The link is the whole key. It works once, for 10 minutes.</p>
+        </div>` : ''}
+        <button class="data-row top" data-act="sync-make"><span class="rt"><b>Add another device</b><small>Shows a link to paste on the other device</small></span>${icon('chev')}</button>
+        <button class="data-row" data-act="sync-paste"><span class="rt"><b>Paste a link from another device</b><small>Use the link your other device made</small></span>${icon('chev')}</button>
+      </div>
+
+      <p class="data-grp">Keep a copy</p>
+      <div class="set-card">
+        <button class="data-row" data-act="export"><span class="rt"><b>Save a copy</b><small>A file you can put back later</small></span>${icon('chev')}</button>
+        <button class="data-row" data-act="restore"><span class="rt"><b>Put a copy back</b><small>Pick a file you saved before</small></span>${icon('chev')}</button>
+        <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+        <p class="data-foot">Last copy: ${esc(lastBackup)}</p>
+      </div>
+
+      <p class="data-grp">If something looks wrong</p>
+      <div class="set-card">
+        ${presyncHas() ? `<button class="data-row warm" data-act="sync-undo"><span class="rt"><b>Go back to before the last sync</b><small>Puts this device back the way it was</small></span>${icon('chev')}</button>` : ''}
+        ${presyncHas() ? `<button class="data-row" data-act="sync-undo-notes"><span class="rt"><b>Bring back notes from before the sync</b><small>Only the notes that are missing now</small></span>${icon('chev')}</button>` : ''}
+        <button class="data-row" data-act="old-sync"><span class="rt"><b>Sync from the old app</b><small>Old app sync: ${esc(oldSyncLabel())}</small></span>${icon('chev')}</button>
+        <button class="data-row" data-act="reset"><span class="rt"><b class="dang">Replace everything</b><small>Clears Flow's copy and re-copies from your live app</small></span>${icon('chev')}</button>
+        <p class="data-foot">Replace never deletes anything from your other app.</p>
       </div>
     </div>
 
