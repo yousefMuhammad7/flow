@@ -39,7 +39,7 @@
     const wd = (d.getDay() + 6) % 7; // Mon = 0
     return addDays(d, -wd);
   }
-  const shortDate = s => { const d = parseISO(s); return d.getDate() + ' ' + MONTH[d.getMonth()]; };
+  const shortDate = s => { const d = parseISO(String(s).slice(0, 10)); return isNaN(d.getTime()) ? '—' : d.getDate() + ' ' + MONTH[d.getMonth()]; };
   const longDate = s => { const d = parseISO(s); return DOW[d.getDay()] + ', ' + d.getDate() + ' ' + MONTH_FULL[d.getMonth()] + ' ' + d.getFullYear(); };
   function stamp(ms) {
     if (!ms) return '—';
