@@ -3744,6 +3744,7 @@ html[data-theme="dark"] .duck-tap { background: rgba(16, 29, 25, .82) !important
 .dtool:hover { border-color: var(--brand); color: var(--brand-deep); }
 .dtool:active { transform: scale(.94); }
 
+@media (min-width: 900px) {
 /* ── stats: the numbers screen (every color lives here, change them in one place) ── */
 .sum {
   --sum-bar: var(--brand);
@@ -3889,3 +3890,5 @@ body[data-sum="b"] .sum-bar { border-radius: 5px 5px 0 0; }
 }
 .sum-tip span { color: var(--muted); }
 .sum-tip b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+}

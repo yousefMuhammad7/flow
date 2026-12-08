@@ -1693,7 +1693,157 @@
     return { grid: `<div class="hm-scroll"><div class="hm">${cols.join('')}</div>${monthRow}</div>`, months };
   }
 
+  /* profile as it was before the desktop work: mobile keeps exactly this */
   function profileView() {
+    const name = profileName();
+    const tagline = (prefs.tagline || '').trim() || 'One line about you';
+    const byDay = focusByDay();
+    const days = Object.keys(byDay);
+    const totalSecs = days.reduce((a, d) => a + byDay[d], 0);
+    const bestSecs = days.reduce((a, d) => Math.max(a, byDay[d]), 0);
+    const doneTasks = store.tasks.filter(t => t.done).length;
+    const st = streak();
+    const metric = S.pm || 'focus';
+    const hg = heatGrid(22, metric);
+    const w = weekTotals();
+    const bars = weekBars(byDay);
+    const metricLabel = metric === 'focus' ? fmtDur(totalSecs) : metric === 'study'
+      ? store.tasks.filter(t => t.done && t.tag && t.tag !== 'General').length
+      : doneTasks;
+    const metricName = metric === 'focus' ? 'Focused' : metric === 'study' ? 'Study tasks' : 'Tasks done';
+    const ach = achievementsData();
+    const courseRows = courses().filter(c => (coursePct(c)) < 100).slice(0, 6);
+    const appCount = n => apps().filter(a => statusKey(a.status) === n).length;
+    const about = prefs.about || {};
+    const aboutRow = (key, label, val) => `<button class="ab-row" data-edit="${key}">
+      <span class="ab-lbl">${esc(label)}</span>
+      <span class="ab-val" dir="auto">${esc(val || 'Add')}</span>
+      ${icon('chev')}
+    </button>`;
+    const breakdown = courseMinutes(7);
+
+    return `
+    <header class="page-head">
+      <div><h1>Profile</h1></div>
+      <button class="back-btn" data-nav="back" aria-label="Back">${icon('back')}<span>Back</span></button>
+    </header>
+
+    <section class="pr-head">
+      <span class="avatar avatar-duck" aria-hidden="true"><img src="assets/duck/duck-tired.webp" alt=""></span>
+      <div class="pr-id">
+        <h2 class="hand" data-edit="name" role="button" tabindex="0" dir="auto">${esc(name)}</h2>
+        <p data-edit="tagline" role="button" tabindex="0" dir="auto">${esc(tagline)}</p>
+        <small>${st ? st + ' day streak' : 'no streak yet'}</small>
+      </div>
+    </section>
+
+    <div class="g4">
+      <div class="g4-cell"><b>${st} ${st === 1 ? 'day' : 'days'}</b><span>Current streak</span></div>
+      <div class="g4-cell"><b>${fmtDur(totalSecs)}</b><span>Total focus time</span></div>
+      <div class="g4-cell"><b>${doneTasks}</b><span>Tasks completed</span></div>
+      <div class="g4-cell"><b>${bestSecs ? fmtDur(bestSecs) : '0m'}</b><span>Best focus day</span></div>
+    </div>
+
+    <div class="sec"><span class="sec-n">01</span>Activity</div>
+    <div class="act-card">
+      <div class="act-top">
+        <h3>Daily activity</h3>
+        <div class="seg" role="tablist" aria-label="Activity metric">
+          ${['tasks', 'focus', 'study'].map(m => `<button class="seg-btn${metric === m ? ' on' : ''}" data-pm="${m}" role="tab" aria-selected="${metric === m}">${m === 'tasks' ? 'Tasks' : m === 'focus' ? 'Focus' : 'Study'}</button>`).join('')}
+        </div>
+      </div>
+      ${hg.grid}
+      <div class="act-foot">
+        <span>Last 22 weeks</span>
+        <span class="hm-legend">Less <i class="hm-c l0"></i><i class="hm-c l1"></i><i class="hm-c l2"></i><i class="hm-c l3"></i><i class="hm-c l4"></i> More</span>
+      </div>
+      <div class="act-row">
+        <div><b>${metricLabel}</b><span>${metricName}</span></div>
+        <div><b>${days.length}</b><span>Active days</span></div>
+        <div><b>${st}</b><span>Streak now</span></div>
+      </div>
+    </div>
+
+    <div class="sec"><span class="sec-n">02</span>Focus this week</div>
+    <div class="week-card">
+      <b>${fmtDur(w.secs)}</b>
+      <span>this week</span>
+      <p>${w.best ? 'Best ' + DOW[parseISO(w.bestAt).getDay()] + ' · ' + fmtDur(w.best) : 'No focus logged this week yet. One session and the week starts filling in.'}</p>
+      ${bars.markup}
+    </div>
+
+    <div class="block">
+      <div class="block-head"><h2>Last 7 days by course and task</h2></div>
+      <div class="card pad">
+        ${breakdown.length ? `<div class="brk">${breakdown.map(([label, secs]) => `
+          <div class="brk-row">
+            <span class="brk-lbl" dir="auto">${esc(label)}</span>
+            <span class="brk-bar"><i style="width:${Math.round(secs / breakdown[0][1] * 100)}%"></i></span>
+            <span class="brk-val">${fmtDur(secs)}</span>
+          </div>`).join('')}</div>`
+          : '<p class="muted-note">Nothing logged in the last 7 days.</p>'}
+      </div>
+    </div>
+
+    <div class="ghost-row">
+      <button class="btn-ghost" data-act="log-session">Log a session by hand</button>
+      <button class="btn-ghost" data-nav="history">Session history</button>
+    </div>
+
+    <div class="sec"><span class="sec-n">03</span>Achievements <span class="sec-count">${ach.got.length}/${ach.list.length}</span></div>
+    <div class="ach-card">
+      <div class="ach-badge">${icon('flame')}</div>
+      <div class="ach-main">
+        <b>${ach.next ? 'Next: ' + esc(ach.next.name) : 'Every badge earned'}</b>
+        <small>${ach.next ? Math.min(ach.next.have, ach.next.need) + ' / ' + ach.next.need + ' ' + esc(ach.next.unit) : ach.list.length + ' of ' + ach.list.length}</small>
+        <span class="ach-bar"><i style="width:${ach.next ? Math.min(100, Math.round(ach.next.have / ach.next.need * 100)) : 100}%"></i></span>
+      </div>
+      <button class="mini-save" data-nav="achievements">See all</button>
+    </div>
+    <button class="week-link" data-nav="review">
+      <span class="srl-ico">${icon('cal')}</span>
+      <span class="srl-txt"><b>Weekly review</b><small>Your week in hours, with a card to share</small></span>
+      <span class="srl-chev">${icon('chev')}</span>
+    </button>
+
+    <div class="sec"><span class="sec-n">04</span>Courses in progress</div>
+    ${courseRows.length ? `<div class="list-card"><div class="list-stack">${courseRows.map(c => {
+      const pc = coursePct(c);
+      return `<button class="course-prog" data-course="${esc(c.id)}">
+        <span class="cp-ring" style="--p:${pc}%"><b>${pc}</b></span>
+        <span class="cp-name" dir="auto">${esc(en(c.title))}</span>
+        ${icon('chev')}
+      </button>`;
+    }).join('')}</div></div>` : '<p class="muted-note">No courses in progress.</p>'}
+
+    <div class="sec"><span class="sec-n">05</span>Applications</div>
+    <div class="app3 four">
+      <div><b>${appCount('submitted') + appCount('applied')}</b><span>Submitted</span></div>
+      <div><b>${appCount('interview')}</b><span>Interview</span></div>
+      <div><b>${appCount('offer')}</b><span>Offer</span></div>
+      <div><b>${appCount('rejected')}</b><span>Rejected</span></div>
+    </div>
+    ${appCount('planned') ? `<p class="muted-note">${appCount('planned')} planned, not sent yet.</p>` : ''}
+
+    <div class="sec"><span class="sec-n">06</span>About me</div>
+    <div class="list-card"><div class="list-stack">
+      ${aboutRow('email', 'Email', about.email)}
+      ${aboutRow('location', 'Location', about.location)}
+      ${aboutRow('role', 'Target role', about.role)}
+      ${aboutRow('linkedin', 'LinkedIn', about.linkedin)}
+      ${aboutRow('github', 'GitHub', about.github)}
+    </div></div>
+
+    <button class="set-row-link" data-nav="settings">
+      <span class="srl-ico">${icon('gear')}</span>
+      <span class="srl-txt"><b>Settings</b><small>Appearance, focus, reminders, data</small></span>
+      <span class="srl-chev">${icon('chev')}</span>
+    </button>
+
+    <p class="profile-note">Your data stays on this device.</p>`;
+  }
+
+  function statsView() {
     const name = profileName();
     const tagline = (prefs.tagline || '').trim() || 'One line about you';
     const byDay = focusByDay();
@@ -4344,7 +4494,7 @@
       case 'drafts': return draftsView();
       case 'daily': return dailyView();
       case 'missed': return missedView();
-      case 'profile': return profileView();
+      case 'profile': return isDesk() ? statsView() : profileView();
       case 'settings': return settingsView();
       case 'achievements': return achievementsView();
       case 'history': return historyView();
