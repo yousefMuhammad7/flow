@@ -182,14 +182,7 @@
         }
       }
     } catch (e) {}
-    // 3. a demo store, but only if this origin already has one (previews)
-    try {
-      const d = localStorage.getItem(DEMO_KEY);
-      if (d) {
-        const o = normalize(JSON.parse(d));
-        if (o) { real = false; storeSource = 'demo'; return o; }
-      }
-    } catch (e) {}
+    // 3. no demo store is ever shown as his data, on any origin.
     // 4. nothing anywhere: start empty and ask for a backup. Never show sample rows as his.
     real = false;
     storeSource = 'empty';
@@ -360,6 +353,55 @@
     return raw;
   }
 
+  /* A note is one fixed shape: definition, key points, one example.
+     Junk rows (a note whose whole title is "Task") never render. */
+  function isJunkNote(it) {
+    const t = String(it && it.title || '').trim().toLowerCase();
+    return !t || t === 'task' || t === 'note' || t === 'daily note';
+  }
+
+  function dailyNotes() {
+    return dailyItems().filter(it => !isJunkNote(it));
+  }
+
+  const hasArabic = t => /[\u0600-\u06FF]/.test(String(t || ''));
+
+  function noteShape(it) {
+    const stored = it && it.en && typeof it.en === 'object' ? it.en : null;
+    const paras = dailyParagraphs(it);
+    const exampleFromBody = () => {
+      let found = '';
+      paras.forEach(p => {
+        const bare = p.replace(/^[-*•]\s*/, '');
+        if (!found && /^(example|e\.g\.|for example)\b[:：]?/i.test(bare)) {
+          found = bare.replace(/^(example|e\.g\.|for example)\b[:：]?\s*/i, '');
+        }
+      });
+      return found;
+    };
+    const cleanPoints = list => list.filter(p => !/[?\u061F]\s*$/.test(p) && !/^(question|سؤال)\b[:：]?/i.test(p));
+
+    if (stored) {
+      return {
+        date: it.time || stamp(createdOf(it)),
+        term: String(stored.term || it.title || ''),
+        def: String(stored.def || ''),
+        keyPoints: cleanPoints((stored.points || []).map(String)),
+        example: String(stored.example || ''),
+        needsEn: false
+      };
+    }
+    // No English body stored yet: show the original text rather than a half-translation.
+    return {
+      date: it.time || stamp(createdOf(it)),
+      term: String(it.title || ''),
+      def: String(it.sub || ''),
+      keyPoints: cleanPoints(paras),
+      example: exampleFromBody(),
+      needsEn: true
+    };
+  }
+
   function hostOf(link) {
     try { return new URL(link).hostname.replace(/^www\./, ''); } catch (e) { return 'open link'; }
   }
@@ -369,7 +411,7 @@
   }
 
   /* ── ui state ──────────────────────────────────────────── */
-  const ROUTES = ['tasks', 'apps', 'courses', 'drafts', 'daily', 'profile', 'settings', 'calendar', 'course', 'achievements', 'history', 'review'];
+  const ROUTES = ['tasks', 'apps', 'courses', 'drafts', 'daily', 'profile', 'settings', 'calendar', 'course', 'achievements', 'history', 'review', 'missed'];
   const HELLO = ['Small steps', "Let's begin", 'One thing', 'Steady on', 'Begin here', 'Here we go'];
   const YT_API = 'https://wia-yt.yousefmuhammad217.workers.dev';
   const REAL_TABS = ['tasks', 'apps', 'courses', 'drafts', 'daily'];
@@ -398,6 +440,7 @@
   let running = null;
   let ticker = 0;
   let notifOpen = false;
+  let freezeOpen = false;
   let duckTapIdx = 0;
   let duckBoopTimer = 0;
 
@@ -593,7 +636,7 @@
         <div>
           <span class="hero-kicker">${kicker}</span>
           <p class="hero-say">${esc(l1)}<br><span>${esc(l2.replace(/\.$/, ''))}<i>.</i></span></p>
-          <span class="hero-note">${esc(note)}</span>
+          ${isToday && open > 0 ? `<button type="button" class="hero-note hero-note-btn" data-act="open-tasks">${esc(note)}</button>` : `<span class="hero-note">${esc(note)}</span>`}
         </div>
         <div class="ring" role="img" aria-label="${min} of ${g} minutes">
           ${ringMarkup()}
@@ -644,6 +687,7 @@
           <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="${S.openMenu === t.id}">${icon('more')}</button>
           ${S.openMenu === t.id ? `<div class="tmenu" role="menu">
             ${!t.done && isToday ? `<button data-act="rowstart" role="menuitem">Focus ${SESSION_MIN} min</button>` : ''}
+            <button data-act="move" role="menuitem">Move to another day</button>
             <button class="danger" data-act="delete" role="menuitem">Delete task</button>
           </div>` : ''}
         </div>
@@ -658,6 +702,7 @@
           <div class="sub-add">
             <input class="sub-input" data-sub-input="${esc(t.id)}" type="text" dir="auto" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${subs.length ? 'Add another step…' : 'Add a step…'}">
             <button data-act="sub-add" aria-label="Add subtask">${icon('plus')}</button>
+            <button class="sub-cancel" data-act="sub-cancel" aria-label="Cancel">${icon('x')}</button>
           </div>
         </div>` : ''}
       </li>`;
@@ -671,7 +716,101 @@
         <span class="count">${done} / ${tasks.length}</span>
       </div>
       ${body}
+    </section>` + (isToday ? missedMarkup() : '');
+  }
+
+  function applyPlan() {
+    const picks = $$('#sheetBody [data-plan]').filter(el => el.checked).map(el => el.dataset.plan);
+    if (!picks.length) { toast('Pick at least one'); return; }
+    const moved = [];
+    picks.forEach(id => {
+      const t = (store.tasks || []).find(x => x.id === id);
+      if (t) { moved.push({ id: t.id, from: t.date }); t.date = TODAY; t.carried = true; t.u = Date.now(); }
+    });
+    S.lastPlan = moved; store.lastPlan = moved;
+    save(); closeSheet(); S.tab = 'tasks'; render();
+    toast(moved.length + (moved.length === 1 ? ' added to today' : ' added to today'));
+  }
+
+  function missedTasks() {
+    return (store.tasks || [])
+      .filter(t => t && t.date && t.date < TODAY && !t.done && !t.skipped)
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }
+
+  function missedMarkup() {
+    const list = missedTasks();
+    const canUndo = !!((store.lastPlan || S.lastPlan || []).length);
+    if (!list.length && !canUndo) return '';
+    const open = !!store.missedOpen;
+    // collapsed shows the first two rows; expanding shows up to five, and anything
+    // beyond five is reached through the full Missed page.
+    const cap = open ? 5 : 2;
+    const rows = list.slice(0, cap).map(t => `<div class="missed-row" data-missed="${esc(t.id)}">
+        <span class="mr-main"><b dir="auto">${esc(en(t.title))}</b><small>${esc(shortDate(t.date))}${t.tag && t.tag !== 'General' ? ' · ' + esc(t.tag) : ''}</small></span>
+        <button type="button" class="mr-btn" data-act="bring" data-id="${esc(t.id)}">Bring to today</button>
+      </div>`).join('');
+    const more = open && list.length > 5 ? `<button type="button" class="mr-see" data-act="missed-open">See all ${list.length}${icon('chev')}</button>` : '';
+    return `<section class="block missed-block${open ? ' open' : ''}">
+      <div class="block-head missed-head">
+        <h2><button type="button" class="mh-title" data-act="missed-open">Missed</button></h2>
+        <span class="mh-right">
+          <span class="count">${list.length}</span>
+          <button type="button" class="mh-toggle" data-act="missed-toggle" aria-expanded="${open ? 'true' : 'false'}" aria-label="${open ? 'Collapse missed tasks' : 'Expand missed tasks'}">${icon('chev')}</button>
+        </span>
+      </div>
+      <div class="list-card">
+        ${rows}
+        ${more}
+        ${open ? `<div class="missed-foot">
+          <button type="button" class="btn-soft" data-act="plan">Plan my day</button>
+          ${canUndo ? `<button type="button" class="btn-ghost" data-act="plan-undo">Undo last plan</button>` : ''}
+        </div>` : ''}
+      </div>
+      ${open ? `<p class="muted-note">Nothing moves on its own. These stay on their day until you bring one forward.</p>` : ''}
     </section>`;
+  }
+
+  function missedView() {
+    const list = missedTasks();
+    const byDay = {};
+    list.forEach(t => { (byDay[t.date] = byDay[t.date] || []).push(t); });
+    const days = Object.keys(byDay).sort();
+    const body = days.map(d => `<div class="mv-day">
+      <span class="mv-date">${esc(shortDate(d))}</span>
+      ${byDay[d].map(t => `<div class="missed-row">
+        <span class="mr-main"><b dir="auto">${esc(en(t.title))}</b><small>${t.tag && t.tag !== 'General' ? esc(t.tag) : 'Task'}</small></span>
+        <button type="button" class="mr-btn" data-act="bring" data-id="${esc(t.id)}">Bring to today</button>
+      </div>`).join('')}
+    </div>`).join('');
+    return `<header class="page-head">
+      <div>
+        <button class="mv-back" data-act="missed-back" aria-label="Back">${icon('back')}</button>
+        <h1>Missed</h1>
+        <p class="head-sub">${list.length} waiting · nothing moves on its own</p>
+      </div>
+    </header>
+    <div class="mv-actions">
+      <button type="button" class="btn-main" data-act="plan">Plan my day</button>
+      ${((store.lastPlan || S.lastPlan) || []).length ? `<button type="button" class="btn-ghost" data-act="plan-undo">Undo last plan</button>` : ''}
+    </div>
+    ${list.length ? `<section class="block"><div class="list-card mv-card">${body}</div></section>`
+      : emptyBlock('Nothing missed', 'Every day is clear. Bring a task here only when you want to.', 'Add task', 'task')}`;
+  }
+
+  function sheetMarkupPlan() {
+    const list = missedTasks();
+    if (!list.length) return sheetTitle('Plan my day') + '<p class="f-hint">Nothing is missed. Today is clear.</p>';
+    const rows = list.map(t => `<label class="plan-row">
+        <input type="checkbox" data-plan="${esc(t.id)}">
+        <span class="pl-main"><b dir="auto">${esc(en(t.title))}</b><small>${esc(shortDate(t.date))}${t.est ? ' · ' + t.est + 'm' : ''}</small></span>
+      </label>`).join('');
+    return sheetTitle('Plan my day') + `
+      <p class="f-hint">Pick what comes to today. Nothing else moves.</p>
+      <div class="plan-list">${rows}</div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-main" data-act="plan-apply">Add the ones I picked</button>
+      </div>`;
   }
 
   function weekMarkup() {
@@ -686,6 +825,7 @@
       if (st) cls.push('s-' + st);
       if (ds === S.date) cls.push('on');
       if (ds > TODAY) cls.push('future');
+      if (ds === TODAY) cls.push('today');
       cells.push(`<button class="${cls.join(' ')}" data-date="${ds}" aria-label="${longDate(ds)}"${ds === S.date ? ' aria-current="date"' : ''}>
         <span class="dow">${DOW1[(d.getDay() + 6) % 7]}</span>
         <span class="num">${d.getDate()}</span>
@@ -695,10 +835,11 @@
     return `
     <section class="block">
       <div class="block-head days-head">
-        <h2>Days</h2>
-        <button class="meta cal-btn" data-cal="open" aria-label="Open calendar">
-          <span>${MONTH_FULL[base.getMonth()]} · swipe</span>${icon('cal')}
-        </button>
+        <h2 class="days-month"><span id="weekMonth">${MONTH_FULL[base.getMonth()]}</span><small id="weekYear">${base.getFullYear()}</small></h2>
+        <div class="days-tools">
+          <button type="button" class="days-today" id="daysToday" hidden>Today</button>
+          <button class="cal-btn" data-cal="open" aria-label="Open calendar">${icon('cal')}</button>
+        </div>
       </div>
       <div class="week" id="weekStrip">${cells.join('')}</div>
       <div class="week-legend" aria-hidden="true">
@@ -717,7 +858,41 @@
     if (!on) return;
     const sr = strip.getBoundingClientRect();
     const br = on.getBoundingClientRect();
-    strip.scrollLeft += br.left - sr.left - (strip.clientWidth - br.width) / 2;
+    const want = strip.scrollLeft + (br.left - sr.left) - (strip.clientWidth - br.width) / 2;
+    const cell = br.width || 46;
+    strip.scrollLeft = Math.max(0, Math.round(want / cell) * cell);
+  }
+
+  // The month label follows the days actually visible in the strip, not the
+  // selected day, so scrolling the strip rewrites the header as it moves.
+  function syncWeekHead() {
+    const strip = $('#weekStrip');
+    if (!strip) return;
+    const sr = strip.getBoundingClientRect();
+    const mid = sr.left + strip.clientWidth / 2;
+    let best = null, bestD = Infinity;
+    strip.querySelectorAll('.day').forEach(el => {
+      const r = el.getBoundingClientRect();
+      const d = Math.abs((r.left + r.width / 2) - mid);
+      if (d < bestD) { bestD = d; best = el; }
+    });
+    if (best && best.dataset.date) {
+      const dt = parseISO(best.dataset.date);
+      const m = $('#weekMonth'), y = $('#weekYear');
+      const name = MONTH_FULL[dt.getMonth()];
+      if (m && m.textContent !== name) m.textContent = name;
+      if (y && y.textContent !== String(dt.getFullYear())) y.textContent = String(dt.getFullYear());
+    }
+    const tEl = strip.querySelector('.day.today');
+    const tBtn = $('#daysToday');
+    if (tBtn) {
+      let inView = false;
+      if (tEl) {
+        const r = tEl.getBoundingClientRect();
+        inView = r.right > sr.left + 10 && r.left < sr.right - 10;
+      }
+      if (tBtn.hidden !== inView) tBtn.hidden = inView;
+    }
   }
 
   function calMonthDate() {
@@ -743,6 +918,7 @@
       if (ds === S.date) cls.push('on');
       if (ds === TODAY) cls.push('today');
       if (ds > TODAY) cls.push('future');
+      if (ds === TODAY) cls.push('today');
       const dots = n ? new Array(Math.min(n, 3)).fill('<i class="cd ' + (st || 'planned') + '"></i>').join('') : '';
       cells.push(`<button class="${cls.join(' ')}" data-cal-day="${ds}" aria-label="${longDate(ds)}"${ds === S.date ? ' aria-current="date"' : ''}>
         <span class="cnum">${d}</span><span class="cdots">${dots}</span>
@@ -791,22 +967,24 @@
   }
 
   function wireWeekSwipe() {
+    // The strip is a free horizontal scroller: dragging it never changes the
+    // selected day. Only tapping a chip does that.
     const strip = $('#weekStrip');
     if (!strip) return;
-    let x0 = null, y0 = null;
-    strip.addEventListener('touchstart', e => {
-      const t = e.touches[0];
-      if (!t) return;
-      x0 = t.clientX; y0 = t.clientY;
+    strip.addEventListener('touchmove', e => { e.stopPropagation(); }, { passive: true });
+    let raf = 0;
+    strip.addEventListener('scroll', () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; syncWeekHead(); });
     }, { passive: true });
-    strip.addEventListener('touchend', e => {
-      if (x0 == null) return;
-      const t = e.changedTouches[0];
-      if (!t) { x0 = null; return; }
-      const dx = t.clientX - x0, dy = t.clientY - y0;
-      x0 = null;
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) shiftMonth(dx < 0 ? 1 : -1);
-    }, { passive: true });
+    const back = $('#daysToday');
+    if (back) back.addEventListener('click', () => {
+      if (S.date === TODAY) { centerWeek(); syncWeekHead(); return; }
+      S.date = TODAY;
+      S.openMenu = null;
+      S.openSubs = null;
+      render();
+    });
   }
 
   function tasksView() {
@@ -946,37 +1124,31 @@
 
   /* ── daily ─────────────────────────────────────────────── */
   function dailyView() {
-    const all = dailyItems();
+    const all = dailyNotes();
     const total = all.length;
-    const feature = all[0];
-    const earlier = all.slice(1);
 
     if (!total) {
       return pageHead('Daily', 'One note a day', 'daily', 'Add note')
         + emptyBlock('No notes yet', 'Write the first thing worth keeping.', 'Add note', 'daily');
     }
 
-    const featureMarkup = `<button class="daily-feature" data-daily="${esc(feature.id)}">
-      <span class="df-date">${esc(feature.time || stamp(createdOf(feature)))}</span>
-      <h3 dir="auto">${esc(en(feature.title))}</h3>
-      ${feature.sub ? `<p dir="auto">${esc(feature.sub)}</p>` : ''}
-      <span class="df-cta">Read note ${icon('chev')}</span>
-    </button>`;
-
-    const earlierMarkup = earlier.length ? `<section class="block">
-      <div class="block-head"><h2>Earlier</h2><span class="meta">${earlier.length} note${earlier.length === 1 ? '' : 's'}</span></div>
-      <div class="list-card"><div class="list-stack">
-        ${earlier.map(it => `<button class="daily-row" data-daily="${esc(it.id)}">
-          <span class="d-date">${esc(it.time || stamp(createdOf(it)))}</span>
-          <span class="dmain"><b dir="auto">${esc(en(it.title))}</b>${it.sub ? `<small dir="auto">${esc(it.sub)}</small>` : ''}</span>
-          <span class="dchev">${icon('chev')}</span>
-        </button>`).join('')}
-      </div></div>
-    </section>` : '';
+    const rows = all.map(it => {
+      const n = noteShape(it);
+      const line = n.def || n.keyPoints[0] || '';
+      return `<button class="daily-row" data-daily="${esc(it.id)}">
+        <span class="d-date">${esc(n.date)}</span>
+        <span class="dmain">
+          <b dir="auto">${esc(n.term)}</b>
+          ${line ? `<small dir="auto">${esc(line)}</small>` : ''}
+        </span>
+        <span class="dchev">${icon('chev')}</span>
+      </button>`;
+    }).join('');
 
     return pageHead('Daily', `${total} note${total === 1 ? '' : 's'} · newest first`, 'daily', 'Add note')
-      + featureMarkup
-      + earlierMarkup;
+      + `<section class="block">
+        <div class="list-card"><div class="list-stack">${rows}</div></div>
+      </section>`;
   }
 
   /* ── profile / settings ────────────────────────────────── */
@@ -1496,19 +1668,29 @@
     if (S.viewer.kind === 'daily') {
       const it = dailyItems().find(x => x.id === S.viewer.id);
       if (!it) return '';
-      const paras = dailyParagraphs(it);
+      const n = noteShape(it);
       return `
       <div class="viewer-top">
         <button class="vbtn" data-vact="close" aria-label="Back">${icon('back')}</button>
         <span class="vlabel">Daily note</span>
-        <button class="vpill" data-vact="edit-daily">Edit</button>
+        <button class="vbtn" data-vact="note-menu" aria-label="Note menu">${icon('more')}</button>
       </div>
-      <div class="viewer-body">
-        <span class="viewer-date">${esc(it.time || stamp(createdOf(it)))}</span>
-        <h1 class="viewer-title" id="viewerTitle" dir="auto">${esc(en(it.title))}</h1>
-        ${it.sub ? `<p class="viewer-lede" dir="auto">${esc(it.sub)}</p>` : ''}
-        ${paras.length ? `<div class="viewer-text">${paras.map(p => `<p dir="auto">${esc(p)}</p>`).join('')}</div>` : ''}
-        <div class="viewer-foot"><button class="btn-danger" data-vact="del-daily">Delete note</button></div>
+      ${S.noteMenu ? `<div class="note-menu"><button data-vact="edit-daily">Edit note</button><button class="danger" data-vact="del-daily">Delete note</button></div>` : ''}
+      <div class="viewer-body note-body">
+        <span class="viewer-date">${esc(n.date)}</span>
+        <h1 class="viewer-title" id="viewerTitle" dir="auto">${esc(n.term)}</h1>
+        ${n.def ? `<section class="note-block">
+          <span class="nb-label">What it is</span>
+          <p dir="auto">${esc(n.def)}</p>
+        </section>` : ''}
+        ${n.keyPoints.length ? `<section class="note-block">
+          <span class="nb-label">Key points</span>
+          <ul class="nb-list">${n.keyPoints.map(p => `<li dir="auto">${esc(p)}</li>`).join('')}</ul>
+        </section>` : ''}
+        ${n.example ? `<section class="note-block">
+          <span class="nb-label">Example</span>
+          <p dir="auto">${esc(n.example)}</p>
+        </section>` : ''}
       </div>`;
     }
     if (S.viewer.kind === 'draft') {
@@ -1546,11 +1728,13 @@
   }
 
   function openViewer(kind, id) {
+    S.noteMenu = false;
     S.viewer = { kind, id };
     renderViewer();
   }
 
   function closeViewer() {
+    S.noteMenu = false;
     S.viewer = null;
     renderViewer();
   }
@@ -1869,7 +2053,7 @@
       { k: S.date, l: shortDate(S.date) }
     ].filter((x, i, arr) => arr.findIndex(y => y.k === x.k) === i);
     const prios = [{ k: 'low', l: 'Low' }, { k: 'medium', l: 'Normal' }, { k: 'high', l: 'High' }];
-    const reps = [{ k: 'never', l: 'Never' }, { k: 'daily', l: 'Daily' }, { k: 'weekdays', l: 'Weekdays' }, { k: 'weekly', l: 'Weekly' }];
+    const reps = [{ k: 'never', l: 'Never' }, { k: 'daily', l: 'Daily' }, { k: 'weekdays', l: 'Weekdays' }, { k: 'weekly', l: 'Weekly' }, { k: 'every3', l: 'Every 3 days' }];
 
     return sheetTitle('New task') + `
       <form id="taskForm" novalidate>
@@ -2070,6 +2254,86 @@
         <button class="btn-main" data-act="sheet-save">${edit ? 'Save changes' : 'Add note'}</button>
         ${edit ? '<button class="btn-ghost danger" data-act="sheet-delete">Delete note</button>' : ''}
       </div>`;
+  }
+
+  function sheetMarkupOpenTasks() {
+    const list = tasksOn(TODAY).filter(t => !t.done);
+    const rows = list.map(t => `<label class="ot-row">
+      <input type="checkbox" data-ot="${esc(t.id)}">
+      <span class="ot-main">
+        <b dir="auto">${esc(en(t.title))}</b>
+        <small>${esc(t.tag && t.tag !== 'General' ? t.tag : 'Task')}${t.est ? ' · ' + t.est + 'm' : ''}</small>
+      </span>
+    </label>`).join('');
+    return `<div class="sh-head">
+        <span class="sh-title">Open tasks</span>
+        <span class="sh-count">${list.length}</span>
+        <button type="button" class="sh-x" data-act="sheet-close" aria-label="Close">${icon('x')}</button>
+      </div>
+      ${list.length ? `<div class="ot-list">${rows}</div>`
+        : `<p class="f-hint">Nothing open - you are clear for today.</p>`}`;
+  }
+
+  function freezePopMarkup() {
+    const have = freezes();
+    const last = (store.frzLog || []).slice(-1)[0];
+    const rows = [];
+    rows.push(have > 0
+      ? { ic: 'snow', tone: 'cool', title: have + ' freeze' + (have === 1 ? '' : 's') + ' left', sub: 'for a rough day.' }
+      : { ic: 'snow', tone: 'cool', title: 'No freezes left', sub: 'keep five days going to earn one.' });
+    rows.push({ ic: 'flame', tone: 'warm', title: 'Earn one every 5 days', sub: 'up to 3 at a time.' });
+    rows.push(last
+      ? { ic: 'check', tone: '', title: 'Last used ' + shortDate(last.date), sub: 'a missed day spends one automatically.' }
+      : { ic: 'check', tone: '', title: 'None used yet', sub: 'a missed day spends one automatically.' });
+    return `<div class="notif-head fz-head"><b>Streak freezes</b><span>${have} left</span></div>` +
+      rows.map(r => `<div class="notif-row"><span class="notif-ico ${r.tone}">${icon(r.ic)}</span><p>${esc(r.title)}<small>${esc(r.sub)}</small></p></div>`).join('');
+  }
+
+  function freezeChipEl() {
+    const n = document.getElementById('freezeN');
+    return n ? n.closest('.chip') : null;
+  }
+
+  function setFreeze(open) {
+    freezeOpen = open;
+    const pop = $('#freezePop'), chip = freezeChipEl();
+    if (!pop || !chip) return;
+    if (open) {
+      pop.innerHTML = freezePopMarkup();
+      closeNotif();
+      pop.hidden = false;
+      // anchored under the snowflake chip the way the notifications popover
+      // hangs under the bell, kept inside the screen
+      const parent = pop.offsetParent || pop.parentElement;
+      const pr = parent.getBoundingClientRect(), cr = chip.getBoundingClientRect();
+      const w = pop.offsetWidth || 306;
+      const vw = document.documentElement.clientWidth;
+      let left = cr.left + cr.width / 2 - w / 2;
+      left = Math.max(12, Math.min(left, vw - w - 20));
+      pop.style.right = 'auto';
+      pop.style.left = Math.round(left - pr.left) + 'px';
+    } else {
+      pop.hidden = true;
+    }
+    chip.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function toggleFreeze() { setFreeze(!freezeOpen); }
+  function closeFreeze() { if (freezeOpen) setFreeze(false); }
+
+  function sheetMarkupConfirm() {
+    const c = S.confirm || {};
+    return sheetTitle('Delete ' + (c.label || 'this') + '?') + `
+      <p class="f-hint">This cannot be undone.</p>
+      <div class="sheet-actions">
+        <button type="button" class="btn-ghost" data-act="confirm-no">Keep it</button>
+        <button type="button" class="btn-main danger-solid" data-act="confirm-yes">Delete</button>
+      </div>`;
+  }
+
+  function askDelete(label, run) {
+    S.confirm = { label, run };
+    openSheet('confirm');
   }
 
   function sheetMarkupLog() {
@@ -2285,6 +2549,9 @@
       case 'log': return sheetMarkupLog();
       case 'share': return sheetMarkupShare();
       case 'restore': return sheetMarkupRestore();
+      case 'plan': return sheetMarkupPlan();
+      case 'confirm': return sheetMarkupConfirm();
+      case 'opentasks': return sheetMarkupOpenTasks();
       default: return '';
     }
   }
@@ -2377,12 +2644,34 @@
     const time = ($('#dailyTime') || {}).value ? $('#dailyTime').value.trim() : '';
     const body = ($('#dailyBody') || {}).value ? $('#dailyBody').value.trim() : '';
     if (!title) { shakeEl($('#dailyTitle')); return; }
+    // A note keeps its own English text. English-authored text becomes the stored
+    // English body; Arabic source is kept as-is and stays marked for translation.
+    const english = !hasArabic(title + ' ' + sub + ' ' + body);
+    const buildEn = () => {
+      const paras = body.split('\n').map(x => x.trim()).filter(Boolean)
+        .filter(x => !/[?\u061F]\s*$/.test(x));
+      let example = '';
+      const points = [];
+      paras.forEach(x => {
+        const bare = x.replace(/^[-*•]\s*/, '');
+        if (!example && /^(example|e\.g\.|for example)\b[:：]?/i.test(bare)) {
+          example = bare.replace(/^(example|e\.g\.|for example)\b[:：]?\s*/i, '');
+        } else points.push(bare);
+      });
+      return { term: title, def: sub, points, example };
+    };
     if (S.sheet.mode === 'edit') {
       const it = dailyItems().find(x => x.id === S.sheet.id);
-      if (it) Object.assign(it, { title, sub, time: time || it.time || '', body, u: Date.now() });
+      if (it) {
+        Object.assign(it, { title, sub, time: time || it.time || '', body, u: Date.now() });
+        if (english) it.en = buildEn();
+        else if (it.en) delete it.en;
+      }
       closeSheet(); save(); render(); renderViewer(); toast('Changes saved');
     } else {
-      items().daily.unshift({ title, sub, status: '', progress: 0, time: time || stamp(Date.now()), type: 'video', body, id: uid(), created: Date.now(), src: 'mine' });
+      const rec = { title, sub, status: '', progress: 0, time: time || stamp(Date.now()), type: 'video', body, id: uid(), created: Date.now(), src: 'mine' };
+      if (english) rec.en = buildEn();
+      items().daily.unshift(rec);
       save(); closeSheet(); render(); toast('Note added');
     }
   }
@@ -2825,14 +3114,21 @@
     list.slice().forEach(t => {
       const rep = t.repeat || 'never';
       if (rep === 'never' || !t.date || t.date >= TODAY) return;
+      if (t.lastRoll === TODAY) return;
       let due = null;
       if (rep === 'daily') due = TODAY;
       else if (rep === 'weekdays') due = (dow === 0 || dow === 6) ? null : TODAY;
       else if (rep === 'weekly') due = parseISO(t.date).getDay() === dow ? TODAY : null;
+      else if (rep === 'every3') {
+        const gap = Math.round((parseISO(TODAY) - parseISO(t.date)) / 86400000);
+        due = gap > 0 && gap % 3 === 0 ? TODAY : null;
+      }
       if (!due) return;
       const key = due + '|' + String(t.title || '').trim().toLowerCase();
       if (have.has(key)) return;
       have.add(key);
+      t.lastRoll = TODAY;
+      t.skipped = TODAY;
       add.push(Object.assign({}, t, {
         id: 'v3-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4),
         date: due,
@@ -2878,6 +3174,7 @@
       case 'courses': return coursesView();
       case 'drafts': return draftsView();
       case 'daily': return dailyView();
+      case 'missed': return missedView();
       case 'profile': return profileView();
       case 'settings': return settingsView();
       case 'achievements': return achievementsView();
@@ -2914,7 +3211,7 @@
       paintRing(running && S.date === TODAY
         ? Math.max(0, remainingMs() / running.total)
         : g > 0 ? Math.min(1, minutesOn(S.date) / g) : 0);
-      requestAnimationFrame(centerWeek);
+      requestAnimationFrame(() => { centerWeek(); syncWeekHead(); });
       wireWeekSwipe();
     }
     const tabFor = S.tab === 'calendar' ? 'tasks' : (S.tab === 'course' ? 'courses' : S.tab);
@@ -3019,6 +3316,20 @@
     }
 
     const day = e.target.closest('.day');
+    if (day && S.moveTask) {
+      const t = (store.tasks || []).find(x => x.id === S.moveTask);
+      if (t) {
+        t.date = day.dataset.date;
+        t.u = Date.now();
+        save();
+        toast('Moved to ' + shortDate(t.date));
+      }
+      S.moveTask = null;
+      S.date = day.dataset.date;
+      S.openMenu = null;
+      render();
+      return;
+    }
     if (day) {
       S.date = day.dataset.date;
       S.openMenu = null;
@@ -3037,7 +3348,7 @@
       if (sa === 'restore-file') { const f = $('#restoreFile'); if (f) f.click(); return; }
     }
 
-    const subAct = e.target.closest('.task [data-act]');
+    const subAct = e.target.closest('.task [data-act], .missed-block [data-act], .mv-actions [data-act], .mv-card [data-act], .hero [data-act]');
     if (subAct) {
       const act = subAct.dataset.act;
       if (act === 'subs') {
@@ -3058,6 +3369,32 @@
         return;
       }
       if (act === 'share-image') { shareImage(); return; }
+      if (act === 'move') {
+        const id = subAct.closest('.task').dataset.id;
+        S.moveTask = id;
+        S.openMenu = null;
+        render();
+        toast('Tap a day below to move it');
+        return;
+      }
+      if (act === 'open-tasks') { openSheet('opentasks'); return; }
+      if (act === 'freezes') { openSheet('freezes'); return; }
+      if (act === 'missed-toggle') { store.missedOpen = !store.missedOpen; save(); render(); return; }
+      if (act === 'missed-open') { S.tab = 'missed'; render(); window.scrollTo({ top: 0 }); return; }
+      if (act === 'missed-back') { S.tab = 'tasks'; render(); return; }
+      if (act === 'bring') {
+        const t = (store.tasks || []).find(x => x.id === subAct.dataset.id);
+        if (t) { t.date = TODAY; t.carried = true; t.u = Date.now(); save(); render(); toast('Brought to today'); }
+        return;
+      }
+      if (act === 'plan') { openSheet('plan'); return; }
+      if (act === 'plan-undo') {
+        ((store.lastPlan || S.lastPlan) || []).forEach(x => { const t = (store.tasks || []).find(y => y.id === x.id); if (t) t.date = x.from; });
+        store.lastPlan = []; S.lastPlan = null; save(); render(); toast('Plan undone');
+        return;
+      }
+      if (act === 'plan-apply') { applyPlan(); return; }
+      if (act === 'sub-cancel') { S.openSubs = null; render(); return; }
       if (act === 'sub-toggle' || act === 'sub-del' || act === 'sub-add') {
         const task = subAct.closest('.task');
         const id = task.dataset.id;
@@ -3073,7 +3410,7 @@
     if (menuItem) {
       const li = menuItem.closest('.task');
       const id = li && li.dataset.id;
-      if (menuItem.dataset.act === 'delete') deleteTask(id);
+      if (menuItem.dataset.act === 'delete') { S.openMenu = null; render(); askDelete('task', () => deleteTask(id)); return; }
       if (menuItem.dataset.act === 'rowstart') {
         S.openMenu = null;
         S.openSubs = null;
@@ -3201,7 +3538,58 @@
     addSubtask(e.target.closest('.task').dataset.id);
   });
 
+  /* ── keyboard handling ─────────────────────────────────── */
+  function wireKeyboard() {
+    window.__kbwired = 'called';
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let prevScroll = window.scrollY;
+    let typing = false;
+
+    const apply = () => {
+      const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      const typingNow = coarse && document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+      const open = kb > 120 || typingNow;
+      document.body.classList.toggle('kb-open', open);
+      document.documentElement.style.setProperty('--kb', open ? kb + 'px' : '0px');
+      if (!open) return;
+      const el = document.activeElement;
+      if (!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
+      const r = el.getBoundingClientRect();
+      const limit = vv.height - 20 - (kb > 120 ? 0 : 40);   // breathing room above the keyboard
+      if (r.bottom > limit) window.scrollBy({ top: r.bottom - limit + 28, behavior: 'smooth' });
+      else if (r.top < 72) window.scrollBy({ top: r.top - 84, behavior: 'smooth' });
+    };
+
+    vv.addEventListener('resize', apply);
+    vv.addEventListener('scroll', apply);
+    document.addEventListener('focusin', e => {
+      if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+      if (!typing) prevScroll = window.scrollY;
+      typing = true;
+      setTimeout(apply, 260);
+      setTimeout(apply, 620);
+    });
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        const a = document.activeElement;
+        if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
+        typing = false;
+        document.body.classList.remove('kb-open');
+        document.documentElement.style.setProperty('--kb', '0px');
+        if (prevScroll >= 0 && Math.abs(window.scrollY - prevScroll) > 4) {
+          window.scrollTo({ top: prevScroll });
+        }
+      }, 140);
+    });
+  }
+
   document.addEventListener('click', e => {
+    if (S.openSubs && !e.target.closest('.task') && !e.target.closest('.missed-block')) {
+      S.openSubs = null;
+      render();
+    }
     if (S.openMenu && !e.target.closest('.tmenu') && !e.target.closest('.tmore') && !e.target.closest('#notifBtn')) {
       S.openMenu = null;
       render();
@@ -3225,6 +3613,10 @@
 
   document.addEventListener('click', e => {
     if (notifOpen && !e.target.closest('#notifBtn') && !e.target.closest('#notifPop')) closeNotif();
+    if (freezeOpen && !e.target.closest('#freezePop')) {
+      const fzc = freezeChipEl();
+      if (!fzc || !fzc.contains(e.target)) closeFreeze();
+    }
   });
 
   /* ── focus events ──────────────────────────────────────── */
@@ -3251,6 +3643,11 @@
 
   /* ── sheet events ──────────────────────────────────────── */
   $('#sheet').addEventListener('change', e => {
+    if (e.target && e.target.matches('[data-ot]')) {
+      const t = (store.tasks || []).find(x => x.id === e.target.dataset.ot);
+      if (t) { t.done = !!e.target.checked; t.u = Date.now(); save(); render(); renderSheet(); }
+      return;
+    }
     if (e.target.id === 'restoreFile' && e.target.files && e.target.files[0]) applyRestore(e.target.files[0]);
   });
 
@@ -3264,6 +3661,15 @@
       if (sa === 'share-image') { shareImage(); return; }
       if (sa === 'restore-paste') { applyRestoreText(($('#pasteBackup') || {}).value || ''); return; }
       if (sa === 'restore-file') { const rf = $('#restoreFile'); if (rf) rf.click(); return; }
+      if (sa === 'plan-apply') { applyPlan(); return; }
+      if (sa === 'confirm-no') { S.confirm = null; closeSheet(); return; }
+      if (sa === 'confirm-yes') {
+        const fn = S.confirm && S.confirm.run;
+        S.confirm = null;
+        closeSheet();
+        if (fn) fn();
+        return;
+      }
     }
 
     const est = e.target.closest('[data-est]');
@@ -3345,10 +3751,11 @@
       return;
     }
     if (act.dataset.act === 'sheet-delete') {
-      if (S.sheet.kind === 'app') deleteApp(S.sheet.id);
-      else if (S.sheet.kind === 'course') deleteCourse(S.sheet.id);
-      else if (S.sheet.kind === 'draft') deleteDraft(S.sheet.id);
-      else if (S.sheet.kind === 'daily') deleteDaily(S.sheet.id);
+      const kind = S.sheet.kind, sid = S.sheet.id;
+      if (kind === 'app') askDelete('application', () => deleteApp(sid));
+      else if (kind === 'course') askDelete('course', () => deleteCourse(sid));
+      else if (kind === 'draft') askDelete('draft', () => deleteDraft(sid));
+      else if (kind === 'daily') askDelete('note', () => deleteDaily(sid));
     }
   });
 
@@ -3382,6 +3789,11 @@
   });
 
   $('#sheet').addEventListener('change', e => {
+    if (e.target && e.target.matches('[data-ot]')) {
+      const t = (store.tasks || []).find(x => x.id === e.target.dataset.ot);
+      if (t) { t.done = !!e.target.checked; t.u = Date.now(); save(); render(); renderSheet(); }
+      return;
+    }
     if (e.target.id === 'taskDate' && S.sheet) {
       S.sheet.day = e.target.value || S.date;
       $$('#dayChips .f-chip').forEach(c => c.classList.toggle('on', c.dataset.tday === S.sheet.day));
@@ -3402,11 +3814,12 @@
     const act = e.target.closest('[data-vact]');
     if (!act || !S.viewer) return;
     const id = S.viewer.id;
+    if (act.dataset.vact === 'note-menu') { S.noteMenu = !S.noteMenu; renderViewer(); return; }
     if (act.dataset.vact === 'close') closeViewer();
-    if (act.dataset.vact === 'edit-daily') openSheet('daily', { mode: 'edit', id });
-    if (act.dataset.vact === 'del-daily') deleteDaily(id);
+    if (act.dataset.vact === 'edit-daily') { S.noteMenu = false; openSheet('daily', { mode: 'edit', id }); }
+    if (act.dataset.vact === 'del-daily') { S.noteMenu = false; askDelete('note', () => deleteDaily(id)); }
     if (act.dataset.vact === 'edit-draft') openSheet('draft', { mode: 'edit', id });
-    if (act.dataset.vact === 'del-draft') deleteDraft(id);
+    if (act.dataset.vact === 'del-draft') askDelete('draft', () => deleteDraft(id));
   });
 
   /* ── tabs / scrim / keys ───────────────────────────────── */
@@ -3428,6 +3841,7 @@
       if (S.sheet) closeSheet();
       else if (S.viewer) closeViewer();
       else if (S.focusOpen) closeFocus();
+      else if (freezeOpen) closeFreeze();
       else if (notifOpen) closeNotif();
       else if (S.tab === 'settings') { S.tab = 'profile'; render(); }
       else if (S.tab === 'profile') { S.tab = S.lastTab || 'tasks'; render(); }
@@ -3456,5 +3870,32 @@
   applyTheme();
   const hash = (location.hash || '').replace('#/', '');
   if (ROUTES.includes(hash)) S.tab = hash;
+  (function ensureFreezePop() {
+    // the freeze popover lives next to the notifications one, built here so
+    // index.html stays static across deploys
+    if (document.getElementById('freezePop')) return;
+    const anchor = document.getElementById('notifPop');
+    if (!anchor || !anchor.parentElement) return;
+    const pop = document.createElement('div');
+    pop.className = 'notif-pop fz-pop';
+    pop.id = 'freezePop';
+    pop.hidden = true;
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', 'Streak freezes');
+    anchor.parentElement.appendChild(pop);
+  })();
+  (function wireFreezeChip() {
+    const n = document.getElementById('freezeN');
+    const chip = n && n.closest('.chip');
+    if (!chip) return;
+    chip.setAttribute('role', 'button');
+    chip.setAttribute('tabindex', '0');
+    chip.setAttribute('aria-label', 'Streak freezes');
+    chip.setAttribute('aria-expanded', 'false');
+    chip.setAttribute('aria-controls', 'freezePop');
+    chip.addEventListener('click', () => toggleFreeze());
+    chip.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFreeze(); } });
+  })();
+  wireKeyboard();
   render();
 })();
