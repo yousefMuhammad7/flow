@@ -770,12 +770,9 @@
     v = v.replace(/\(\s*\)/g, '').replace(/\s+([,.;:])/g, '$1').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,;:]+|[\s,;:]+$/g, '').trim();
     return v;
   }
+  /* his own text is shown exactly as typed: no translation, no replacement */
   function en(x) {
-    const raw = String(x == null ? '' : x);
-    if (!ARX.test(raw)) return raw;
-    if (raw.indexOf('\n') < 0) return enLine(raw) || 'Task';
-    const kept = raw.split('\n').map(l => (ARX.test(l) ? enLine(l) : l.trim())).filter(l => l && l.length);
-    return kept.join('\n') || 'Arabic note kept on your device.';
+    return String(x == null ? '' : x);
   }
   /* EN-END */
 
@@ -2673,7 +2670,7 @@
           </div>
         </div>
 
-        <button type="submit" class="btn-main" id="saveTask">Add task</button>
+        <div class="sheet-foot"><button type="submit" class="btn-main" id="saveTask">Add task</button></div>
       </form>`;
   }
 
@@ -4819,6 +4816,19 @@
     if (S.sheet) closeSheet(true);
     else if (S.viewer) { S.viewer = null; renderViewer(); }
     if (typeof st.depth !== 'number') {
+      // a typed or pasted deep link: route from the hash instead of standing still
+      const h = (location.hash || '').replace('#/', '');
+      if (ROUTES.includes(h) && h !== S.tab) {
+        S.tab = h;
+        S.openMenu = null;
+        S.openSubs = null;
+        noPush = true;
+        render();
+        noPush = false;
+        requestAnimationFrame(() => window.scrollTo({ top: 0 }));
+        try { history.replaceState({ flow: S.tab, depth: 1, scroll: 0 }, '', '#/' + S.tab); } catch (err) {}
+        return;
+      }
       // an entry from before this app: stand still instead of leaving
       try { history.pushState({ flow: S.tab, depth: 1, scroll: 0 }, '', '#/' + S.tab); } catch (err) {}
       return;
