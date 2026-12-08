@@ -463,7 +463,7 @@
   const IDS_STORE = 'wia.v3.flowids';
   const PRESYNC_STORE = 'wia.v3.flow.presync';
   const GOALNOTE_STORE = 'wia.v3.goalnote';
-  const SYNC_COLS = [['tasks', 'del'], ['sessions', 'sdel'], ['drafts', 'ddel'], ['apps', 'adel'], ['courses', 'cdel']];
+  const SYNC_COLS = [['tasks', 'del'], ['sessions', 'sdel'], ['drafts', 'ddel'], ['apps', 'adel'], ['courses', 'cdel'], ['daily', 'dydel']];
   const SYNC_SETTINGS = ['dayStartHour', 'studyAt', 'eveningAt'];
   let syncTimer = 0, syncBusy = false, syncApplying = false, syncForceOnce = false, liveTimer = 0;
   const SYNC_UI = true;  // sync is live: the Sync row in Settings, the live bar, the 3-second poll
@@ -494,6 +494,7 @@
     h += '<button class="set-act" data-act="sync-paste">Paste a sync link</button>';
     h += '<button class="set-act" data-act="sync-now">Sync now</button>';
     if (presyncHas()) h += '<button class="set-act" data-act="sync-undo">Restore the copy from before sync</button>';
+    if (presyncHas()) h += '<button class="set-act" data-act="sync-undo-notes">Bring back notes from the pre-sync copy</button>';
     return h;
   }
   function syncLabel() {
@@ -708,6 +709,22 @@
     if (storeSource === 'empty' || storeSource === 'demo') storeSource = 'flow';
     syncForceOnce = true;
     save(); render(); syncNow(); toast('Restored the copy from before sync');
+  }
+  function presyncRestoreNotes() {
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(PRESYNC_STORE) || 'null'); } catch (e) {}
+    const snap = (o && o.data && o.data.items && Array.isArray(o.data.items.daily)) ? o.data.items.daily : null;
+    if (!snap) { toast('No notes in the copy from before sync'); return; }
+    const cur = syncCol('daily');
+    const have = new Set(cur.map(n => n && n.id).filter(Boolean));
+    const add = [];
+    snap.forEach(n => { if (n && n.id && !have.has(n.id)) { have.add(n.id); add.push(n); } });
+    if (!add.length) { toast('No new notes in that copy'); return; }
+    add.forEach(n => cur.push(n));
+    real = true;
+    if (storeSource === 'empty' || storeSource === 'demo') storeSource = 'flow';
+    save(); render(); syncNow();
+    toast(add.length === 1 ? 'Brought back 1 note' : 'Brought back ' + add.length + ' notes');
   }
   function syncPair() {
     const k = syncKey();
@@ -5318,6 +5335,7 @@
       if (a === 'sync-connect') { const f = $('#syncLinkIn'); syncConnect(f ? f.value : ''); return; }
       if (a === 'sync-now') { syncNow(); toast('Checking'); return; }
       if (a === 'sync-undo') { presyncRestore(); return; }
+      if (a === 'sync-undo-notes') { presyncRestoreNotes(); return; }
       if (a === 'sync-copy') {
         const box = $('#syncLinkBox');
         if (box) { try { box.select(); document.execCommand('copy'); toast('Link copied'); } catch (e) { toast('Select and copy the link'); } }
