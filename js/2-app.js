@@ -1956,7 +1956,7 @@
     const gap = buckets.length > 12 ? 2 : 8;
     const bars = buckets.map(b => {
       const pct = topSecs ? (b.secs / topSecs) * 100 : 0;
-      return `<span class="sum-bar" style="height:${pct.toFixed(2)}%" title="${esc(b.name)} · ${fmtDur(b.secs)}"></span>`;
+      return `<span class="sum-bar" style="height:${pct.toFixed(2)}%" data-tip="${esc(b.name)}" data-dur="${esc(fmtDur(b.secs))}"></span>`;
     }).join('');
     const lastIdx = buckets.length - 1;
     const xLabels = buckets.map((b, i) => {
@@ -1991,6 +1991,37 @@
       </div>`}`;
     return { hours, daysAccessed, chart, secs };
   }
+
+  /* hover tip on the focus-hours bars: the day and the time he studied that day */
+  let sumTipEl = null;
+  function sumTip(node, on) {
+    if (!sumTipEl) {
+      sumTipEl = document.createElement('div');
+      sumTipEl.className = 'sum-tip';
+      sumTipEl.hidden = true;
+      document.body.appendChild(sumTipEl);
+    }
+    if (!on) { sumTipEl.hidden = true; return; }
+    sumTipEl.innerHTML = '<span>' + esc(node.dataset.tip || '') + '</span><b>' + esc(node.dataset.dur || '') + '</b>';
+    sumTipEl.hidden = false;
+    const r = node.getBoundingClientRect();
+    const tw = sumTipEl.offsetWidth, th = sumTipEl.offsetHeight;
+    let x = r.left + r.width / 2 - tw / 2;
+    x = Math.max(8, Math.min(window.innerWidth - tw - 8, x));
+    let y = r.top - th - 8;
+    if (y < 8) y = r.bottom + 8;
+    sumTipEl.style.left = Math.round(x) + 'px';
+    sumTipEl.style.top = Math.round(y) + 'px';
+  }
+  document.addEventListener('mouseover', e => {
+    const b = e.target && e.target.closest ? e.target.closest('.sum-bar') : null;
+    if (b) sumTip(b, true);
+  });
+  document.addEventListener('mouseout', e => {
+    const b = e.target && e.target.closest ? e.target.closest('.sum-bar') : null;
+    if (b) sumTip(b, false);
+  });
+  window.addEventListener('scroll', () => { if (sumTipEl && !sumTipEl.hidden) sumTipEl.hidden = true; }, true);
 
   function achievementsData() {
     const byDay = focusByDay();
