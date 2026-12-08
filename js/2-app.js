@@ -2622,6 +2622,15 @@
   }
 
   function testNotif() {
+    /* inside the installed app the wrapper posts a real one, built exactly like
+       the scheduled ones; the browser path below is only for the plain page */
+    const b = nativeBridge();
+    if (b && typeof b.testNotification === 'function') {
+      let ok = false;
+      try { ok = b.testNotification() !== false; } catch (e) { ok = false; }
+      toast(ok ? 'Test notification sent' : 'The app could not post one');
+      return;
+    }
     if (!('Notification' in window)) { toast('This browser cannot show notifications'); return; }
     if (Notification.permission !== 'granted') { askPush(); return; }
     showNotification('Flow', 'This is what a nudge looks like. You are all set.').then(() => toast('Test notification sent'));
