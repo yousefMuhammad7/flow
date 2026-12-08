@@ -770,9 +770,12 @@
     v = v.replace(/\(\s*\)/g, '').replace(/\s+([,.;:])/g, '$1').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,;:]+|[\s,;:]+$/g, '').trim();
     return v;
   }
-  /* his own text is shown exactly as typed: no translation, no replacement */
   function en(x) {
-    return String(x == null ? '' : x);
+    const raw = String(x == null ? '' : x);
+    if (!ARX.test(raw)) return raw;
+    if (raw.indexOf('\n') < 0) return enLine(raw) || 'Task';
+    const kept = raw.split('\n').map(l => (ARX.test(l) ? enLine(l) : l.trim())).filter(l => l && l.length);
+    return kept.join('\n') || 'Arabic note kept on your device.';
   }
   /* EN-END */
 
