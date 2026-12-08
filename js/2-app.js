@@ -770,8 +770,78 @@
     v = v.replace(/\(\s*\)/g, '').replace(/\s+([,.;:])/g, '$1').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,;:]+|[\s,;:]+$/g, '').trim();
     return v;
   }
+  const TITLE_EN = {
+    "English يوم 7 | Home phrases + weekly review": "English Day 7 | Home phrases + weekly review",
+    "كتاب مصطفى يحيى: ص 219–233 (15 صفحة)": "Mostafa Yahya book: pp. 219-233 (15 pages)",
+    "SEC504 كتاب ٢: درس 2.3.3 و 2.3.4 (Nmap) + طبق اللاب": "SEC504 Book 2: lesson 2.3.3 and 2.3.4 (Nmap) + do the lab",
+    "كتاب مصطفى يحيى: ص 234–248 (15 صفحة)": "Mostafa Yahya book: pp. 234-248 (15 pages)",
+    "SEC504 كتاب ٣: 3.1 و 3.2 و 3.3.1 (سرقة الباسوردات والهاش)": "SEC504 Book 3: 3.1, 3.2 and 3.3.1 (password and hash theft)",
+    "Windows Server: فيديو ١ و ٢": "Windows Server: video 1 and 2",
+    "Windows Server فيديو ١ و ٢ (Windows Server على VM + إعداد Active Directory الأولي)": "Windows Server video 1 and 2 (Windows Server on a VM + first Active Directory setup)",
+    "CCNA: فيديو ٢٠ و ٢١ (السيكيوريتي والهجمات، أهم فيديوهات للـ SOC)": "CCNA: video 20 and 21 (security and attacks, the most important videos for the SOC)",
+    "كتاب مصطفى يحيى: ص 249–263 (15 صفحة)": "Mostafa Yahya book: pp. 249-263 (15 pages)",
+    "مراجعة الأسبوع + Windows Server فيديو ١ لـ ٣ (ويندوز سيرفر على VM وأول Active Directory)": "Week review + Windows Server video 1 to 3 (Windows Server on a VM and first Active Directory)",
+    "CCNA: فيديو ٢٢ و ٢٣ (SSH و Syslog)": "CCNA: video 22 and 23 (SSH and Syslog)",
+    "كتاب مصطفى يحيى: ص 264–278 (15 صفحة)": "Mostafa Yahya book: pp. 264-278 (15 pages)",
+    "SEC504: 3.3.2 و 3.4 و 3.5 (استرجاع الباسورد والكلاود و NetCat)": "SEC504: 3.3.2, 3.4 and 3.5 (password recovery, the cloud and NetCat)",
+    "CCNA: فيديو ٢٤ و ٢٥ (لاب DHCP/NAT و IPv6، و ٢٦-٢٨ اختياري) + أول قضية LetsDefend": "CCNA: video 24 and 25 (DHCP/NAT and IPv6 lab, and 26-28 optional) + first LetsDefend case",
+    "كتاب مصطفى يحيى: ص 279–279 (1 صفحة) | نهاية محتوى الكتاب": "Mostafa Yahya book: pp. 279-279 (1 page) | end of the book's content",
+    "SEC504 كتاب ٤: 4.1.1 لـ 4.1.3 (Metasploit + لابين)": "SEC504 Book 4: 4.1.1 to 4.1.3 (Metasploit + two labs)",
+    "SEC504: 4.2.1 لـ 4.4 (Drive-By و BeEF و SRUM و Command Injection)": "SEC504: 4.2.1 to 4.4 (Drive-By, BeEF, SRUM and Command Injection)",
+    "SEC504: 4.5.1 و 4.5.2 (XSS + لاب)": "SEC504: 4.5.1 and 4.5.2 (XSS + lab)",
+    "مراجعة الأسبوع + Windows Server فيديو ٤ لـ ٦ (الأجهزة والتحكم عن بعد والصلاحيات)": "Week review + Windows Server video 4 to 6 (hardware, remote control and permissions)",
+    "10/12 الخميس | Networks | اليوم 01": "10/12 Thursday | Networks | Day 01",
+    "11/12 الجمعة | Networks | اليوم 02": "11/12 Friday | Networks | Day 02",
+    "12/12 السبت | Networks | اليوم 03": "12/12 Saturday | Networks | Day 03",
+    "13/12 الأحد | Networks | اليوم 04": "13/12 Sunday | Networks | Day 04",
+    "14/12 الاثنين | Networks | اليوم 05": "14/12 Monday | Networks | Day 05",
+    "15/12 الثلاثاء | Networks | اليوم 06": "15/12 Tuesday | Networks | Day 06",
+    "16/12 الأربعاء | Networks | اليوم 07": "16/12 Wednesday | Networks | Day 07",
+    "17/12 الخميس | Networks | اليوم 08": "17/12 Thursday | Networks | Day 08",
+    "18/12 الجمعة | Networks | اليوم 09": "18/12 Friday | Networks | Day 09",
+    "19/12 السبت | Networks | اليوم 10": "19/12 Saturday | Networks | Day 10",
+    "20/12 الأحد | Networks | اليوم 11": "20/12 Sunday | Networks | Day 11",
+    "21/12 الاثنين | Networks | اليوم 12": "21/12 Monday | Networks | Day 12",
+    "22/12 الثلاثاء | Networks | اليوم 13": "22/12 Tuesday | Networks | Day 13",
+    "23/12 الأربعاء | Networks | اليوم 14": "23/12 Wednesday | Networks | Day 14",
+    "24/12 الخميس | Networks | اليوم 15": "24/12 Thursday | Networks | Day 15",
+    "25/12 الجمعة | Networks | اليوم 16": "25/12 Friday | Networks | Day 16",
+    "26/12 السبت | Networks | اليوم 17": "26/12 Saturday | Networks | Day 17",
+    "27/12 الأحد | Networks | اليوم 18": "27/12 Sunday | Networks | Day 18",
+    "28/12 الاثنين | Networks | اليوم 19": "28/12 Monday | Networks | Day 19",
+    "29/12 الثلاثاء | Networks | اليوم 20": "29/12 Tuesday | Networks | Day 20",
+    "30/12 الأربعاء | Networks | اليوم 21": "30/12 Wednesday | Networks | Day 21",
+    "31/12 الخميس | Networks | اليوم 22": "31/12 Thursday | Networks | Day 22",
+    "01/01 الجمعة | Networks | اليوم 23": "01/01 Friday | Networks | Day 23",
+    "01. Computer Networks- Lecture 1- Introduction | 0:00 إلى 1:15:00": "01. Computer Networks- Lecture 1- Introduction | 0:00 to 1:15:00",
+    "01. Computer Networks- Lecture 1- Introduction | 1:15:00 إلى 1:17:11": "01. Computer Networks- Lecture 1- Introduction | 1:15:00 to 1:17:11",
+    "03. Computer Networks- Lecture 3- Network Core and Edge | 59:26 إلى 1:39:59": "03. Computer Networks- Lecture 3- Network Core and Edge | 59:26 to 1:39:59",
+    "٣٠ دقيقة ملاحظات وتطبيق على موضوع اليوم": "30 minutes of notes and practice on today's topic",
+    "02. Computer Networks- Lecture 2- Internet History | 0:00 إلى 13:23": "02. Computer Networks- Lecture 2- Internet History | 0:00 to 13:23",
+    "04. Networks Lecture 4 Delays And Performance | 0:00 إلى 20:55": "04. Networks Lecture 4 Delays And Performance | 0:00 to 20:55",
+    "03. Computer Networks- Lecture 3- Network Core and Edge | 0:00 إلى 59:26": "03. Computer Networks- Lecture 3- Network Core and Edge | 0:00 to 59:26",
+    "05. Networks Lecture 5 Protocol Stack and Security | 0:00 إلى 13:32": "05. Networks Lecture 5 Protocol Stack and Security | 0:00 to 13:32",
+    "كتاب مصطفى يحيى: ص 204–218 (15 صفحة)": "Mostafa Yahya book: pp. 204-218 (15 pages)",
+    "CCNA: فيديو ١٨ و ١٩ (حماية السويتش + لاب شامل)": "CCNA: video 18 and 19 (switch protection + full lab)",
+    "مراجعة الأسبوع | المهام اللي فاتت": "Week review | the tasks that are behind"
+  };
+  /* task titles on screen: an English rendering when one exists, never the Arabic,
+     never a single collapsed word. The stored title itself is never touched. */
+  function labelFallback(t) {
+    const tag = (t.tag && t.tag !== 'General') ? t.tag : null;
+    return (tag ? tag + ' task' : 'Task') + ' \u00b7 ' + shortDate(t.date || TODAY);
+  }
+  function tTitle(t) {
+    if (!t) return '';
+    const raw = String(t.title == null ? '' : t.title);
+    if (t.titleEn) return String(t.titleEn);
+    if (TITLE_EN[raw]) return TITLE_EN[raw];
+    if (ARX.test(raw)) return labelFallback(t);
+    return raw;
+  }
   function en(x) {
     const raw = String(x == null ? '' : x);
+    if (TITLE_EN[raw]) return TITLE_EN[raw];
     if (!ARX.test(raw)) return raw;
     if (raw.indexOf('\n') < 0) return enLine(raw) || 'Task';
     const kept = raw.split('\n').map(l => (ARX.test(l) ? enLine(l) : l.trim())).filter(l => l && l.length);
@@ -1014,7 +1084,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg>
           </button>
           <div class="tmain">
-            <span class="ttitle" dir="auto">${esc(en(t.title))}</span>
+            <span class="ttitle" dir="auto">${esc(tTitle(t))}</span>
             <div class="tmeta">
               ${t.tag && t.tag !== 'General' ? `<span class="ttag${t.prio === 'high' ? ' hi' : ''}" dir="auto">${esc(t.tag)}</span><i class="tdot" aria-hidden="true"></i>` : (t.prio === 'high' ? '<span class="ttag hi">High</span><i class="tdot" aria-hidden="true"></i>' : '')}
               ${t.est ? `<span class="test">${t.est}m</span><i class="tdot" aria-hidden="true"></i>` : ''}
@@ -1089,7 +1159,7 @@
     // beyond five is reached through the full Missed page.
     const cap = open ? 5 : 2;
     const rows = list.slice(0, cap).map(t => `<div class="missed-row" data-missed="${esc(t.id)}">
-        <span class="mr-main"><b dir="auto">${esc(en(t.title))}</b><small>${esc(shortDate(t.date))}${t.tag && t.tag !== 'General' ? ' · ' + esc(t.tag) : ''}</small></span>
+        <span class="mr-main"><b dir="auto">${esc(tTitle(t))}</b><small>${esc(shortDate(t.date))}${t.tag && t.tag !== 'General' ? ' · ' + esc(t.tag) : ''}</small></span>
         <button type="button" class="mr-btn" data-act="bring" data-id="${esc(t.id)}">Bring to today</button>
       </div>`).join('');
     const more = open && list.length > 5 ? `<button type="button" class="mr-see" data-act="missed-open">See all ${list.length}${icon('chev')}</button>` : '';
@@ -1121,7 +1191,7 @@
     const body = days.map(d => `<div class="mv-day">
       <span class="mv-date">${esc(shortDate(d))}</span>
       ${byDay[d].map(t => `<div class="missed-row">
-        <span class="mr-main"><b dir="auto">${esc(en(t.title))}</b><small>${t.tag && t.tag !== 'General' ? esc(t.tag) : 'Task'}</small></span>
+        <span class="mr-main"><b dir="auto">${esc(tTitle(t))}</b><small>${t.tag && t.tag !== 'General' ? esc(t.tag) : 'Task'}</small></span>
         <button type="button" class="mr-btn" data-act="bring" data-id="${esc(t.id)}">Bring to today</button>
       </div>`).join('')}
     </div>`).join('');
@@ -1145,7 +1215,7 @@
     if (!list.length) return sheetTitle('Plan my day') + '<p class="f-hint">Nothing is missed. Today is clear.</p>';
     const rows = list.map(t => `<label class="plan-row">
         <input type="checkbox" data-plan="${esc(t.id)}">
-        <span class="pl-main"><b dir="auto">${esc(en(t.title))}</b><small>${esc(shortDate(t.date))}${t.est ? ' · ' + t.est + 'm' : ''}</small></span>
+        <span class="pl-main"><b dir="auto">${esc(tTitle(t))}</b><small>${esc(shortDate(t.date))}${t.est ? ' · ' + t.est + 'm' : ''}</small></span>
       </label>`).join('');
     return sheetTitle('Plan my day') + `
       <p class="f-hint">Pick what comes to today. Nothing else moves.</p>
@@ -1270,7 +1340,7 @@
     const rows = sel.length ? sel.map(t => `
       <li class="cal-task${t.done ? ' done' : ''}">
         <span class="cal-check${t.done ? ' on' : ''}">${t.done ? icon('check') : ''}</span>
-        <span class="cal-tt" dir="auto">${esc(en(t.title))}</span>
+        <span class="cal-tt" dir="auto">${esc(tTitle(t))}</span>
       </li>`).join('') : '<li class="cal-empty">Nothing planned for this day.</li>';
     return `<header class="page-head cal-page-head">
       <div>
@@ -1792,7 +1862,7 @@
       if (secs <= 0) return;
       let label = 'Free focus';
       const t = x.taskId ? store.tasks.find(k => k.id === x.taskId) : null;
-      if (t) label = t.tag && t.tag !== 'General' ? t.tag + ' · ' + en(t.title) : en(t.title);
+      if (t) label = t.tag && t.tag !== 'General' ? t.tag + ' · ' + tTitle(t) : tTitle(t);
       else if (x.courseId) {
         const c = courses().find(k => k.id === x.courseId);
         if (c) label = c.title;
@@ -1835,7 +1905,7 @@
       const t = x.taskId ? store.tasks.find(k => k.id === x.taskId) : null;
       return `<div class="hist-row">
         <span class="h-date">${esc(shortDate(dayOf(x.date) || TODAY))}</span>
-        <span class="h-main"><b dir="auto">${esc(t ? en(t.title) : 'Free focus')}</b><small>${x.manual ? 'Logged by hand' : 'Timer'}</small></span>
+        <span class="h-main"><b dir="auto">${esc(t ? tTitle(t) : 'Free focus')}</b><small>${x.manual ? 'Logged by hand' : 'Timer'}</small></span>
         <span class="h-dur">${fmtDur(sessionSecs(x))}</span>
       </div>`;
     }).join('')}</div></div>`
@@ -2326,7 +2396,7 @@
         <span class="fsub-t" dir="auto">${esc(en(s.title))}</span>
       </div>`).join('')}</div>` : '';
     const title = done ? 'Finally done.'
-      : task ? task.title : 'One thing at a time.';
+      : task ? tTitle(task) : 'One thing at a time.';
     const kicker = done ? 'Session logged'
       : task ? 'Working on' : 'Free focus';
     const live = done ? 'done' : paused ? 'paused' : 'live';
@@ -2856,7 +2926,7 @@
     const rows = list.map(t => `<label class="ot-row">
       <input type="checkbox" data-ot="${esc(t.id)}">
       <span class="ot-main">
-        <b dir="auto">${esc(en(t.title))}</b>
+        <b dir="auto">${esc(tTitle(t))}</b>
         <small>${esc(t.tag && t.tag !== 'General' ? t.tag : 'Task')}${t.est ? ' · ' + t.est + 'm' : ''}</small>
       </span>
     </label>`).join('');
