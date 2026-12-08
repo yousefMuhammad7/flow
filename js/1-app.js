@@ -1855,9 +1855,66 @@
 
   function notifSW() {
     if (!('serviceWorker' in navigator)) return Promise.resolve(null);
-    return navigator.serviceWorker.register('sw-notify.js')
+    return navigator.serviceWorker.register('3-sw-notify.js')
       .then(() => navigator.serviceWorker.ready)
       .catch(() => null);
+  }
+
+  const PUSH_WORKER = 'https://flow-push.yousefmuhammad217.workers.dev';
+  const VAPID_PUBLIC = 'BAgc_sQMKsNm7mD2O_fcaMYl8rssZNz_Mfzgy4caHPRk9Gw0nCFOdKTRoVihKoFxMMbaV--ay6svtyFOUbQy3Es';
+
+  function urlB64ToBytes(s) {
+    const pad = '='.repeat((4 - s.length % 4) % 4);
+    const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function loggedToday() {
+    return (store.sessions || []).some(x => dayOf(x.date || x.ts) === TODAY)
+      || store.tasks.some(t => t.date === TODAY && t.done);
+  }
+
+  function pushPost(path, body) {
+    if (PUSH_WORKER.indexOf('http') !== 0) return Promise.resolve(null);
+    return fetch(PUSH_WORKER + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(r => r.json()).catch(() => null);
+  }
+
+  function pushFacts(extra) {
+    return Object.assign({
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      eveningAt: (store.settings || {}).eveningAt || '20:00',
+      lastLoggedDay: loggedToday() ? TODAY : null
+    }, extra || {});
+  }
+
+  function subscribePush() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return Promise.resolve(false);
+    return notifSW().then(reg => {
+      if (!reg || !reg.pushManager) return false;
+      return reg.pushManager.getSubscription().then(existing => existing || reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlB64ToBytes(VAPID_PUBLIC)
+      })).then(sub => pushPost('/subscribe', pushFacts({
+        subscription: sub.toJSON ? sub.toJSON() : sub
+      }))).then(() => true);
+    }).catch(() => false);
+  }
+
+  function pingPush() {
+    if (!('serviceWorker' in navigator)) return;
+    notifSW().then(reg => {
+      if (!reg || !reg.pushManager) return;
+      return reg.pushManager.getSubscription().then(sub => {
+        if (!sub) return null;
+        return pushPost('/ping', pushFacts({ endpoint: sub.endpoint }));
+      });
+    }).catch(() => {});
   }
 
   function showNotification(title, body) {
@@ -1882,7 +1939,7 @@
     }
     if (Notification.permission === 'denied') { toast('Notifications are blocked in the browser settings'); return; }
     Notification.requestPermission().then(perm => {
-      if (perm === 'granted') { notifSW().then(() => { toast('Notifications on'); render(); }); }
+      if (perm === 'granted') { notifSW().then(() => subscribePush()).then(() => { toast('Notifications on'); render(); }); }
       else { toast('Not allowed'); render(); }
     }).catch(() => toast('Could not ask for permission'));
   }
@@ -2179,7 +2236,7 @@
       </header>
       <section class="focus-stage">
         <button type="button" class="focus-duck" data-fact="none" aria-label="On a break">
-          <span class="duck-media"><img class="focus-poster" src="assets/duck/duck-tired.webp" alt="Duck taking a break"></span>
+          <span class="duck-media"><img class="focus-poster" src="assets/duck/6-duck-happy.svg" alt="The duck on a break, pen down"></span>
           <span class="focus-whisper">off the desk.</span>
         </button>
       </section>
@@ -3423,6 +3480,7 @@
     t.doneDate = t.done ? TODAY : null;
     t.u = Date.now();
     save(); render();
+    if (t.done) pingPush();
   }
 
   function toggleSub(taskId, subId) {
@@ -3757,6 +3815,7 @@
       manual: true
     });
     save();
+    pingPush();
   }
 
   function startTimer(taskId) {
@@ -4288,7 +4347,7 @@
     if (tm) {
       store.settings = store.settings || {};
       store.settings[tm.dataset.time] = tm.value;
-      save(); toast('Saved');
+      save(); pingPush(); toast('Saved');
       return;
     }
     if (e.target.id === 'restoreFile' && e.target.files && e.target.files[0]) {
@@ -4716,7 +4775,8 @@
   migrateBookPages();
   SESSION_MIN = Math.max(5, Math.min(120, Math.round(Number((store.settings || {}).sessionMin) || 25)));
   recomputeToday();
-  if ('Notification' in window && Notification.permission === 'granted') notifSW();
+  // index.html unregisters every other worker on load; register just after it settles
+  if ('Notification' in window && Notification.permission === 'granted') setTimeout(() => { notifSW(); subscribePush(); }, 1500);
   checkEvening();
   setInterval(checkEvening, 300000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkEvening(); });
