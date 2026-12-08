@@ -533,6 +533,7 @@
       const rlist = Array.isArray(remote[name]) ? remote[name] : [];
       const rdel = (remote[dk] && typeof remote[dk] === 'object') ? remote[dk] : {};
       const ldel = syncDel(dk);
+      if (!local.length && rlist.length) { Object.keys(ldel).forEach(k => { delete ldel[k]; changed = true; }); }
       Object.keys(rdel).forEach(id => {
         if (!(Number(ldel[id]) >= Number(rdel[id]))) { ldel[id] = Number(rdel[id]) || 0; changed = true; }
       });
