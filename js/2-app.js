@@ -11,6 +11,7 @@
   const FLOW_KEY = 'wia.v3.flow'; // Flow's own store - everything Flow writes goes here
   const DEMO_KEY = 'wia.v3.demo1';
   const PREFS_KEY = 'wia.v3.prefs';
+  const APP_VER = (typeof window !== 'undefined' && window.FLOW_VERSION && window.FLOW_VERSION.app) || 'unknown';
   let SESSION_MIN = 25;
   const DUCK_WORK = ['uff… one more task.', 'okay. five more pages.', 'not tired. just done.', 'almost there. promise.', 'one more. then a snack.'];
   const DUCK_DONE = ['told you. worth it.', 'the duck is proud.', 'same time tomorrow?'];
@@ -3278,11 +3279,38 @@
 
     <div class="sec"><span class="sec-n">06</span>About</div>
     <div class="set-card">
-      <div class="set-line"><span class="set-lbl">Version</span><span class="set-val">Flow 0.4</span></div>
+      <div class="set-line"><span class="set-lbl">App</span><span class="set-val">Where I'm At ${esc(APP_VER)}</span></div>
+      <div class="set-line"><span class="set-lbl">Page build</span><span class="set-val">v${esc(pageBuild())}${buildDate() ? ' · ' + esc(buildDate()) : ''}</span></div>
       <div class="set-line"><span class="set-lbl">Store</span><span class="set-val">${real ? (storeSource === 'derived' ? 'copied from your live app' : 'on this device') : 'preview data'}</span></div>
+      <button class="set-act" data-act="copy-version">Copy the version line</button>
+      <p class="set-hint">${esc(versionLine())}</p>
+      <div class="set-line"><span class="set-lbl">What's new</span></div>
+      <p class="set-hint">Data in Settings is rebuilt: three groups, more room between the rows, and both sync fields sit above the keyboard.</p>
+      <p class="set-hint">Tapping anything in Settings no longer throws the page to the top, and the two actions that replace your data ask first.</p>
+      <p class="set-hint">Daily notes sync between your devices, and bringing notes back only adds the ones that are missing.</p>
+      <p class="set-hint">A server copy that has deletions but no rows is ignored instead of clearing this device.</p>
     </div>
 
     <p class="set-about">Flow · Where I'm At</p>`;
+  }
+
+  /* the page build number is whatever the browser actually loaded */
+  function pageBuild() {
+    try {
+      const list = Array.prototype.slice.call(document.querySelectorAll('script[src]')).filter(x => /2-app\.js/.test(x.src));
+      const s = list[list.length - 1];
+      const m = s && /[?&]v=(\d+)/.exec(s.src);
+      if (m) return m[1];
+    } catch (e) {}
+    return '0';
+  }
+  function buildDate() {
+    const d = (typeof window !== 'undefined' && window.FLOW_VERSION && window.FLOW_VERSION.date) || '';
+    if (!d) return '';
+    try { return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return d; }
+  }
+  function versionLine() {
+    return "Where I'm At " + APP_VER + ' \u00b7 page v' + pageBuild() + ' \u00b7 ' + buildDate();
   }
 
   function saveName() {
@@ -5460,6 +5488,12 @@
         return;
       }
       if (a === 'sync-undo-notes') { presyncRestoreNotes(); return; }
+      if (a === 'copy-version') {
+        const line = versionLine();
+        if (legacyCopy(line)) toast('Version line copied');
+        else toast('Select and copy: ' + line);
+        return;
+      }
       if (a === 'sync-copy') {
         const box = $('#syncLinkBox');
         if (box) { try { box.select(); document.execCommand('copy'); toast('Link copied'); } catch (e) { toast('Select and copy the link'); } }
