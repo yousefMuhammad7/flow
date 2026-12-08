@@ -2754,12 +2754,20 @@
     if (!live || !Array.isArray(live.tasks)) { toast('There is no live app copy on this device to read'); return; }
     const fresh = normalize(deriveFromLive(live));
     if (!fresh) { toast('That copy could not be read'); return; }
+    const prev = store || {};
+    const keep = (a, b) => (Array.isArray(a) && a.length) ? a : (Array.isArray(b) ? b : a);
+    if (fresh.items) {
+      fresh.items.apps = keep(fresh.items.apps, prev.items && prev.items.apps);
+      fresh.items.drafts = keep(fresh.items.drafts, (prev.items && prev.items.drafts) || prev.drafts);
+    }
+    fresh.drafts = keep(fresh.drafts, prev.drafts);
+    const keptApps = (fresh.items && fresh.items.apps || []).length;
     store = fresh;
     real = true;
     storeSource = 'derived';
     save();
     render();
-    toast('Flow now holds a fresh copy of the live app: ' + store.tasks.length + ' tasks and ' + (store.sessions || []).length + ' sessions');
+    toast('Flow now holds a fresh copy of the live app: ' + store.tasks.length + ' tasks, ' + (store.sessions || []).length + ' sessions' + (keptApps ? ', and your ' + keptApps + ' applications kept' : ''));
   }
 
   function exportStore() {
