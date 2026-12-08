@@ -527,6 +527,7 @@
   function syncMerge(remote) {
     if (!remote || typeof remote !== 'object') return false;
     let changed = false;
+    const remoteEmpty = SYNC_COLS.every(pair => !(Array.isArray(remote[pair[0]]) && remote[pair[0]].length));
     SYNC_COLS.forEach(pair => {
       const name = pair[0], dk = pair[1];
       const local = syncCol(name);
@@ -534,7 +535,7 @@
       const rdel = (remote[dk] && typeof remote[dk] === 'object') ? remote[dk] : {};
       const ldel = syncDel(dk);
       if (!local.length && rlist.length) { Object.keys(ldel).forEach(k => { delete ldel[k]; changed = true; }); }
-      Object.keys(rdel).forEach(id => {
+      if (!remoteEmpty) Object.keys(rdel).forEach(id => {
         if (!(Number(ldel[id]) >= Number(rdel[id]))) { ldel[id] = Number(rdel[id]) || 0; changed = true; }
       });
       const byId = new Map();
@@ -610,6 +611,7 @@
   }
   function syncDetectDeletes() {
     if (storeSource === 'empty') return;
+    if (!real) return;
     if (!SYNC_COLS.some(pair => syncCol(pair[0]).length)) return;
     const ids = syncIds(), now = Date.now();
     SYNC_COLS.forEach(pair => {
