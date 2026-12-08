@@ -302,6 +302,7 @@
     return open.length ? 'task_due' : 'encourage';
   }
   let nativeJson = '';
+  let testAlarm = null;   // a one-off alarm that rides along in every payload until it fires
   let nativeTimer = null;
 
   function nativeBridge() {
@@ -386,6 +387,9 @@
         dayKey: t.day
       });
     });
+    /* the test rides along in every payload until it has fired, so any apply
+       in between cannot wipe it out of the wrapper's list */
+    if (testAlarm && Date.now() < testAlarm.at + 8000) alarms.push(testAlarm);
     alarms.sort((a, b) => a.at - b.at);
     return {
       v: 2,
@@ -3121,24 +3125,23 @@
   function nativeTestAlarm() {
     const b = nativeBridge();
     if (!b || typeof b.setAlarms !== 'function') return false;
+    testAlarm = {
+      at: Date.now() + 35000,
+      tag: 'flow:test:' + Date.now(),
+      kind: 'test',
+      title: "Where I'm At",
+      body: 'This is what a nudge looks like. You are all set.',
+      open: '#/tasks',
+      minutes: 0,
+      taskId: '',
+      dayKey: TODAY
+    };
     try {
-      const p = nativePayload();
-      p.alarms = [{
-        at: Date.now() + 35000,
-        tag: 'flow:test:' + Date.now(),
-        kind: 'test',
-        title: "Where I'm At",
-        body: 'This is what a nudge looks like. You are all set.',
-        open: '#/tasks',
-        minutes: 0,
-        taskId: '',
-        dayKey: TODAY
-      }].concat(p.alarms || []);
       nativeJson = '';
-      b.setAlarms(JSON.stringify(p));
-      setTimeout(() => { nativeJson = ''; flowNativeSchedule(); }, 90000);
+      flowNativeSchedule();
+      setTimeout(() => { testAlarm = null; nativeJson = ''; flowNativeSchedule(); }, 45000);
       return true;
-    } catch (e) { return false; }
+    } catch (e) { testAlarm = null; return false; }
   }
 
   function testNotif() {
