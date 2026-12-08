@@ -6698,6 +6698,15 @@
   });
   const hash = (location.hash || '').replace('#/', '');
   if (ROUTES.includes(hash)) S.tab = hash;
+  // the installed app's launcher shortcuts arrive as a hash on the loaded URL:
+  // #/focus starts (or reopens) a focus session, #/new opens the task composer.
+  else if (hash === 'focus') {
+    if (running) openFocus(); else startTimer(null);
+    try { history.replaceState(null, '', '#/' + S.tab); } catch (e) {}
+  } else if (hash === 'new') {
+    openSheet('task');
+    try { history.replaceState(null, '', '#/' + S.tab); } catch (e) {}
+  }
   (function ensureFreezePop() {
     // the freeze popover lives next to the notifications one, built here so
     // index.html stays static across deploys
