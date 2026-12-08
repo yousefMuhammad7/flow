@@ -3537,6 +3537,8 @@ html[data-theme="dark"] .duck-tap { background: rgba(16, 29, 25, .82) !important
 .tasklist { gap: 6px; }
 .task-row { padding: 8px 12px; }
 .tmain { gap: 2px; }
+/* his own words, wrapped in full, never cut mid-way */
+.ttitle { display: block; -webkit-line-clamp: none; overflow: visible; }
 /* the check circle: a 3:1 outline and a 44px hit area */
 .tcheck { position: relative; border-color: #7d8f86; }
 .tcheck::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
