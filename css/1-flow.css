@@ -3472,3 +3472,41 @@ html[data-theme="dark"] .src-tab.on { background: #16261f !important; color: var
 html[data-theme="dark"] .sh-bubble { background: #10201a !important; border-color: var(--line-2) !important; color: var(--brand-deep) !important; }
 html[data-theme="dark"] .sh-bubble:after { background: #10201a !important; border-color: var(--line-2) !important; }
 html[data-theme="dark"] .duck-tap { background: rgba(16, 29, 25, .82) !important; }
+
+/* ── wide screens (laptop): nav moves to the top of the column ──
+   Same screens, same content. Only where the navigation sits changes. */
+@media (min-width: 700px) {
+  .app { padding-bottom: 40px; }
+  .view { padding-bottom: 40px; }
+  .tabbar.tabbar-top {
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    max-width: none;
+    height: 42px;
+    margin: 0 0 14px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .tabbar-top .tab {
+    height: 38px;
+    flex-direction: row;
+    gap: 0;
+    border-radius: 12px;
+  }
+  .tabbar-top .tab-lbl { display: none; }
+  .tabbar-top .tab .ic { width: 19px; height: 19px; }
+  .tabbar-top .tab-ico { width: 19px; height: 19px; }
+  .tabbar-top .tab.on { background: var(--brand-tint); }
+  html[data-theme="dark"] .tabbar.tabbar-top {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+}
