@@ -465,7 +465,7 @@
   const GOALNOTE_STORE = 'wia.v3.goalnote';
   const SYNC_COLS = [['tasks', 'del'], ['sessions', 'sdel'], ['drafts', 'ddel'], ['apps', 'adel'], ['courses', 'cdel']];
   const SYNC_SETTINGS = ['dayStartHour', 'studyAt', 'eveningAt'];
-  let syncTimer = 0, syncBusy = false, syncApplying = false, liveTimer = 0;
+  let syncTimer = 0, syncBusy = false, syncApplying = false, syncForceOnce = false, liveTimer = 0;
   const SYNC_UI = true;  // sync is live: the Sync row in Settings, the live bar, the 3-second poll
 
   function syncKey() { try { return localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; } }
@@ -640,6 +640,17 @@
   function syncNow() {
     if (!syncLinked() || syncBusy) return;
     syncBusy = true;
+    if (syncForceOnce) {
+      syncForceOnce = false;
+      const fdoc = syncDoc();
+      return syncFetch('/sync', 'POST', fdoc).then(p => {
+        if (!p || p.err) { syncSetMeta(Object.assign(syncMeta(), { err: (p && p.err) || 'offline' })); paintSync(); return; }
+        if (p.doc) { syncApplying = true; syncMerge(p.doc); syncApplying = false; }
+        syncRememberIds();
+        syncSetMeta({ at: Date.now(), err: 0, ver: Number((p.doc && p.doc.ver) || 0) });
+        paintSync();
+      }).catch(() => {}).then(() => { syncBusy = false; });
+    }
     syncDetectDeletes();
     syncFetch('/sync', 'GET').then(g => {
       if (!g || g.err) { syncSetMeta(Object.assign(syncMeta(), { err: (g && g.err) || 'offline' })); paintSync(); return null; }
@@ -691,7 +702,9 @@
     if (!o || !o.data) { toast('No copy from before sync'); return; }
     try { store = normalize(o.data); } catch (e) { toast('That copy is damaged'); return; }
     real = true;
-    save(); render(); toast('Restored the copy from before sync');
+    if (storeSource === 'empty' || storeSource === 'demo') storeSource = 'flow';
+    syncForceOnce = true;
+    save(); render(); syncNow(); toast('Restored the copy from before sync');
   }
   function syncPair() {
     const k = syncKey();
