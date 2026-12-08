@@ -7,6 +7,7 @@
   'use strict';
 
   const KEY = 'wia.v1';          // the live app's store - READ ONLY, never written here
+  const BOOT_HASH = (typeof location !== 'undefined' && location.hash) ? String(location.hash) : '';
   const FLOW_KEY = 'wia.v3.flow'; // Flow's own store - everything Flow writes goes here
   const DEMO_KEY = 'wia.v3.demo1';
   const PREFS_KEY = 'wia.v3.prefs';
@@ -450,11 +451,403 @@
     return '<div class="set-line"><span class="set-lbl">Launcher icon</span><span class="set-chips">'
       + one('dark', 'Dark') + one('light', 'Light') + one('green', 'Green') + '</span></div>';
   }
+
+  /* ── sync between his devices ─────────────────────────────
+     One document per key on the worker. Every record carries u (when it last
+     changed) and every delete leaves a tombstone, so a stale copy on one device
+     can never resurrect or wipe what the other device did. Settings that
+     describe the device (session length, goal, breaks, look) never leave it. */
+  const SYNC_API = 'https://where-im-at-push.yousefmuhammad217.workers.dev';
+  const KEY_STORE = 'wia.v3.flowkey';
+  const META_STORE = 'wia.v3.flowsync';
+  const IDS_STORE = 'wia.v3.flowids';
+  const PRESYNC_STORE = 'wia.v3.flow.presync';
+  const GOALNOTE_STORE = 'wia.v3.goalnote';
+  const SYNC_COLS = [['tasks', 'del'], ['sessions', 'sdel'], ['drafts', 'ddel'], ['apps', 'adel'], ['courses', 'cdel']];
+  const SYNC_SETTINGS = ['dayStartHour', 'studyAt', 'eveningAt'];
+  let syncTimer = 0, syncBusy = false, syncApplying = false, liveTimer = 0;
+  const SYNC_UI = false; // sync ships in a later deploy; until then nothing about it is visible or runs
+
+  function syncKey() { try { return localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; } }
+  function syncStoreKey(k) { try { localStorage.setItem(KEY_STORE, String(k || '')); } catch (e) {} }
+  function syncMeta() { try { return JSON.parse(localStorage.getItem(META_STORE) || '{}') || {}; } catch (e) { return {}; } }
+  function syncSetMeta(o) { try { localStorage.setItem(META_STORE, JSON.stringify(o)); } catch (e) {} }
+  function syncIds() { try { return JSON.parse(localStorage.getItem(IDS_STORE) || '{}') || {}; } catch (e) { return {}; } }
+  function syncSetIds(o) { try { localStorage.setItem(IDS_STORE, JSON.stringify(o)); } catch (e) {} }
+  function syncLinked() { return !!syncKey(); }
+  function syncDevice() { return (typeof matchMedia === 'function' && matchMedia('(min-width:900px)').matches) ? 'desktop' : 'phone'; }
+  function syncCol(name) {
+    if (name === 'tasks') return store.tasks || (store.tasks = []);
+    if (name === 'sessions') return store.sessions || (store.sessions = []);
+    if (name === 'drafts') return store.drafts || (store.drafts = []);
+    const it = store.items || (store.items = {});
+    return it[name] || (it[name] = []);
+  }
+  function syncDel(key) { return store[key] || (store[key] = {}); }
+  function syncSetU() { if (!store.setU || typeof store.setU !== 'object') store.setU = {}; return store.setU; }
+  function syncRows() {
+    if (!SYNC_UI) return '';
+    let h = '<div class="set-line"><span class="set-lbl">Sync between devices</span><span class="set-val" id="syncState">' + esc(syncLabel()) + '</span></div>';
+    if (S.syncLink) h += '<div class="set-line set-link"><input class="f-input" id="syncLinkBox" readonly value="' + esc(S.syncLink) + '"><button class="set-act sm" data-act="sync-copy">Copy</button></div>';
+    if (S.syncPaste) h += '<div class="set-line set-link"><input class="f-input" id="syncLinkIn" placeholder="Paste the link here" autocomplete="off"><button class="set-act sm" data-act="sync-connect">Connect</button></div>';
+    h += '<button class="set-act" data-act="sync-make">' + (syncLinked() ? 'Make a sync link' : 'Create a sync key') + '</button>';
+    h += '<button class="set-act" data-act="sync-paste">Paste a sync link</button>';
+    h += '<button class="set-act" data-act="sync-now">Sync now</button>';
+    if (presyncHas()) h += '<button class="set-act" data-act="sync-undo">Restore the copy from before sync</button>';
+    return h;
+  }
+  function syncLabel() {
+    if (!syncLinked()) return 'Off · not linked';
+    const m = syncMeta();
+    if (m.err === 401) return 'Key rejected by the server';
+    if (m.err === 'offline') return 'Offline · will retry';
+    if (m.err) return 'Server error ' + m.err;
+    if (m.at) return 'On · synced ' + new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return 'On · waiting';
+  }
+  function syncDoc() {
+    const d = { v: 1, kind: 'flow', at: Date.now() };
+    SYNC_COLS.forEach(pair => { d[pair[0]] = syncCol(pair[0]); d[pair[1]] = syncDel(pair[1]); });
+    const st = store.settings || {};
+    const su = syncSetU();
+    d.settings = {}; d.setU = {};
+    SYNC_SETTINGS.forEach(k => { d.settings[k] = st[k]; d.setU[k] = Number(su[k]) || 0; });
+    d.freezes = Number(store.freezes) || 0;
+    d.frzAwarded = Number(store.frzAwarded) || 0;
+    d.frzU = Number(store.frzU) || 0;
+    d.frozen = store.frozen || [];
+    d.live = store.live || null;
+    d.liveU = Number(store.liveU) || 0;
+    d.goalDay = store.goalDay || '';
+    d.goalAt = Number(store.goalAt) || 0;
+    d.goalMins = Number(store.goalMins) || 0;
+    d.goalBy = store.goalBy || '';
+    return d;
+  }
+  function syncMerge(remote) {
+    if (!remote || typeof remote !== 'object') return false;
+    let changed = false;
+    SYNC_COLS.forEach(pair => {
+      const name = pair[0], dk = pair[1];
+      const local = syncCol(name);
+      const rlist = Array.isArray(remote[name]) ? remote[name] : [];
+      const rdel = (remote[dk] && typeof remote[dk] === 'object') ? remote[dk] : {};
+      const ldel = syncDel(dk);
+      Object.keys(rdel).forEach(id => {
+        if (!(Number(ldel[id]) >= Number(rdel[id]))) { ldel[id] = Number(rdel[id]) || 0; changed = true; }
+      });
+      const byId = new Map();
+      local.forEach(r => { if (r && r.id) byId.set(r.id, r); });
+      rlist.forEach(r => {
+        if (!r || !r.id) return;
+        const mine = byId.get(r.id);
+        if (!mine) { byId.set(r.id, r); changed = true; return; }
+        if ((Number(r.u) || 0) > (Number(mine.u) || 0)) { byId.set(r.id, r); changed = true; }
+      });
+      const kept = [];
+      byId.forEach(r => {
+        if (ldel[r.id] && Number(ldel[r.id]) >= (Number(r.u) || 0)) { changed = true; return; }
+        kept.push(r);
+      });
+      if (kept.length !== local.length) changed = true;
+      local.length = 0;
+      kept.forEach(r => local.push(r));
+    });
+    const st = store.settings || (store.settings = {});
+    const su = syncSetU();
+    const rs = remote.settings || {}, rsu = remote.setU || {};
+    SYNC_SETTINGS.forEach(k => {
+      if (!(k in rs)) return;
+      const rt = Number(rsu[k]) || 0, lt = Number(su[k]) || 0;
+      if (rt > lt) { st[k] = rs[k]; su[k] = rt; changed = true; }
+    });
+    if ((Number(remote.frzU) || 0) > (Number(store.frzU) || 0)) {
+      store.freezes = Number(remote.freezes) || 0;
+      store.frzAwarded = Number(remote.frzAwarded) || 0;
+      store.frozen = Array.isArray(remote.frozen) ? remote.frozen : [];
+      store.frzU = Number(remote.frzU) || 0;
+      changed = true;
+    }
+    const rlu = Number(remote.liveU) || 0;
+    if (rlu > (Number(store.liveU) || 0)) {
+      store.live = remote.live || null;
+      store.liveU = rlu;
+      changed = true;
+      liveAdopt();
+    }
+    const rg = Number(remote.goalAt) || 0;
+    if (rg > (Number(store.goalAt) || 0)) {
+      store.goalDay = String(remote.goalDay || '');
+      store.goalAt = rg;
+      store.goalMins = Number(remote.goalMins) || 0;
+      store.goalBy = String(remote.goalBy || '');
+      changed = true;
+      goalNotify(false);
+    }
+    return changed;
+  }
+  function syncStamp(remote) {
+    const now = Date.now();
+    SYNC_COLS.forEach(pair => {
+      const rlist = (remote && Array.isArray(remote[pair[0]])) ? remote[pair[0]] : [];
+      const rmap = new Map();
+      rlist.forEach(r => { if (r && r.id) rmap.set(r.id, r); });
+      syncCol(pair[0]).forEach(r => {
+        if (!r || !r.id) return;
+        const other = rmap.get(r.id);
+        if (!other || JSON.stringify(other) !== JSON.stringify(r)) r.u = now;
+      });
+    });
+    const st = store.settings || {};
+    const rs = (remote && remote.settings) || {}, rsu = (remote && remote.setU) || {};
+    const su = syncSetU();
+    SYNC_SETTINGS.forEach(k => {
+      if (st[k] === undefined) return;
+      if (rs[k] !== st[k]) su[k] = now;
+      else if (!su[k]) su[k] = Number(rsu[k]) || 0;
+    });
+  }
+  function syncDetectDeletes() {
+    const ids = syncIds(), now = Date.now();
+    SYNC_COLS.forEach(pair => {
+      const prev = Array.isArray(ids[pair[0]]) ? ids[pair[0]] : null;
+      if (!prev) return;
+      const cur = new Set(syncCol(pair[0]).map(r => r && r.id));
+      const del = syncDel(pair[1]);
+      prev.forEach(id => { if (id && !cur.has(id) && !del[id]) del[id] = now; });
+    });
+  }
+  function syncRememberIds() {
+    const o = {};
+    SYNC_COLS.forEach(pair => { o[pair[0]] = syncCol(pair[0]).map(r => r && r.id).filter(Boolean); });
+    syncSetIds(o);
+  }
+  function syncFetch(path, method, body) {
+    const k = syncKey();
+    if (!k || typeof fetch !== 'function') return Promise.resolve(null);
+    const url = SYNC_API + path + '?k=' + encodeURIComponent(k) + (method === 'GET' ? '&n=' + Date.now() : '');
+    const opt = method === 'GET'
+      ? { cache: 'no-store' }
+      : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+    return fetch(url, opt).then(r => {
+      if (r.status === 401) return { err: 401 };
+      if (!r.ok) return { err: r.status };
+      return r.json().catch(() => ({}));
+    }).catch(() => ({ err: 'offline' }));
+  }
+  function syncNow() {
+    if (!syncLinked() || syncBusy) return;
+    syncBusy = true;
+    syncDetectDeletes();
+    syncFetch('/sync', 'GET').then(g => {
+      if (!g || g.err) { syncSetMeta(Object.assign(syncMeta(), { err: (g && g.err) || 'offline' })); paintSync(); return null; }
+      const remote = (g.ok && g.doc) ? g.doc : null;
+      if (!syncMeta().at && !presyncHas()) presyncSave();
+      syncApplying = true;
+      const changed = syncMerge(remote);
+      syncStamp(remote);
+      syncApplying = false;
+      const doc = syncDoc();
+      const same = remote && JSON.stringify(remote) === JSON.stringify(doc);
+      if (same) { syncRememberIds(); syncSetMeta({ at: Date.now(), err: 0, at2: Number((remote && remote.at) || 0) }); paintSync(); return null; }
+      return syncFetch('/sync', 'POST', doc).then(p => {
+        if (!p || p.err) { syncSetMeta(Object.assign(syncMeta(), { err: (p && p.err) || 'offline' })); paintSync(); return; }
+        if (p.doc) { syncApplying = true; syncMerge(p.doc); syncApplying = false; }
+        syncRememberIds();
+        syncSetMeta({ at: Date.now(), err: 0, at2: Number(doc.at) || 0 });
+        paintSync();
+        if (changed) { syncApplying = true; save(); syncApplying = false; render(); }
+      });
+    }).catch(() => {}).then(() => { syncBusy = false; });
+  }
+  function queueSync() {
+    if (!syncLinked() || syncApplying) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncNow, 2500);
+  }
+  function syncWatch() {
+    clearInterval(liveTimer);
+    liveTimer = setInterval(() => { if (!document.hidden) livePing(); }, 3000);
+  }
+  function livePing() {
+    if (!syncLinked() || typeof fetch !== 'function') return;
+    syncFetch('/live', 'GET').then(r => {
+      if (!r || r.err) return;
+      const moved = Number(r.at) || 0;
+      if (Number(r.liveU) > (Number(store.liveU) || 0)
+        || Number(r.goalAt) > (Number(store.goalAt) || 0)
+        || moved > (Number(syncMeta().at2) || 0)) syncNow();
+    }).catch(() => {});
+  }
+  function presyncHas() { try { return !!localStorage.getItem(PRESYNC_STORE); } catch (e) { return false; } }
+  function presyncSave() {
+    try { localStorage.setItem(PRESYNC_STORE, JSON.stringify({ at: Date.now(), data: store })); } catch (e) {}
+  }
+  function presyncRestore() {
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(PRESYNC_STORE) || 'null'); } catch (e) {}
+    if (!o || !o.data) { toast('No copy from before sync'); return; }
+    try { store = normalize(o.data); } catch (e) { toast('That copy is damaged'); return; }
+    real = true;
+    save(); render(); toast('Restored the copy from before sync');
+  }
+  function syncPair() {
+    const k = syncKey();
+    const url = SYNC_API + (k ? '/pair' : '/key/new');
+    const headers = { 'content-type': 'text/plain' };
+    if (k) headers['x-wia-key'] = k;
+    return fetch(url, { method: 'POST', headers, body: '{}' })
+      .then(r => r.ok ? r.json() : null).catch(() => null);
+  }
+  function syncMakeLink() {
+    syncPair().then(j => {
+      if (!j || !j.ok || !j.t) { toast('Could not make a link'); return; }
+      if (j.k) syncStoreKey(j.k);
+      S.syncLink = location.origin + location.pathname + '#connect=' + j.t;
+      S.syncPaste = false;
+      render(); syncNow(); syncWatch();
+    });
+  }
+  function syncConnect(link) {
+    const m = String(link || '').match(/connect=([A-Za-z0-9._~-]+)/);
+    if (!m) { toast('That is not a sync link'); return; }
+    fetch(SYNC_API + '/connect', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ t: m[1] }) })
+      .then(r => r.ok ? r.json() : null).then(j => {
+        if (!j || !j.ok || !j.k) { toast('That link expired or was already used'); return; }
+        syncStoreKey(j.k);
+        S.syncPaste = false; S.syncLink = '';
+        toast('Linked');
+        syncNow(); syncWatch(); render();
+      }).catch(() => toast('Could not reach the server'));
+  }
+  /* ── the live session, so both devices show the same running clock ── */
+  function liveElapsed(l) {
+    if (!l) return 0;
+    const end = l.paused ? (Number(l.pausedAt) || Date.now()) : Date.now();
+    return Math.max(0, end - (Number(l.startedAt) || Date.now()) - (Number(l.pausedAccum) || 0));
+  }
+  function liveWrite() { store.liveU = Date.now(); save(); syncNow(); paintLive(); }
+  function liveStart() {
+    if (!SYNC_UI || !running) return;
+    const t = running.taskId ? store.tasks.find(x => x.id === running.taskId) : null;
+    store.live = {
+      id: 'lv' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      taskId: running.taskId || '',
+      title: t ? String(t.title || '') : '',
+      startedAt: running.startedAt,
+      totalMs: Math.round(running.total),
+      paused: false, pausedAccum: 0, pausedAt: 0,
+      device: syncDevice()
+    };
+    running.liveId = store.live.id;
+    liveWrite();
+  }
+  function livePauseState(paused) {
+    if (!SYNC_UI) return;
+    const l = store.live;
+    if (!l) return;
+    if (paused) { l.paused = true; l.pausedAt = Date.now(); }
+    else {
+      l.pausedAccum = (Number(l.pausedAccum) || 0) + Math.max(0, Date.now() - (Number(l.pausedAt) || Date.now()));
+      l.paused = false; l.pausedAt = 0;
+    }
+    liveWrite();
+  }
+  function liveAdopt() {
+    const l = store.live;
+    if (!l) {
+      if (running) { clearInterval(ticker); ticker = 0; running = null; renderFocus(); render(); }
+      paintLive();
+      return;
+    }
+    if (running && running.liveId === l.id) { paintLive(); return; }
+    if (running) {
+      const total = running.total;
+      const elapsed = Math.min(total, total - remainingMs());
+      const t0 = running.startedAt, tid = running.taskId;
+      clearInterval(ticker); ticker = 0;
+      running = null;
+      logSession(tid, elapsed / 1000, '', t0);
+    }
+    render();
+    paintLive();
+  }
+  function stopRemoteLive() {
+    const l = store.live;
+    if (!l) return;
+    logSession(l.taskId || null, liveElapsed(l) / 1000, l.id, l.startedAt);
+    store.live = null;
+    liveWrite();
+    goalCheck();
+    toast('Session stopped');
+    render();
+  }
+  function goalCheck() {
+    if (!SYNC_UI) return;
+    const g = Number((store.settings || {}).dayGoalMin) || 120;
+    const mins = minutesOn(TODAY);
+    if (mins < g) return;
+    if (store.goalDay === TODAY && Number(store.goalAt)) return;
+    store.goalDay = TODAY;
+    store.goalAt = Date.now();
+    store.goalMins = Math.round(mins);
+    store.goalBy = syncDevice();
+    save(); syncNow();
+    goalNotify(true);
+  }
+  function goalNotify(local) {
+    if (String(store.goalDay || '') !== TODAY || !Number(store.goalAt)) return;
+    const stamp = TODAY + ':' + store.goalAt;
+    let seen = '';
+    try { seen = localStorage.getItem(GOALNOTE_STORE) || ''; } catch (e) {}
+    if (seen === stamp) return;
+    const mins = Number(store.goalMins) || 0;
+    const title = 'Goal reached';
+    const by = String(store.goalBy || '');
+    const body = mins ? ('Reached ' + mins + ' min' + (by ? ' on the ' + by : '')) : 'Day goal done';
+    const b = nativeBridge();
+    if (b && typeof b.notify === 'function') {
+      try { b.notify(title, body); }
+      catch (e) { try { b.notify({ title: title, body: body }); } catch (e2) {} }
+    } else if (local) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      showNotification(title, body);
+    } else return;
+    try { localStorage.setItem(GOALNOTE_STORE, stamp); } catch (e) {}
+  }
+  function paintSync() {
+    const el = $('#syncState');
+    if (el) el.textContent = syncLabel();
+  }
+  function paintLive() {
+    let bar = document.getElementById('liveBar');
+    const l = store.live;
+    const show = !!l && !(running && running.liveId === l.id);
+    if (!show) { if (bar) bar.remove(); return; }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'liveBar';
+      document.body.appendChild(bar);
+    }
+    const left = Math.max(0, (Number(l.totalMs) || 0) - liveElapsed(l));
+    bar.innerHTML = '<span class="lb-dot"></span><span class="lb-txt">Running on the '
+      + esc(l.device || 'other device') + ' · <b class="lb-clock">' + clock(left) + '</b> left'
+      + (l.title ? ' · ' + esc(l.title) : '') + '</span>'
+      + '<button class="lb-stop" id="liveStopBtn">Stop</button>';
+    const btn = document.getElementById('liveStopBtn');
+    if (btn) btn.onclick = stopRemoteLive;
+  }
+  setInterval(function () {
+    const c = document.querySelector('#liveBar .lb-clock');
+    if (c && store.live) c.textContent = clock(Math.max(0, (Number(store.live.totalMs) || 0) - liveElapsed(store.live)));
+  }, 1000);
+
   function save() {
     // Flow never writes to wia.v1 or anything else the live app owns.
     if (storeSource === 'empty') return;
     try { localStorage.setItem(real ? FLOW_KEY : DEMO_KEY, JSON.stringify(store)); } catch (e) {}
     queueNativeSchedule();
+    queueSync();
   }
 
   function loadPrefs() {
@@ -2751,6 +3144,7 @@
     <div class="set-card">
       <button class="set-act" data-act="old-sync">Sync from the old app</button>
       <div class="set-line"><span class="set-lbl">Old app sync</span><span class="set-val">${esc(oldSyncLabel())}</span></div>
+      ${syncRows()}
       <button class="set-act" data-act="export">Export a backup</button>
       <button class="set-act" data-act="restore">Restore from backup</button>
       <input type="file" id="restoreFile" accept="application/json,.json" hidden>
@@ -3113,11 +3507,13 @@
       syncFocusPause();
       updateTimer();
       nativeSession('studyResume');
+      livePauseState(false);
     } else {
       running.pauseLeft = Math.max(0, running.endsAt - Date.now());
       running.paused = true;
       syncFocusPause();
       nativeSession('studyPause');
+      livePauseState(true);
     }
   }
 
@@ -4527,17 +4923,18 @@
     save(); render(); toast('Task deleted');
   }
 
-  function logSession(taskId, secs) {
+  function logSession(taskId, secs, liveId, startedAt) {
     if (!secs || secs < 60) return;
-    const t = new Date(Date.now() - secs * 1000);
+    const t = new Date(startedAt || (Date.now() - secs * 1000));
     store.sessions = store.sessions || [];
     store.sessions.push({
-      id: 'v3-' + Date.now().toString(36),
+      id: liveId ? 's-' + liveId : 'v3-' + Date.now().toString(36),
       date: iso(t),
       start: t.getTime(),
       secs: Math.round(secs),
       taskId: taskId || '',
-      manual: true
+      manual: true,
+      u: Date.now()
     });
     save();
     pingPush();
@@ -4564,6 +4961,7 @@
     updateTimer();
     const t = running.taskId ? store.tasks.find(x => x.id === running.taskId) : null;
     nativeSession('studyStart', { durationMs: Math.round(running.total), subject: t ? String(t.title || '') : '', taskId: running.taskId || '' });
+    liveStart();
   }
 
   function collectSession() {
@@ -4576,7 +4974,10 @@
     clearInterval(ticker);
     ticker = 0;
     running = null;
-    logSession(taskId, elapsed / 1000);
+    const lv = store.live;
+    logSession(taskId, elapsed / 1000, lv ? lv.id : '', lv ? lv.startedAt : 0);
+    if (lv) { store.live = null; liveWrite(); }
+    goalCheck();
     return { mins, taskId, elapsed, total };
   }
 
@@ -4759,12 +5160,35 @@
     const state = Object.assign({ flow: route, depth: navDepth() + 1, scroll: 0 }, extra || {});
     try { history.pushState(state, '', h || ('#/' + route)); } catch (e) {}
   }
+  /* one step back: overlays first, then up the stack, then home. Returns false
+     only when there is nothing left, which is the wrapper's cue to finish. */
+  function backConsume() {
+    if (S.sheet) { closeSheet(); return true; }
+    if (S.viewer) { S.viewer = null; renderViewer(); return true; }
+    if (freezeOpen) { closeFreeze(); return true; }
+    if (notifOpen) { closeNotif(); return true; }
+    if (S.noteMenu) { S.noteMenu = false; render(); return true; }
+    if (S.openMenu) { S.openMenu = null; render(); return true; }
+    if (S.focusOpen) { closeFocus(); return true; }
+    return false;
+  }
+  window.flowBack = function () {
+    if (backConsume()) return true;
+    if (S.tab !== 'tasks' || S.date !== TODAY) {
+      if (goBack()) return true;
+      S.tab = 'tasks'; S.date = TODAY; S.openMenu = null; S.openSubs = null;
+      render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      return true;
+    }
+    return false;
+  };
   function goBack() {
     if (navDepth() > 1) { try { history.back(); return true; } catch (e) { return false; } }
     return false;
   }
 
   function render() {
+    paintLive();
     const tabChanged = S.tab !== lastPushedTab;
     lastPushedTab = S.tab;
     document.body.dataset.tab = S.tab;
@@ -4871,6 +5295,16 @@
       if (a === 'export') { exportStore(); return; }
       if (a === 'restore') { restoreBackup(); return; }
       if (a === 'reset') { resetFlow(actBtn); return; }
+      if (a === 'sync-make') { syncMakeLink(); return; }
+      if (a === 'sync-paste') { S.syncPaste = !S.syncPaste; render(); return; }
+      if (a === 'sync-connect') { const f = $('#syncLinkIn'); syncConnect(f ? f.value : ''); return; }
+      if (a === 'sync-now') { syncNow(); toast('Checking'); return; }
+      if (a === 'sync-undo') { presyncRestore(); return; }
+      if (a === 'sync-copy') {
+        const box = $('#syncLinkBox');
+        if (box) { try { box.select(); document.execCommand('copy'); toast('Link copied'); } catch (e) { toast('Select and copy the link'); } }
+        return;
+      }
     }
 
     const pmEl = e.target.closest('[data-pm]');
@@ -5587,6 +6021,11 @@
     const hadSheet = !!S.sheet;
     if (S.sheet) closeSheet(true);
     else if (S.viewer) { S.viewer = null; renderViewer(); }
+    else if (freezeOpen) { closeFreeze(); return; }
+    else if (notifOpen) { closeNotif(); return; }
+    else if (S.noteMenu) { S.noteMenu = false; render(); return; }
+    else if (S.openMenu) { S.openMenu = null; render(); return; }
+    else if (S.focusOpen) { closeFocus(); return; }
     if (typeof st.depth !== 'number') {
       // a typed or pasted deep link: route from the hash instead of standing still
       const h = (location.hash || '').replace('#/', '');
@@ -5660,6 +6099,21 @@
   store = loadStore();
   flowNativeSchedule();
   refreshFeed();
+  (function syncBoot() {
+    if (store.live && Date.now() - (Number(store.live.startedAt) || 0) > 12 * 3600000) { store.live = null; store.liveU = Date.now(); }
+    const h = BOOT_HASH || location.hash || '';
+    if (h.indexOf('#connect=') === 0) {
+      syncConnect(h);
+      try { history.replaceState(null, '', location.pathname + location.search + '#/' + S.tab); } catch (e) {}
+    }
+    if (syncLinked()) { syncNow(); syncWatch(); }
+  })();
+  window.addEventListener('hashchange', function (e) {
+    const h = '#' + String((e && e.newURL) || location.href || '').split('#')[1];
+    if (h.indexOf('#connect=') !== 0) return;
+    syncConnect(h);
+    try { history.replaceState(null, '', location.pathname + location.search + '#/' + S.tab); } catch (e) {}
+  });
   applyPrefs();
   placeNav();
   rollRepeats();
@@ -5679,6 +6133,7 @@
     checkEvening();
     flowNativeSchedule();
     refreshFeed();
+    if (syncLinked()) { syncNow(); syncWatch(); }
   });
   const hash = (location.hash || '').replace('#/', '');
   if (ROUTES.includes(hash)) S.tab = hash;
