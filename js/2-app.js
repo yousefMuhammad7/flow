@@ -466,7 +466,7 @@
   const SYNC_COLS = [['tasks', 'del'], ['sessions', 'sdel'], ['drafts', 'ddel'], ['apps', 'adel'], ['courses', 'cdel']];
   const SYNC_SETTINGS = ['dayStartHour', 'studyAt', 'eveningAt'];
   let syncTimer = 0, syncBusy = false, syncApplying = false, liveTimer = 0;
-  const SYNC_UI = false; // sync ships in a later deploy; until then nothing about it is visible or runs
+  const SYNC_UI = true;  // sync is live: the Sync row in Settings, the live bar, the 3-second poll
 
   function syncKey() { try { return localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; } }
   function syncStoreKey(k) { try { localStorage.setItem(KEY_STORE, String(k || '')); } catch (e) {} }
@@ -654,7 +654,7 @@
         if (!p || p.err) { syncSetMeta(Object.assign(syncMeta(), { err: (p && p.err) || 'offline' })); paintSync(); return; }
         if (p.doc) { syncApplying = true; syncMerge(p.doc); syncApplying = false; }
         syncRememberIds();
-        syncSetMeta({ at: Date.now(), err: 0, at2: Number(doc.at) || 0 });
+        syncSetMeta({ at: Date.now(), err: 0, at2: Number((p.doc && p.doc.at) || doc.at) || 0 });
         paintSync();
         if (changed) { syncApplying = true; save(); syncApplying = false; render(); }
       });
