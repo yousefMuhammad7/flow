@@ -2531,8 +2531,8 @@
         <span><b>${store.tasks.length}</b>Tasks</span>
         <span><b>${(store.sessions || []).length}</b>Sessions</span>
         <span><b>${courses().length}</b>Courses</span>
-        <span><b>${apps().length}</b>Applications</span>
-        <span><b>${drafts().length}</b>Saved items</span>
+        <span><b>${apps().length}</b>Apps</span>
+        <span><b>${drafts().length}</b>Drafts</span>
       </div>
     </div>
 

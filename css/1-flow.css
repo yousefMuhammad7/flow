@@ -3912,3 +3912,50 @@ body[data-sum="b"] .sum-bar { border-radius: 5px 5px 0 0; }
   body[data-tab="profile"] .app3 { margin-bottom: 12px; }
   body[data-tab="profile"] .view { padding-bottom: calc(50px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* ── settings at 390: one system for the whole screen ─────
+   one section gap, one row height, one button shape, one control
+   width, one right edge; nothing here leaves the settings tab */
+body[data-tab="settings"] .sec { margin: 24px 0 10px; }
+body[data-tab="settings"] .sec:first-of-type { margin-top: 18px; }
+body[data-tab="settings"] .set-card { padding: 2px 16px 6px; }
+body[data-tab="settings"] .set-card > * { border-top: 0; padding-bottom: 0; }
+body[data-tab="settings"] .set-line + .set-line,
+body[data-tab="settings"] .set-line + .set-toggle,
+body[data-tab="settings"] .set-toggle + .set-line,
+body[data-tab="settings"] .set-toggle + .set-toggle,
+body[data-tab="settings"] .ghost-row + .set-line { border-top: 1px solid var(--line); }
+body[data-tab="settings"] .set-line,
+body[data-tab="settings"] .set-toggle { min-height: 48px; padding: 0; }
+body[data-tab="settings"] .set-txt b { line-height: 1.2; }
+body[data-tab="settings"] .set-txt small { margin-top: 2px; line-height: 1.25; }
+body[data-tab="settings"] .set-act,
+body[data-tab="settings"] .ghost-row .btn-ghost {
+  width: 100%; height: 44px; margin: 4px 0;
+  border: 1px solid var(--line-2); border-radius: 13px;
+  background: var(--surface); color: var(--ink);
+  font-size: 12.5px; font-weight: 700;
+}
+body[data-tab="settings"] .set-act.danger { color: #b4463f; border-color: #f0d7d4; }
+body[data-tab="settings"] .ghost-row { display: flex; flex-direction: column; gap: 0; margin: 0; }
+body[data-tab="settings"] .set-chips { width: 174px; }
+body[data-tab="settings"] .set-num { width: 100px; justify-content: flex-end; }
+body[data-tab="settings"] .set-num input { flex: 1; min-width: 0; text-align: right; }
+body[data-tab="settings"] .set-val { text-align: right; max-width: 62%; font-size: 11.5px; font-weight: 600; line-height: 1.3; color: var(--muted); }
+body[data-tab="settings"] .set-hint { margin: 0; padding: 0 0 12px; }
+body[data-tab="settings"] .set-counts {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px; margin: 10px 0 4px; padding: 0;
+}
+body[data-tab="settings"] .set-counts > span {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 9px 2px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--soft); text-align: center;
+  font-size: 9px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--muted);
+}
+body[data-tab="settings"] .set-counts b { font-size: 15px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+body[data-tab="settings"] .set-about { margin: 22px 0 0; }
+body[data-tab="settings"] .ghost-row { flex: none; }
+body[data-tab="settings"] .ghost-row .btn-ghost,
+body[data-tab="settings"] .set-act { flex: none; min-height: 44px; }
+body[data-tab="settings"] .set-counts > span { white-space: nowrap; }
