@@ -307,6 +307,11 @@
   function nativeBridge() {
     return (typeof window !== 'undefined' && window.WiaAndroid) ? window.WiaAndroid : null;
   }
+  /* inside the installed app the wrapper owns notifications; the browser
+     permission path below is meaningless there, so every notification
+     decision asks these two first */
+  function inWrapper() { return !!nativeBridge(); }
+  function bridgeHas(m) { const b = nativeBridge(); return !!(b && typeof b[m] === 'function'); }
   function studySlots() {
     const a = store.settings && store.settings.studyAt;
     if (Array.isArray(a) && a.length === 3 && a.every(x => /^\d{1,2}:\d{2}$/.test(String(x)))) return a.map(String);
@@ -3108,14 +3113,46 @@
     }).catch(() => toast('Could not ask for permission'));
   }
 
+  /* 1.10.x exposes setAlarms and nothing else, so the test is a real alarm
+     twenty seconds out: the same path, the same notification, and the normal
+     list is put back a minute and a half later. */
+  function nativeTestAlarm() {
+    const b = nativeBridge();
+    if (!b || typeof b.setAlarms !== 'function') return false;
+    try {
+      const p = nativePayload();
+      p.alarms = [{
+        at: Date.now() + 20000,
+        tag: 'flow:test:' + Date.now(),
+        kind: 'test',
+        title: "Where I'm At",
+        body: 'This is what a nudge looks like. You are all set.',
+        open: '#/tasks',
+        minutes: 0,
+        taskId: '',
+        dayKey: TODAY
+      }].concat(p.alarms || []);
+      nativeJson = '';
+      b.setAlarms(JSON.stringify(p));
+      setTimeout(() => { nativeJson = ''; flowNativeSchedule(); }, 90000);
+      return true;
+    } catch (e) { return false; }
+  }
+
   function testNotif() {
     /* inside the installed app the wrapper posts a real one, built exactly like
        the scheduled ones; the browser path below is only for the plain page */
     const b = nativeBridge();
-    if (b && typeof b.testNotification === 'function') {
-      let ok = false;
-      try { ok = b.testNotification() !== false; } catch (e) { ok = false; }
-      toast(ok ? 'Test notification sent' : 'The app could not post one');
+    if (b) {
+      if (typeof b.testNotification === 'function') {
+        let out = null;
+        try { out = b.testNotification(); } catch (e) { out = null; }
+        const msg = typeof out === 'string' && out ? out : (out === false ? 'The app could not post one' : 'Test notification sent');
+        toast(msg.length > 90 ? msg.slice(0, 88) + '\u2026' : msg);
+        return;
+      }
+      if (nativeTestAlarm()) { toast('Test notification set for 20 seconds from now'); return; }
+      toast('The app could not post one');
       return;
     }
     if (!('Notification' in window)) { toast('This browser cannot show notifications'); return; }
@@ -3141,6 +3178,21 @@
   }
 
   function notifState() {
+    if (inWrapper()) {
+      if (bridgeHas('notifState')) {
+        try {
+          const raw = nativeBridge().notifState();
+          const o = (typeof raw === 'string' && raw.charAt(0) === '{') ? JSON.parse(raw) : null;
+          if (o && typeof o === 'object') {
+            if (o.allowed && o.enabled) return 'On for this app';
+            if (o.allowed) return 'Off in Android settings';
+            return 'Off \u00b7 allow in Android settings';
+          }
+          if (typeof raw === 'string' && raw && raw.length <= 40) return raw;
+        } catch (e) {}
+      }
+      return 'Sent by the app';
+    }
     if (!('Notification' in window)) return 'Not available in this browser';
     if (Notification.permission === 'granted') return 'On for this device';
     if (Notification.permission === 'denied') return 'Blocked in Chrome settings';
@@ -3163,6 +3215,14 @@
     const freezesLeft = freezes();
     const lastBackup = prefs.lastBackup ? shortDate(prefs.lastBackup) : 'never';
     const lastCopy = prefs.lastBackup ? new Date(prefs.lastBackup).toLocaleDateString([], { day: 'numeric', month: 'short' }) : 'never';
+    const wrap = inWrapper();
+    const allowBtn = wrap ? '' : '<button class="btn-ghost" data-act="push">' + ((('Notification' in window) && Notification.permission === 'granted') ? 'Notifications on' : 'Allow notifications') + '</button>';
+    const setBtn = (wrap && bridgeHas('notifSettings')) ? '<button class="btn-ghost" data-act="notif-settings">Android settings</button>' : '';
+    const notifHint = wrap
+      ? (bridgeHas('testNotification')
+          ? "The test goes through the app itself, built exactly like a scheduled one."
+          : "The test goes through the app itself and shows up in about 20 seconds. If nothing arrives, allow notifications for Where I'm At in Android settings.")
+      : "These come from the browser. Allow them once and this device keeps them.";
 
     return `
     <header class="page-head">
@@ -3221,18 +3281,20 @@
     <div class="sec"><span class="sec-n">04</span>Reminders</div>
     <div class="set-card">
       <div class="set-line">
-        <span class="set-lbl">Push notifications</span>
+        <span class="set-lbl">Notifications</span>
         <span class="set-val">${esc(notifState())}</span>
       </div>
       <div class="ghost-row tight">
-        <button class="btn-ghost" data-act="push">${('Notification' in window) && Notification.permission === 'granted' ? 'Notifications on' : 'Allow notifications'}</button>
+        ${allowBtn}
         <button class="btn-ghost" data-act="test-notif">Send a test notification</button>
+        ${setBtn}
       </div>
+      <p class="set-hint">${esc(notifHint)}</p>
       <div class="set-line"><span class="set-lbl">Study item 1</span><span class="set-num set-time"><input type="time" value="${esc(study[0])}" data-study="0"></span></div>
       <div class="set-line"><span class="set-lbl">Study item 2</span><span class="set-num set-time"><input type="time" value="${esc(study[1])}" data-study="1"></span></div>
       <div class="set-line"><span class="set-lbl">Study item 3</span><span class="set-num set-time"><input type="time" value="${esc(study[2])}" data-study="2"></span></div>
       <div class="set-line"><span class="set-lbl">Daily plan</span><span class="set-num set-time"><input type="time" value="${esc(st.eveningAt || '21:00')}" data-time="eveningAt"></span></div>
-      <p class="set-hint">Study items bring the next learning card at those three times. The daily plan looks back on the day. Both fire from the installed app.</p>
+      <p class="set-hint">Study items bring the next learning card at those three times. The daily plan looks back on the day. Both fire from the installed app${wrap ? ' as Android notifications' : ''}.</p>
     </div>
 
     <div class="sec"><span class="sec-n">05</span>Data</div>
@@ -5447,6 +5509,11 @@
       if (a === 'share-week') { shareWeek(); return; }
       if (a === 'push') { askPush(); return; }
       if (a === 'test-notif') { testNotif(); return; }
+      if (a === 'notif-settings') {
+        const nb = nativeBridge();
+        if (nb && typeof nb.notifSettings === 'function') { try { nb.notifSettings(); } catch (e) {} }
+        return;
+      }
       if (a === 'export') { exportStore(); return; }
       if (a === 'restore') { restoreBackup(); return; }
       if (a === 'reset') {
