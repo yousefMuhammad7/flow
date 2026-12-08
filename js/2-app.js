@@ -1575,7 +1575,7 @@
     "05. Networks Lecture 5 Protocol Stack and Security | 0:00 إلى 13:32": "05. Networks Lecture 5 Protocol Stack and Security | 0:00 to 13:32",
     "كتاب مصطفى يحيى: ص 204–218 (15 صفحة)": "Mostafa Yahya book: pp. 204-218 (15 pages)",
     "CCNA: فيديو ١٨ و ١٩ (حماية السويتش + لاب شامل)": "CCNA: video 18 and 19 (switch protection + full lab)",
-    "مراجعة الأسبوع | المهام اللي فاتت": "Week review | the tasks that are behind"
+    "مراجعة الأسبوع | المهام اللي فاتت": "Week review | the tasks I missed"
   };
   /* task titles on screen: an English rendering when one exists, never the Arabic,
      never a single collapsed word. The stored title itself is never touched. */
@@ -1583,13 +1583,26 @@
     const tag = (t.tag && t.tag !== 'General') ? t.tag : null;
     return (tag ? tag + ' task' : 'Task') + ' \u00b7 ' + shortDate(t.date || TODAY);
   }
+  // A row already shows its own date, so a leading "10/12 Thursday |" is noise,
+  // and a page range that says 279-279 is a typo. Both are fixed at render, so
+  // the Arabic he wrote stays exactly as stored.
+  const TITLE_FIX = {
+    "Windows Server فيديو ١ و ٢ (Windows Server على VM + إعداد Active Directory الأولي)": "Windows Server: videos 1-2 (VM setup + first Active Directory)"
+  };
+  function fixTitle(s) {
+    return String(s == null ? '' : s)
+      .replace(/^\s*\d{1,2}\/\d{1,2}\s+[^\s|]+\s*\|\s*/, '')
+      .replace(/\bpp?\.\s*(\d+)\s*-\s*\1\s*\(\s*1\s*pages?\s*\)/i, 'p. $1 (last page)')
+      .replace(/\s*\|\s*end of the book'?s content\s*$/i, '');
+  }
   function tTitle(t) {
     if (!t) return '';
     const raw = String(t.title == null ? '' : t.title);
-    if (t.titleEn) return String(t.titleEn);
-    if (TITLE_EN[raw]) return TITLE_EN[raw];
-    if (ARX.test(raw)) return labelFallback(t);
-    return raw;
+    if (t.titleEn) return fixTitle(t.titleEn);
+    if (TITLE_FIX[raw]) return fixTitle(TITLE_FIX[raw]);
+    if (TITLE_EN[raw]) return fixTitle(TITLE_EN[raw]);
+    if (ARX.test(raw)) return fixTitle(labelFallback(t));
+    return fixTitle(raw);
   }
   function en(x) {
     const raw = String(x == null ? '' : x);
@@ -1896,6 +1909,160 @@
     toast(moved.length + (moved.length === 1 ? ' added to today' : ' added to today'));
   }
 
+  /* ── the pile: duplicates, wording, and where missed work lands ─────────
+     His own data, so: a full copy goes into localStorage before anything
+     moves, nothing he typed is dropped except a task that is the same task
+     written twice, and wording fixes stay at render time. Missed study work
+     moves forward a little at a time instead of stacking on one night. */
+  const TIDY_COPY_KEY = 'wia.v3.flow.before-tidy-2026-12-09';
+  const TIDY_FLAG = 'tasksTidied1';
+  const NIGHT_BUDGET = 210;   // minutes of open work one night can carry
+
+  function taskMinutes(t) {
+    if (!t) return 30;
+    if (Number(t.est) > 0) return Math.max(2, Math.min(180, Math.round(Number(t.est))));
+    const s = String(t.title || '');
+    const r = s.match(/(\d{1,2}:\d{2}(?::\d{2})?)\s*(?:إلى|–|-|to)\s*(\d{1,2}:\d{2}(?::\d{2})?)/);
+    if (r) {
+      const secs = x => { const q = x.split(':').map(Number); return q.length === 3 ? q[0] * 3600 + q[1] * 60 + q[2] : q[0] * 60 + q[1]; };
+      const mins = Math.round((secs(r[2]) - secs(r[1])) / 60);
+      if (mins > 0) return Math.max(2, Math.min(180, mins));
+    }
+    const pg = s.match(/ص\s*(\d+)\s*[–-]\s*(\d+)/);
+    if (pg) return Math.max(20, (Math.abs(Number(pg[2]) - Number(pg[1])) + 1) * 2);
+    if (/lecture|فيديو|video/i.test(s)) return 60;
+    if (/SEC504/.test(s)) return 45;
+    return 30;
+  }
+
+  const isDayMarker = t => {
+    const s = String((t && t.title) || '');
+    return /^\s*\d{1,2}\/\d{1,2}\b/.test(s) || /\|\s*Networks\s*\|/.test(s);
+  };
+  const isStudyTask = t => ['course', 'book', 'study'].indexOf(String((t && t.kind) || '')) >= 0 || !!(t && t.link);
+  const dayCost = t => {
+    const subs = (t && t.subs) || [];
+    if (isDayMarker(t)) return subs.length ? subs.reduce((n, x) => n + taskMinutes({ title: x && x.title }), 0) : 0;
+    return taskMinutes(t);
+  };
+
+  function openMinutesByDay() {
+    const by = {};
+    (store.tasks || []).forEach(t => {
+      if (!t || !t.date || t.done || t.skipped) return;
+      by[t.date] = (by[t.date] || 0) + dayCost(t);
+    });
+    return by;
+  }
+
+  // Missed work moves forward a few at a time so no night gets crushed.
+  // Study items only: anything else stays on its day until he moves it himself.
+  function carryMissed(opts) {
+    const all = !!(opts && opts.all);
+    const missed = (store.tasks || []).filter(t => t && t.date && t.date < TODAY && !t.done && !t.skipped
+      && !isDayMarker(t) && (all || isStudyTask(t)));
+    if (!missed.length) return [];
+    missed.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : taskMinutes(a) - taskMinutes(b)));
+    const load = openMinutesByDay();
+    const moves = [];
+    let day = iso(addDays(parseISO(TODAY), 1));
+    missed.forEach(t => {
+      const cost = taskMinutes(t);
+      let hops = 0;
+      while ((load[day] || 0) + cost > NIGHT_BUDGET && hops < 400) { day = iso(addDays(parseISO(day), 1)); hops++; }
+      load[day] = (load[day] || 0) + cost;
+      moves.push({ id: t.id, from: t.date });
+      t.date = day;
+      t.carried = true;
+      t.u = Date.now();
+    });
+    return moves;
+  }
+
+  const normTitle = s => String(s || '').toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[|:،,.\-–—_()]+/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+
+  function sameTask(a, b) {
+    if (!a || !b || !a.id || !b.id || a.id === b.id) return false;
+    if (a.date !== b.date) return false;
+    if (String(a.kind || '') !== String(b.kind || '')) return false;
+    const x = normTitle(a.title), y = normTitle(b.title);
+    if (!x || !y) return false;
+    if (x === y) return true;
+    const short = x.length <= y.length ? x : y;
+    const long = x.length <= y.length ? y : x;
+    return short.length >= 12 && long.indexOf(short) === 0;
+  }
+
+  function mergeInto(into, out) {
+    if (out.done && !into.done) { into.done = true; into.doneDate = out.doneDate || TODAY; }
+    const have = {};
+    (into.subs || []).forEach(x => { if (x) have[normTitle(x.title)] = 1; });
+    (out.subs || []).forEach(x => {
+      const k = x && normTitle(x.title);
+      if (k && !have[k]) { into.subs = (into.subs || []).concat([x]); have[k] = 1; }
+    });
+    if (!into.notes && out.notes) into.notes = out.notes;
+    if (!into.est && out.est) into.est = out.est;
+    if (!into.prio && out.prio) into.prio = out.prio;
+    into.u = Date.now();
+  }
+
+  // the same task written twice on the same day
+  function mergeDuplicates() {
+    const list = (store.tasks || []).slice();
+    const gone = {};
+    let changed = false;
+    list.forEach(a => {
+      if (!a || gone[a.id]) return;
+      const b = list.find(x => x && !gone[x.id] && sameTask(a, x));
+      if (!b) return;
+      const keepA = String(a.title || '').length >= String(b.title || '').length;
+      mergeInto(keepA ? a : b, keepA ? b : a);
+      gone[(keepA ? b : a).id] = 1;
+      changed = true;
+    });
+    if (changed) store.tasks = (store.tasks || []).filter(t => t && !gone[t.id]);
+    return changed;
+  }
+
+  // a two-minute tail of a lecture is not its own night's work
+  function mergeLectureTails() {
+    const list = (store.tasks || []).filter(t => t && t.date && !t.done && !t.skipped);
+    const gone = {};
+    let changed = false;
+    list.forEach(t => {
+      const m = String(t.title || '').match(/^(.*?)\|\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*(?:إلى|–|-|to)\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*$/);
+      if (!m || taskMinutes(t) > 5) return;
+      const name = normTitle(m[1]);
+      const prev = list.find(o => o && o.id !== t.id && !gone[o.id] && o.date < t.date
+        && normTitle(String(o.title || '').replace(/\|.*$/, '')) === name
+        && String(o.title || '').indexOf(m[2]) >= 0);
+      if (!prev) return;
+      const prevEn = TITLE_EN[String(prev.title || '')] || String(prev.title || '');
+      prev.titleEn = prevEn.replace(/(\d{1,2}:\d{2}(?::\d{2})?)\s*$/, m[3]);
+      prev.u = Date.now();
+      gone[t.id] = 1;
+      changed = true;
+    });
+    if (changed) store.tasks = (store.tasks || []).filter(t => !gone[t.id]);
+    return changed;
+  }
+
+  function tidyTasks() {
+    store.settings = store.settings || {};
+    if (store.settings[TIDY_FLAG]) { if (carryMissed().length) save(); return; }
+    try { if (!localStorage.getItem(TIDY_COPY_KEY)) localStorage.setItem(TIDY_COPY_KEY, JSON.stringify(store)); } catch (e) {}
+    mergeDuplicates();
+    mergeLectureTails();
+    const moves = carryMissed({ all: true });
+    if (moves.length) store.lastPlan = moves;
+    store.settings[TIDY_FLAG] = true;
+    save();
+  }
+
   function missedTasks() {
     return (store.tasks || [])
       .filter(t => t && t.date && t.date < TODAY && !t.done && !t.skipped)
@@ -1919,7 +2086,7 @@
       <div class="block-head missed-head">
         <h2><button type="button" class="mh-title" data-act="missed-open">Missed</button></h2>
         <span class="mh-right">
-          <span class="count">${list.length}</span>
+          ${list.length ? `<span class="count">${list.length}</span>` : ''}
           <button type="button" class="mh-toggle" data-act="missed-toggle" aria-expanded="${open ? 'true' : 'false'}" aria-label="${open ? 'Collapse missed tasks' : 'Expand missed tasks'}">${icon('chev')}</button>
         </span>
       </div>
@@ -1931,7 +2098,7 @@
           ${canUndo ? `<button type="button" class="btn-ghost" data-act="plan-undo">Undo last plan</button>` : ''}
         </div>` : ''}
       </div>
-      ${open ? `<p class="muted-note">Nothing moves on its own. These stay on their day until you bring one forward.</p>` : ''}
+      ${open ? `<p class="muted-note">Study items that slip move forward a few at a time, so no night gets crushed. Anything else stays on its day until you bring it forward.</p>` : ''}
     </section>`;
   }
 
@@ -1951,7 +2118,7 @@
       <div>
         <button class="mv-back" data-act="missed-back" aria-label="Back">${icon('back')}</button>
         <h1>Missed</h1>
-        <p class="head-sub">${list.length} waiting · nothing moves on its own</p>
+        <p class="head-sub">${list.length} waiting · study items move forward on their own</p>
       </div>
     </header>
     <div class="mv-actions">
@@ -6516,6 +6683,7 @@
   migrateBookPages();
   SESSION_MIN = Math.max(5, Math.min(120, Math.round(Number((store.settings || {}).sessionMin) || 25)));
   recomputeToday();
+  tidyTasks();
   // index.html unregisters every other worker on load; register just after it settles
   if ('Notification' in window && Notification.permission === 'granted') setTimeout(() => { notifSW(); subscribePush(); }, 1500);
   checkEvening();
