@@ -1408,7 +1408,7 @@
   }
 
   /* ── ui state ──────────────────────────────────────────── */
-  const ROUTES = ['tasks', 'apps', 'courses', 'drafts', 'daily', 'profile', 'settings', 'calendar', 'course', 'achievements', 'history', 'review', 'missed'];
+  const ROUTES = ['tasks', 'apps', 'courses', 'drafts', 'daily', 'profile', 'settings', 'calendar', 'course', 'task', 'achievements', 'history', 'review', 'missed'];
   const HELLO = ['Small steps', "Let's begin", 'One thing', 'Steady on', 'Begin here', 'Here we go'];
   const YT_API = 'https://wia-yt.yousefmuhammad217.workers.dev';
   const REAL_TABS = ['tasks', 'apps', 'courses', 'drafts', 'daily'];
@@ -1859,11 +1859,6 @@
             </div>
           </div>
           <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="${S.openMenu === t.id}">${icon('more')}</button>
-          ${S.openMenu === t.id ? `<div class="tmenu" role="menu">
-            ${!t.done && isToday ? `<button data-act="rowstart" role="menuitem">Focus ${SESSION_MIN} min</button>` : ''}
-            <button data-act="move" role="menuitem">Move to another day</button>
-            <button class="danger" data-act="delete" role="menuitem">Delete task</button>
-          </div>` : ''}
         </div>
         ${open ? `<div class="subs">
           ${subs.map(s => `<div class="sub-row${s.done ? ' done' : ''}" data-sub="${esc(s.id)}">
@@ -2061,6 +2056,65 @@
     if (moves.length) store.lastPlan = moves;
     store.settings[TIDY_FLAG] = true;
     save();
+  }
+
+  /* The task menu lives on <body>, not inside the row: inside the row it was
+     clipped by the list and the Missed block painted over its last item. It is
+     positioned against the ⋯ button, flipped above when the bottom is close,
+     and the page cannot scroll behind it. */
+  function taskMenuItems(t, isToday) {
+    return (!t.done && isToday ? `<button data-act="rowstart" data-task="${esc(t.id)}" role="menuitem">Focus ${SESSION_MIN} min</button>` : '')
+      + `<button data-act="move" data-task="${esc(t.id)}" role="menuitem">Move to another day</button>`
+      + `<button class="danger" data-act="delete" data-task="${esc(t.id)}" role="menuitem">Delete task</button>`;
+  }
+
+  function closeTaskMenu() {
+    const old = document.querySelector('.tmenu');
+    if (old) old.remove();
+    document.body.classList.remove('menu-open');
+  }
+
+  function syncTaskMenu() {
+    const id = S.openMenu;
+    if (!id) { closeTaskMenu(); return; }
+    const li = document.querySelector('.task[data-id="' + id + '"]');
+    const btn = li && li.querySelector('.tmore');
+    const t = (store.tasks || []).find(x => x && x.id === id);
+    if (!btn || !t) { S.openMenu = null; closeTaskMenu(); return; }
+    let m = document.querySelector('.tmenu');
+    if (!m) {
+      m = document.createElement('div');
+      m.className = 'tmenu';
+      m.setAttribute('role', 'menu');
+      document.body.appendChild(m);
+      m.addEventListener('click', onTaskMenuClick);
+    }
+    m.innerHTML = taskMenuItems(t, S.date === TODAY);
+    const r = btn.getBoundingClientRect();
+    const w = m.offsetWidth, h = m.offsetHeight, gap = 6, edge = 10;
+    const left = Math.min(Math.max(edge, Math.round(r.right - w)), window.innerWidth - w - edge);
+    let top = Math.round(r.bottom + gap);
+    if (top + h > window.innerHeight - edge) top = Math.max(edge, Math.round(r.top - h - gap));
+    m.style.left = left + 'px';
+    m.style.top = top + 'px';
+    document.body.classList.add('menu-open');
+  }
+
+  function onTaskMenuClick(e) {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    e.stopPropagation();
+    const id = b.dataset.task;
+    const act = b.dataset.act;
+    S.openMenu = null;
+    if (act === 'delete') { closeTaskMenu(); render(); askDelete('task', () => deleteTask(id)); return; }
+    if (act === 'rowstart') {
+      S.openSubs = null;
+      closeTaskMenu();
+      if (running) { openFocus(); render(); } else startTimer(id);
+      return;
+    }
+    if (act === 'move') { S.moveTask = id; render(); closeTaskMenu(); toast('Tap a day below to move it'); return; }
   }
 
   function missedTasks() {
@@ -4129,10 +4183,20 @@
       Object.assign(S.sheet, { day: TODAY });
     }
     if (kind === 'task') {
-      Object.assign(S.sheet, {
-        day: S.date, subs: [], prio: 'medium', repeat: 'never',
-        track: 'General', title: '', notes: '', subDraft: ''
-      });
+      if (S.sheet.mode === 'edit') {
+        const t = (store.tasks || []).find(x => x && x.id === S.sheet.id) || {};
+        Object.assign(S.sheet, {
+          day: t.date || S.date, subs: (t.subs || []).slice(), prio: t.prio || 'medium',
+          repeat: t.repeat || 'never', track: t.tag || 'General', title: t.title || '',
+          notes: t.notes || '', subDraft: ''
+        });
+        S.est = Number(t.est) || 0;
+      } else {
+        Object.assign(S.sheet, {
+          day: S.date, subs: [], prio: 'medium', repeat: 'never',
+          track: 'General', title: '', notes: '', subDraft: ''
+        });
+      }
     }
     renderSheet();
     $('#scrim').hidden = false;
@@ -4192,7 +4256,7 @@
     const prios = [{ k: 'low', l: 'Low' }, { k: 'medium', l: 'Normal' }, { k: 'high', l: 'High' }];
     const reps = [{ k: 'never', l: 'Never' }, { k: 'daily', l: 'Daily' }, { k: 'weekdays', l: 'Weekdays' }, { k: 'weekly', l: 'Weekly' }, { k: 'every3', l: 'Every 3 days' }];
 
-    return sheetTitle('New task') + `
+    return sheetTitle(S.sheet.mode === 'edit' ? 'Edit task' : 'New task') + `
       <form id="taskForm" novalidate>
         <label class="f-field">
           <span class="f-label">What is it</span>
@@ -4253,7 +4317,7 @@
           </div>
         </div>
 
-        <div class="sheet-foot"><button type="submit" class="btn-main" id="saveTask">Add task</button></div>
+        <div class="sheet-foot"><button type="submit" class="btn-main" id="saveTask">${S.sheet.mode === 'edit' ? 'Save changes' : 'Add task'}</button></div>
       </form>`;
   }
 
@@ -5512,6 +5576,12 @@
     if (next) next.focus({ preventScroll: true });
   }
 
+  function openTaskEdit(id) {
+    const t = (store.tasks || []).find(x => x && x.id === id);
+    if (!t) return;
+    openSheet('task', { mode: 'edit', id: t.id });
+  }
+
   function saveTaskFromSheet() {
     const input = $('#taskTitle');
     const title = (input ? input.value : (S.sheet.title || '')).trim();
@@ -5519,6 +5589,27 @@
     const notesEl = $('#taskNotes');
     const dayEl = $('#taskDate');
     const day = (dayEl && dayEl.value) || S.sheet.day || S.date;
+    if (S.sheet.mode === 'edit') {
+      const t = (store.tasks || []).find(x => x && x.id === S.sheet.id);
+      if (!t) { closeSheet(); return; }
+      t.title = title;
+      t.tag = S.sheet.track || t.tag || 'General';
+      t.date = day;
+      t.prio = S.sheet.prio || t.prio || 'medium';
+      t.repeat = S.sheet.repeat || t.repeat || 'never';
+      t.notes = notesEl ? notesEl.value : (S.sheet.notes || '');
+      t.subs = (S.sheet.subs || []).slice();
+      if (S.est) t.est = S.est;
+      t.u = Date.now();
+      save();
+      skipPop = true;
+      closeSheet();
+      S.taskId = null;
+      S.tab = 'tasks';
+      render();
+      toast('Task updated');
+      return;
+    }
     addTask(title, S.est, {
       tag: S.sheet.track || 'General',
       date: day,
@@ -5600,6 +5691,96 @@
     if (left <= 0) completeTimer();
   }
 
+  /* ── one task, on its own page ───────────────────────────
+     Tapping a row opens this instead of ticking it; the circle still ticks.
+     Everything on it is what the app already holds for that task. */
+  function openTask(id) {
+    const t = (store.tasks || []).find(x => x && x.id === id);
+    if (!t) return;
+    S.taskId = id;
+    S.openMenu = null;
+    S.openSubs = null;
+    S.taskNotesOpen = false;
+    S.tab = 'task';
+    render();
+    pageTop(false);
+  }
+
+  function taskLogged(t) {
+    const rows = (store.sessions || []).filter(s => s && s.taskId === t.id);
+    return { mins: Math.round(rows.reduce((n, s) => n + (Number(s.secs) || 0), 0) / 60), sessions: rows.length };
+  }
+
+  function taskView() {
+    const t = (store.tasks || []).find(x => x && x.id === S.taskId);
+    if (!t) { S.tab = 'tasks'; return tasksView(); }
+    const subs = t.subs || [];
+    const sdone = subs.filter(s => s && s.done).length;
+    const log = taskLogged(t);
+    const course = t.link ? courses().find(c => c.id === t.link) : null;
+    const isToday = t.date === TODAY;
+    const state = t.done ? 'Done' : isToday ? 'Open today' : (t.date < TODAY ? 'Missed' : 'Planned');
+    const subline = t.done && t.doneDate ? 'marked done ' + shortDate(t.doneDate)
+      : log.mins ? log.mins + ' min logged' + (log.sessions > 1 ? ' over ' + log.sessions + ' sessions' : '')
+      : 'no time logged yet';
+    const estLabel = n => !n ? 'Not set' : (Number(n) < 60 ? n + ' min' : Number(n) === 60 ? '1 hour' : '1.5 hours');
+    const repLabel = { daily: 'Every day', weekdays: 'Weekdays', weekly: 'Weekly', every3: 'Every 3 days' }[t.repeat || 'never'] || '';
+    const rows = [
+      ['Track', (t.tag && t.tag !== 'General') ? t.tag : 'General'],
+      ['Day', longDate(t.date)],
+      ['Priority', t.prio === 'high' ? 'High' : t.prio === 'low' ? 'Low' : 'Normal'],
+      ['Length', estLabel(t.est)]
+    ];
+    if (repLabel) rows.push(['Repeats', repLabel]);
+    if (t.u) rows.push(['Added', shortDate(iso(new Date(Number(t.u))))]);
+    return `<header class="page-head task-head">
+      <div>
+        <h1 dir="auto">${esc(tTitle(t))}</h1>
+        <p class="head-sub">${esc(shortDate(t.date))}${t.tag && t.tag !== 'General' ? ' · ' + esc(t.tag) : ''}${t.carried ? ' · moved forward' : ''}</p>
+      </div>
+      <button class="back-btn" data-nav="back" aria-label="Back">${icon('back')}<span>Back</span></button>
+    </header>
+
+    <section class="block">
+      <div class="list-card td-status">
+        <button class="td-check${t.done ? ' on' : ''}" data-act="toggle" aria-pressed="${t.done}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}">${t.done ? icon('check') : ''}</button>
+        <div class="td-status-t"><b>${state}</b><small>${esc(subline)}</small></div>
+        ${log.mins ? `<span class="td-total">${log.mins}<i>m</i></span>` : ''}
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="block-head"><h2>Details</h2></div>
+      <div class="list-card td-rows">
+        ${rows.map(r => `<div><span>${esc(r[0])}</span><b dir="auto">${esc(r[1])}</b></div>`).join('')}
+        ${course ? `<div><span>Course</span><button type="button" class="td-link" data-act="open-course" data-id="${esc(course.id)}" dir="auto">${esc(en(course.title))}</button></div>` : ''}
+      </div>
+    </section>
+
+    ${subs.length ? `<section class="block">
+      <div class="block-head"><h2>Steps</h2><span class="bh-right"><span class="count">${sdone} / ${subs.length}</span></span></div>
+      <div class="list-card td-steps">
+        ${subs.map(x => `<div class="td-step${x.done ? ' done' : ''}">
+          <button class="ctask-check${x.done ? ' on' : ''}" data-act="td-step" data-sub="${esc(x.id)}" aria-pressed="${x.done}" aria-label="${x.done ? 'Mark step not done' : 'Mark step done'}">${x.done ? icon('check') : ''}</button>
+          <span dir="auto">${esc(en(x.title))}</span>
+        </div>`).join('')}
+      </div>
+    </section>` : ''}
+
+    ${t.notes ? `<section class="block">
+      <div class="block-head"><h2>Notes</h2></div>
+      <div class="list-card td-notes${S.taskNotesOpen ? ' open' : ''}">
+        <p dir="auto">${esc(t.notes)}</p>
+        ${String(t.notes).length > 240 ? `<button type="button" class="td-more" data-act="task-notes">${S.taskNotesOpen ? 'Show less' : 'Show all'}</button>` : ''}
+      </div>
+    </section>` : ''}
+
+    <section class="block td-actions">
+      <button type="button" class="btn-main" data-act="task-edit">Edit task</button>
+      <button type="button" class="btn-ghost danger" data-act="task-delete">Delete task</button>
+    </section>`;
+  }
+
   function currentView() {
     switch (S.tab) {
       case 'calendar': return calendarView();
@@ -5609,6 +5790,7 @@
       case 'drafts': return draftsView();
       case 'daily': return dailyView();
       case 'missed': return missedView();
+      case 'task': return taskView();
       case 'profile': return isDesk() ? statsView() : profileView();
       case 'settings': return settingsView();
       case 'achievements': return achievementsView();
@@ -5621,6 +5803,7 @@
   let lastPushedTab = null;
   let noPush = false;
   let sheetPushed = false;
+  let skipPop = false;   // the sheet step is being removed on purpose
 
   /* ── one history for both backs ──────────────────────────
      Every screen change pushes an entry that remembers where it is and how far
@@ -5716,7 +5899,7 @@
       requestAnimationFrame(() => { centerWeek(); syncWeekHead(); });
       wireWeekSwipe();
     }
-    const tabFor = S.tab === 'calendar' ? 'tasks' : (S.tab === 'course' ? 'courses' : S.tab);
+    const tabFor = S.tab === 'calendar' ? 'tasks' : (S.tab === 'course' ? 'courses' : (S.tab === 'task' ? 'tasks' : S.tab));
     $$('.tab').forEach(b => {
       const on = b.dataset.tab === tabFor;
       b.classList.toggle('on', on);
@@ -5733,6 +5916,7 @@
       void v.offsetWidth;
       v.classList.add('enter');
     }
+    syncTaskMenu();
   }
 
   /* ── view events ───────────────────────────────────────── */
@@ -6004,7 +6188,7 @@
       if (act === 'sub-cancel') { S.openSubs = null; render(); return; }
       if (act === 'sub-toggle' || act === 'sub-del' || act === 'sub-add') {
         const task = subAct.closest('.task');
-        const id = task.dataset.id;
+        const id = (task && task.dataset.id) || S.taskId;
         const row = subAct.closest('.sub-row');
         if (act === 'sub-toggle' && row) toggleSub(id, row.dataset.sub);
         else if (act === 'sub-del' && row) deleteSub(id, row.dataset.sub);
@@ -6090,7 +6274,7 @@
     const actEl = e.target.closest('[data-act]');
     if (actEl) {
       const act = actEl.dataset.act;
-      if (act === 'toggle') { toggleTask(actEl.closest('.task').dataset.id); return; }
+      if (act === 'toggle') { const row = actEl.closest('.task'); toggleTask((row && row.dataset.id) || S.taskId); return; }
       if (act === 'menu') {
         const id = actEl.closest('.task').dataset.id;
         S.openMenu = S.openMenu === id ? null : id;
@@ -6103,6 +6287,15 @@
         if (running) openFocus(); else startTimer(null);
         return;
       }
+      if (act === 'td-step') { toggleSub(S.taskId, actEl.dataset.sub); return; }
+      if (act === 'task-notes') { S.taskNotesOpen = !S.taskNotesOpen; render(); return; }
+      if (act === 'task-edit') { openTaskEdit(S.taskId); return; }
+      if (act === 'task-delete') {
+        const gone = S.taskId;
+        askDelete('task', () => { deleteTask(gone); S.taskId = null; S.tab = 'tasks'; render(); });
+        return;
+      }
+      if (act === 'open-course') { S.tab = 'course'; S.courseId = actEl.dataset.id; render(); pageTop(false); return; }
       if (act === 'desk-start') {
         // the desk page keeps its own clock, so starting does not throw the focus screen up
         if (running) { openFocus(); return; }
@@ -6115,7 +6308,7 @@
     const taskRow = e.target.closest('.task-row');
     if (taskRow && !e.target.closest('.tmore, .tsubs, .tmenu')) {
       if (S.openMenu) { S.openMenu = null; render(); return; }
-      toggleTask(taskRow.closest('.task').dataset.id);
+      openTask(taskRow.closest('.task').dataset.id);
     }
   });
 
@@ -6577,6 +6770,7 @@
   });
 
   window.addEventListener('popstate', e => {
+    if (skipPop) { skipPop = false; return; }
     const st = e.state || {};
     const hadSheet = !!S.sheet;
     if (S.sheet) closeSheet(true);
@@ -6654,6 +6848,8 @@
   }
   if (WIDE.addEventListener) WIDE.addEventListener('change', placeNav);
   else if (WIDE.addListener) WIDE.addListener(placeNav);
+  window.addEventListener('resize', () => { if (S.openMenu) syncTaskMenu(); });
+  window.addEventListener('scroll', () => { if (S.openMenu) syncTaskMenu(); }, { passive: true });
 
   /* ── boot ──────────────────────────────────────────────── */
   store = loadStore();
