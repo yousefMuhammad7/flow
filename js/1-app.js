@@ -177,10 +177,11 @@
           real = true;
           storeSource = 'derived';
           try { localStorage.setItem(FLOW_KEY, JSON.stringify(o)); } catch (e) {}
-          if (o.settings && (o.settings.theme === 'dark' || o.settings.theme === 'light')) {
+          // only a real dark choice carries over; the old app's light was its default
+          if (o.settings && o.settings.theme === 'dark') {
             try {
               const pr = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null') || {};
-              if (!pr.theme) { pr.theme = o.settings.theme; localStorage.setItem(PREFS_KEY, JSON.stringify(pr)); }
+              if (!pr.theme) { pr.theme = 'dark'; localStorage.setItem(PREFS_KEY, JSON.stringify(pr)); }
             } catch (e) {}
           }
           return o;
@@ -239,14 +240,14 @@
 
   function loadPrefs() {
     const base = {
-      theme: 'light', name: '', tagline: '',
+      theme: 'auto', name: '', tagline: '',
       font: 'hand', textSize: 'm', motion: false,
       about: { email: '', location: '', role: '', linkedin: '', github: '' }
     };
     try {
       const o = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
       if (o && typeof o === 'object') {
-        if (o.theme === 'dark' || o.theme === 'light') base.theme = o.theme;
+        if (o.theme === 'dark' || o.theme === 'light' || o.theme === 'auto') base.theme = o.theme;
         if (typeof o.name === 'string') base.name = o.name.slice(0, 24);
         if (typeof o.tagline === 'string') base.tagline = o.tagline.slice(0, 48);
         if (['hand', 'clean', 'plain'].includes(o.font)) base.font = o.font;
@@ -301,8 +302,17 @@
     try { if (navigator.vibrate) navigator.vibrate([120, 70, 120]); } catch (e) {}
   }
 
+  function systemDark() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; }
+  }
+  // 'light' and 'dark' are chosen by hand; anything else follows the phone.
+  function themeMode() {
+    const t = prefs.theme;
+    return (t === 'light' || t === 'dark') ? t : 'auto';
+  }
   function applyTheme() {
-    const dark = prefs.theme === 'dark';
+    const mode = themeMode();
+    const dark = mode === 'dark' || (mode === 'auto' && systemDark());
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', dark ? '#0D1714' : '#EEF3F0');
@@ -820,7 +830,10 @@
   }
 
   function railChips(options, current, kind, scroll) {
-    return `<div class="pills${scroll ? ' pills-scroll' : ''}" role="tablist" aria-label="Filter">` + options.map(op => {
+    // More than four options cannot share one row at a readable size without
+    // clipping a label, so the segmented track wraps them into a tidy grid.
+    const grid = !scroll && options.length > 4;
+    return `<div class="pills${scroll ? ' pills-scroll' : ''}${grid ? ' pills-grid' : ''}" role="tablist" aria-label="Filter">` + options.map(op => {
       const val = typeof op === 'string' ? op : op.value;
       const label = typeof op === 'string' ? op : op.label;
       const on = current === val;
@@ -1855,7 +1868,7 @@
 
   function notifSW() {
     if (!('serviceWorker' in navigator)) return Promise.resolve(null);
-    return navigator.serviceWorker.register('3-sw-notify.js')
+    return navigator.serviceWorker.register('2-sw-notify.js')
       .then(() => navigator.serviceWorker.ready)
       .catch(() => null);
   }
@@ -1997,10 +2010,9 @@
 
     <div class="sec"><span class="sec-n">01</span>Appearance</div>
     <div class="set-card">
-      <div class="set-sub">Font</div>
-      <div class="set-chips">${chip('data-pref', 'font', 'hand', prefs.font, 'Hand')}${chip('data-pref', 'font', 'clean', prefs.font, 'Clean')}${chip('data-pref', 'font', 'plain', prefs.font, 'Plain')}</div>
-      <div class="set-sub">Text size</div>
-      <div class="set-chips">${chip('data-pref', 'textSize', 's', prefs.textSize, 'S')}${chip('data-pref', 'textSize', 'm', prefs.textSize, 'M')}${chip('data-pref', 'textSize', 'l', prefs.textSize, 'L')}</div>
+      <div class="set-line"><span class="set-lbl">Theme</span><span class="set-chips">${chip('data-pref', 'theme', 'light', themeMode(), 'Light')}${chip('data-pref', 'theme', 'dark', themeMode(), 'Dark')}${chip('data-pref', 'theme', 'auto', themeMode(), 'Auto')}</span></div>
+      <div class="set-line"><span class="set-lbl">Font</span><span class="set-chips">${chip('data-pref', 'font', 'hand', prefs.font, 'Hand')}${chip('data-pref', 'font', 'clean', prefs.font, 'Clean')}${chip('data-pref', 'font', 'plain', prefs.font, 'Plain')}</span></div>
+      <div class="set-line"><span class="set-lbl">Text size</span><span class="set-chips">${chip('data-pref', 'textSize', 's', prefs.textSize, 'S')}${chip('data-pref', 'textSize', 'm', prefs.textSize, 'M')}${chip('data-pref', 'textSize', 'l', prefs.textSize, 'L')}</span></div>
       <button class="set-toggle" data-pref="motion" role="switch" aria-checked="${prefs.motion}">
         <span class="set-txt"><b>Reduce motion</b><small>${prefs.motion ? 'On · calm' : 'Off · duck moves'}</small></span>
         <span class="switch${prefs.motion ? ' on' : ''}" aria-hidden="true"><i></i></span>
@@ -2034,8 +2046,7 @@
 
     <div class="sec"><span class="sec-n">03</span>Day &amp; streak</div>
     <div class="set-card">
-      <div class="set-sub">Day starts</div>
-      <div class="set-chips">${chip('data-cfg', 'dayStartHour', 0, dayStart, 'Midnight')}${chip('data-cfg', 'dayStartHour', 6, dayStart, '6 AM')}</div>
+      <div class="set-line"><span class="set-lbl">Day starts</span><span class="set-chips">${chip('data-cfg', 'dayStartHour', 0, dayStart, 'Midnight')}${chip('data-cfg', 'dayStartHour', 6, dayStart, '6 AM')}</span></div>
       <p class="set-hint">When the new day begins for minutes, sessions and streak.</p>
       <div class="set-line">
         <span class="set-lbl">Streak freezes</span>
@@ -2203,6 +2214,7 @@
     S.noteMenu = false;
     S.viewer = { kind, id };
     renderViewer();
+    pushRoute(S.tab, '#/' + S.tab, { viewer: true });
   }
 
   function closeViewer() {
@@ -2546,18 +2558,22 @@
     $('#scrim').hidden = false;
     $('#sheet').hidden = false;
     lockScroll();
+    pushRoute(S.tab, '#/' + S.tab, { sheet: kind });
+    sheetPushed = true;
     setTimeout(() => {
       const f = $('#sheetBody .f-input');
       if (f) f.focus({ preventScroll: true });
     }, 140);
   }
 
-  function closeSheet() {
+  function closeSheet(fromPop) {
     S.sheet = null;
     $('#scrim').hidden = true;
     $('#sheet').hidden = true;
     $('#sheetBody').innerHTML = '';
     lockScroll();
+    if (sheetPushed && !fromPop) { sheetPushed = false; try { history.back(); } catch (e) {} }
+    else sheetPushed = false;
   }
 
   function sheetTitle(text) {
@@ -4010,7 +4026,35 @@
     }
   }
 
+  let lastPushedTab = null;
+  let noPush = false;
+  let sheetPushed = false;
+
+  /* ── one history for both backs ──────────────────────────
+     Every screen change pushes an entry that remembers where it is and how far
+     down the page it was. The on-screen Back and the phone's back both walk the
+     same stack, so they always land in the same place. The first entry has
+     depth 0 with a copy of itself above it, so back on the first screen has
+     nowhere to go and the app never closes under him. */
+  function navDepth() {
+    return (history.state && typeof history.state.depth === 'number') ? history.state.depth : 0;
+  }
+  function saveScroll() {
+    try { history.replaceState(Object.assign({}, history.state || {}, { scroll: Math.round(window.scrollY || 0) }), ''); } catch (e) {}
+  }
+  function pushRoute(route, h, extra) {
+    saveScroll();
+    const state = Object.assign({ flow: route, depth: navDepth() + 1, scroll: 0 }, extra || {});
+    try { history.pushState(state, '', h || ('#/' + route)); } catch (e) {}
+  }
+  function goBack() {
+    if (navDepth() > 1) { try { history.back(); return true; } catch (e) { return false; } }
+    return false;
+  }
+
   function render() {
+    const tabChanged = S.tab !== lastPushedTab;
+    lastPushedTab = S.tab;
     if (REAL_TABS.includes(S.tab)) S.lastTab = S.tab;
     $('#streakN').textContent = streak();
     $('#freezeN').textContent = freezes();
@@ -4046,7 +4090,17 @@
       b.classList.toggle('on', on);
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    try { history.replaceState(null, '', '#/' + S.tab); } catch (e) {}
+    try {
+      const h = '#/' + S.tab;
+      if (tabChanged && !noPush) pushRoute(S.tab, h);
+      else history.replaceState(Object.assign({}, history.state || {}, { flow: S.tab }), '', h);
+    } catch (e) {}
+    if (tabChanged) {
+      const v = $('#view');
+      v.classList.remove('enter');
+      void v.offsetWidth;
+      v.classList.add('enter');
+    }
   }
 
   /* ── view events ───────────────────────────────────────── */
@@ -4054,9 +4108,14 @@
     const navEl = e.target.closest('[data-nav]');
     if (navEl) {
       const nav = navEl.dataset.nav;
-      S.tab = nav === 'back' ? (S.lastTab || 'tasks') : nav;
       S.openMenu = null;
       S.openSubs = null;
+      if (nav === 'back') {
+        // the same single step the phone's back takes
+        if (!goBack()) { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        return;
+      }
+      S.tab = nav;
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -4705,7 +4764,7 @@
     if (!act || !S.viewer) return;
     const id = S.viewer.id;
     if (act.dataset.vact === 'note-menu') { S.noteMenu = !S.noteMenu; renderViewer(); return; }
-    if (act.dataset.vact === 'close') closeViewer();
+    if (act.dataset.vact === 'close') { if (!goBack()) closeViewer(); }
     if (act.dataset.vact === 'edit-daily') { S.noteMenu = false; openSheet('daily', { mode: 'edit', id }); }
     if (act.dataset.vact === 'note-prev' || act.dataset.vact === 'note-next') {
       const list = noteSeq();
@@ -4742,14 +4801,42 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (S.sheet) closeSheet();
-      else if (S.viewer) closeViewer();
+      else if (S.viewer) { if (!goBack()) closeViewer(); }
       else if (S.focusOpen) closeFocus();
       else if (freezeOpen) closeFreeze();
       else if (notifOpen) closeNotif();
-      else if (S.tab === 'settings') { S.tab = 'profile'; render(); }
-      else if (S.tab === 'profile') { S.tab = S.lastTab || 'tasks'; render(); }
+      else if (S.tab === 'settings' || S.tab === 'profile') {
+        if (!goBack()) { S.tab = S.lastTab || 'tasks'; render(); }
+      }
       else if (S.openMenu) { S.openMenu = null; render(); }
       else if (S.openSubs) { S.openSubs = null; render(); }
+    }
+  });
+
+  window.addEventListener('popstate', e => {
+    const st = e.state || {};
+    const hadSheet = !!S.sheet;
+    if (S.sheet) closeSheet(true);
+    else if (S.viewer) { S.viewer = null; renderViewer(); }
+    if (typeof st.depth !== 'number') {
+      // an entry from before this app: stand still instead of leaving
+      try { history.pushState({ flow: S.tab, depth: 1, scroll: 0 }, '', '#/' + S.tab); } catch (err) {}
+      return;
+    }
+    const t = st.flow || 'tasks';
+    if (!hadSheet && ROUTES.includes(t) && t !== S.tab) {
+      S.tab = t;
+      S.openMenu = null;
+      S.openSubs = null;
+      noPush = true;
+      render();
+      noPush = false;
+    }
+    const y = typeof st.scroll === 'number' ? st.scroll : 0;
+    requestAnimationFrame(() => window.scrollTo({ top: y }));
+    if (st.depth === 0) {
+      // the bottom entry: one more back would close the app, so keep a copy above it
+      try { history.pushState({ flow: S.tab, depth: 1, scroll: y }, '', '#/' + S.tab); } catch (err) {}
     }
   });
 
@@ -4809,5 +4896,14 @@
     chip.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFreeze(); } });
   })();
   wireKeyboard();
+  try {
+    history.replaceState({ flow: S.tab, depth: 0, scroll: 0 }, '', '#/' + S.tab);
+    history.pushState({ flow: S.tab, depth: 1, scroll: 0 }, '', '#/' + S.tab);
+  } catch (e) {}
+  lastPushedTab = S.tab;
+  try {
+    const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (themeMode() === 'auto') applyTheme(); });
+  } catch (e) {}
   render();
 })();
