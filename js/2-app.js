@@ -1720,12 +1720,32 @@
       ${icon('chev')}
     </button>`;
     const breakdown = courseMinutes(7);
+    const sd = statsData();
 
     return `
     <header class="page-head">
       <div><h1>Profile</h1></div>
       <button class="back-btn" data-nav="back" aria-label="Back">${icon('back')}<span>Back</span></button>
     </header>
+
+    <section class="sum">
+      <div class="sum-tiles">
+        <div class="sum-tile hero"><span class="sum-ico">${icon('play')}</span><b>${sd.hours}</b><span>Hours focused</span></div>
+        <div class="sum-tile"><span class="sum-ico">${icon('cal')}</span><b>${sd.daysAccessed}</b><span>Days accessed</span></div>
+        <div class="sum-tile"><span class="sum-ico">${icon('flame')}</span><b>${st}</b><span>Day streak</span></div>
+      </div>
+      <span class="sum-accent" aria-hidden="true"></span>
+      <div class="sum-card">
+        <div class="sum-head">
+          <h2>Focus Hours</h2>
+          <div class="seg" role="tablist" aria-label="Focus period">
+            ${STATS_PERIODS.map(([k, l]) => `<button class="seg-btn${statsPeriod() === k ? ' on' : ''}" data-period="${k}" role="tab" aria-selected="${statsPeriod() === k}">${l}</button>`).join('')}
+          </div>
+        </div>
+        <p class="sum-period">This ${statsPeriod() === 'week' ? 'Week' : statsPeriod() === 'month' ? 'Month' : 'Year'}</p>
+        ${sd.chart}
+      </div>
+    </section>
 
     <section class="pr-head">
       <span class="avatar avatar-duck" aria-hidden="true"><img src="assets/duck/duck-tired.webp" alt=""></span>
@@ -1735,41 +1755,6 @@
         <small>${st ? st + ' day streak' : 'no streak yet'}</small>
       </div>
     </section>
-
-    <div class="g4">
-      <div class="g4-cell"><b>${st} ${st === 1 ? 'day' : 'days'}</b><span>Current streak</span></div>
-      <div class="g4-cell"><b>${fmtDur(totalSecs)}</b><span>Total focus time</span></div>
-      <div class="g4-cell"><b>${doneTasks}</b><span>Tasks completed</span></div>
-      <div class="g4-cell"><b>${bestSecs ? fmtDur(bestSecs) : '0m'}</b><span>Best focus day</span></div>
-    </div>
-
-    <div class="sec"><span class="sec-n">01</span>Activity</div>
-    <div class="act-card">
-      <div class="act-top">
-        <h3>Daily activity</h3>
-        <div class="seg" role="tablist" aria-label="Activity metric">
-          ${['tasks', 'focus', 'study'].map(m => `<button class="seg-btn${metric === m ? ' on' : ''}" data-pm="${m}" role="tab" aria-selected="${metric === m}">${m === 'tasks' ? 'Tasks' : m === 'focus' ? 'Focus' : 'Study'}</button>`).join('')}
-        </div>
-      </div>
-      ${hg.grid}
-      <div class="act-foot">
-        <span>Last 22 weeks</span>
-        <span class="hm-legend">Less <i class="hm-c l0"></i><i class="hm-c l1"></i><i class="hm-c l2"></i><i class="hm-c l3"></i><i class="hm-c l4"></i> More</span>
-      </div>
-      <div class="act-row">
-        <div><b>${metricLabel}</b><span>${metricName}</span></div>
-        <div><b>${days.length}</b><span>Active days</span></div>
-        <div><b>${st}</b><span>Streak now</span></div>
-      </div>
-    </div>
-
-    <div class="sec"><span class="sec-n">02</span>Focus this week</div>
-    <div class="week-card">
-      <b>${fmtDur(w.secs)}</b>
-      <span>this week</span>
-      <p>${w.best ? 'Best ' + DOW[parseISO(w.bestAt).getDay()] + ' · ' + fmtDur(w.best) : 'No focus logged this week yet. One session and the week starts filling in.'}</p>
-      ${bars.markup}
-    </div>
 
     <div class="block">
       <div class="block-head"><h2>Last 7 days by course and task</h2></div>
@@ -1789,7 +1774,7 @@
       <button class="btn-ghost" data-nav="history">Session history</button>
     </div>
 
-    <div class="sec"><span class="sec-n">03</span>Achievements <span class="sec-count">${ach.got.length}/${ach.list.length}</span></div>
+    <div class="sec"><span class="sec-n">01</span>Achievements <span class="sec-count">${ach.got.length}/${ach.list.length}</span></div>
     <div class="ach-card">
       <div class="ach-badge">${icon('flame')}</div>
       <div class="ach-main">
@@ -1805,7 +1790,7 @@
       <span class="srl-chev">${icon('chev')}</span>
     </button>
 
-    <div class="sec"><span class="sec-n">04</span>Courses in progress</div>
+    <div class="sec"><span class="sec-n">02</span>Courses in progress</div>
     ${courseRows.length ? `<div class="list-card"><div class="list-stack">${courseRows.map(c => {
       const pc = coursePct(c);
       return `<button class="course-prog" data-course="${esc(c.id)}">
@@ -1815,7 +1800,7 @@
       </button>`;
     }).join('')}</div></div>` : '<p class="muted-note">No courses in progress.</p>'}
 
-    <div class="sec"><span class="sec-n">05</span>Applications</div>
+    <div class="sec"><span class="sec-n">03</span>Applications</div>
     <div class="app3 four">
       <div><b>${appCount('submitted') + appCount('applied')}</b><span>Submitted</span></div>
       <div><b>${appCount('interview')}</b><span>Interview</span></div>
@@ -1824,7 +1809,7 @@
     </div>
     ${appCount('planned') ? `<p class="muted-note">${appCount('planned')} planned, not sent yet.</p>` : ''}
 
-    <div class="sec"><span class="sec-n">06</span>About me</div>
+    <div class="sec"><span class="sec-n">04</span>About me</div>
     <div class="list-card"><div class="list-stack">
       ${aboutRow('email', 'Email', about.email)}
       ${aboutRow('location', 'Location', about.location)}
@@ -1840,6 +1825,96 @@
     </button>
 
     <p class="profile-note">Your data stays on this device.</p>`;
+  }
+
+  /* ── stats: the numbers screen, shape from the reference the user approved ── */
+  const STATS_PERIODS = [['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
+  function statsPeriod() { return STATS_PERIODS.some(p => p[0] === S.statsPeriod) ? S.statsPeriod : 'week'; }
+
+  function statsData() {
+    const p = statsPeriod();
+    const byDay = focusByDay();
+    const today = parseISO(TODAY);
+    const buckets = [];
+    let from = '', to = '';
+    if (p === 'week') {
+      const start = addDays(today, -((today.getDay() + 6) % 7));
+      from = iso(start); to = iso(addDays(start, 6));
+      for (let i = 0; i < 7; i++) {
+        const dt = addDays(start, i);
+        buckets.push({ label: DOW1[(dt.getDay() + 6) % 7], secs: byDay[iso(dt)] || 0, name: DOW[dt.getDay()] });
+      }
+    } else if (p === 'month') {
+      const y = today.getFullYear(), m = today.getMonth();
+      const last = new Date(y, m + 1, 0).getDate();
+      from = iso(new Date(y, m, 1)); to = iso(new Date(y, m, last));
+      for (let d = 1; d <= last; d++) {
+        buckets.push({ label: String(d), secs: byDay[iso(new Date(y, m, d))] || 0, name: d + ' ' + MONTH[m] });
+      }
+    } else {
+      const y = today.getFullYear();
+      from = iso(new Date(y, 0, 1)); to = iso(new Date(y, 11, 31));
+      for (let m = 0; m < 12; m++) {
+        let secs = 0;
+        const last = new Date(y, m + 1, 0).getDate();
+        for (let d = 1; d <= last; d++) secs += byDay[iso(new Date(y, m, d))] || 0;
+        buckets.push({ label: MONTH[m].charAt(0), secs, name: MONTH_FULL[m] });
+      }
+    }
+    const secs = buckets.reduce((a, b) => a + b.secs, 0);
+    const daysAccessed = Object.keys(byDay).filter(ds => ds >= from && ds <= to && byDay[ds] > 0).length;
+    const hrs = secs / 3600;
+    const hours = secs === 0 ? '0' : hrs < 10 ? String(Math.round(hrs * 10) / 10) : String(Math.round(hrs));
+    const max = buckets.reduce((a, b) => Math.max(a, b.secs), 0);
+    // pick a tick step whose four quarters land on clean times, so the axis reads 60m / 45m / 30m / 15m
+    const steps = [15, 30, 60, 120, 180, 240, 360, 480, 720, 1440].map(m => m * 60);
+    let stepSecs = steps[steps.length - 1];
+    for (const st of steps) { if (max <= st * 4) { stepSecs = st; break; } }
+    const topSecs = stepSecs * 4;
+    const tick = v => {
+      if (v <= 0) return '0';
+      if (v < 3600) return Math.round(v / 60) + 'm';
+      const h = v / 3600;
+      return (Number.isInteger(h) ? h : h.toFixed(1)) + 'h';
+    };
+    const yLabels = [topSecs, topSecs * 0.75, topSecs * 0.5, topSecs * 0.25, 0].map(v => `<span>${tick(v)}</span>`).join('');
+    const gap = buckets.length > 12 ? 2 : 8;
+    const bars = buckets.map(b => {
+      const pct = topSecs ? (b.secs / topSecs) * 100 : 0;
+      return `<span class="sum-bar" style="height:${pct.toFixed(2)}%" title="${esc(b.name)} · ${fmtDur(b.secs)}"></span>`;
+    }).join('');
+    const lastIdx = buckets.length - 1;
+    const xLabels = buckets.map((b, i) => {
+      const show = buckets.length <= 12 || i === lastIdx || ((i + 1) % 5 === 0 && lastIdx - i > 1);
+      return `<span>${show ? esc(b.label) : ''}</span>`;
+    }).join('');
+    const areaPts = buckets.map((b, i) => {
+      const x = ((i + 0.5) / buckets.length) * 100;
+      const y = 100 - (topSecs ? (b.secs / topSecs) * 100 : 0);
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    });
+    const areaPath = `M0,100 L${areaPts.join(' L')} L100,100 Z`;
+    const chart = `<div class="sum-chart">
+        <div class="sum-y">${yLabels}</div>
+        <div class="sum-plot">
+          <div class="sum-grid"><i></i><i></i><i></i><i></i><i></i></div>
+          <svg class="sum-area" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="sumFade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="currentColor" stop-opacity=".26"/>
+              <stop offset="100%" stop-color="currentColor" stop-opacity="0"/>
+            </linearGradient></defs>
+            <path d="${areaPath}" fill="url(#sumFade)"/>
+          </svg>
+          <div class="sum-bars" style="gap:${gap}px">${bars}</div>
+        </div>
+      </div>
+      <div class="sum-x" style="gap:${gap}px">${xLabels}</div>
+      ${secs ? '' : `<div class="sum-empty">
+        <span class="sum-empty-ico">${icon('play')}</span>
+        <b>No focus logged this ${p}</b>
+        <span>Finish a session and the bars fill in.</span>
+      </div>`}`;
+    return { hours, daysAccessed, chart, secs };
   }
 
   function achievementsData() {
@@ -4264,6 +4339,9 @@
     const pmEl = e.target.closest('[data-pm]');
     if (pmEl) { S.pm = pmEl.dataset.pm; render(); return; }
 
+    const perEl = e.target.closest('[data-period]');
+    if (perEl) { S.statsPeriod = perEl.dataset.period; render(); return; }
+
     const cfgEl = e.target.closest('[data-cfg]');
     if (cfgEl) {
       const key = cfgEl.dataset.cfg;
@@ -4611,6 +4689,17 @@
       e.stopPropagation();
     }
   }, true);
+
+  const deskTools = document.getElementById('deskTools');
+  if (deskTools) deskTools.addEventListener('click', e => {
+    const b = e.target.closest('[data-desk-go]');
+    if (!b) return;
+    S.tab = b.dataset.deskGo;
+    S.openMenu = null;
+    S.openSubs = null;
+    render();
+    window.scrollTo({ top: 0 });
+  });
 
   $('#notifBtn').addEventListener('click', () => {
     if (S.openMenu) { S.openMenu = null; render(); }

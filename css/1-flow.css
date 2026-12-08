@@ -3716,4 +3716,162 @@ html[data-theme="dark"] .duck-tap { background: rgba(16, 29, 25, .82) !important
   body[data-tab="tasks"] .wordmark span { font-size: 37px; }
   body[data-tab="tasks"] .view { animation: none; }
   body[data-tab="tasks"] .tabbar { display: none; }
+  body[data-tab="tasks"] .topbar { padding-right: 30px; }
+  body[data-tab="tasks"] .desk-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  /* the numbers screen on desktop is only the title row, the three tiles and the chart */
+  body[data-tab="profile"] .tabbar { display: none; }
+  body[data-tab="profile"] .topbar-r { display: none; }
+  body[data-tab="profile"] .view > *:not(.sum):not(.page-head) { display: none; }
 }
+
+/* desktop header tools: settings + stats, at the right edge of the 620 column */
+.desk-tools { display: none; }
+.dtool {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color .15s, color .15s, transform .12s var(--ease);
+}
+.dtool .ic { width: 16px; height: 16px; }
+.dtool:hover { border-color: var(--brand); color: var(--brand-deep); }
+.dtool:active { transform: scale(.94); }
+
+/* ── stats: the numbers screen (every color lives here, change them in one place) ── */
+.sum {
+  --sum-bar: var(--brand);
+  --sum-bar-2: var(--mint);
+  --sum-area: var(--brand);
+  --sum-accent: var(--brand);
+  --sum-tile-bg: var(--surface);
+  --sum-tile-line: var(--line);
+  --sum-ico-bg: var(--brand-tint);
+  --sum-ico-ink: var(--brand-deep);
+  --sum-grid: var(--line);
+  --sum-shadow: 0 1px 2px rgba(18, 33, 28, .05), 0 12px 28px -22px rgba(18, 33, 28, .38);
+}
+.sum-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+.sum-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 13px 14px 12px;
+  border: 1px solid var(--sum-tile-line);
+  border-radius: 18px;
+  background: var(--sum-tile-bg);
+  box-shadow: var(--sum-shadow);
+}
+.sum-ico {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 10px;
+  border-radius: 9px;
+  background: linear-gradient(155deg, var(--sum-ico-bg) 0%, rgba(255, 255, 255, 0) 100%);
+  color: var(--sum-ico-ink);
+  box-shadow: inset 0 0 0 1px var(--sum-ico-bg);
+}
+.sum-ico .ic { width: 14px; height: 14px; }
+.sum-tile b {
+  font-size: 22px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.sum-tile > span:last-child { margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: .01em; color: var(--muted); }
+.sum-accent { display: none; }
+.sum-card {
+  margin-top: 13px;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--sum-shadow);
+}
+.sum-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sum-head h2 { margin: 0; font-size: 13.5px; font-weight: 700; letter-spacing: -.005em; color: var(--ink); }
+.sum-period {
+  margin: 12px 0 10px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.sum-chart { display: flex; gap: 9px; }
+.sum-y {
+  width: 30px;
+  height: 186px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.sum-y span { font-size: 9.5px; font-weight: 600; line-height: 1; color: var(--faint); font-variant-numeric: tabular-nums; }
+.sum-plot { position: relative; flex: 1; height: 186px; }
+.sum-grid { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.sum-grid i { height: 1px; background: var(--sum-grid); opacity: .45; }
+.sum-area { display: none; color: var(--sum-area); }
+.sum-bars { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+.sum-bar {
+  flex: 1;
+  min-height: 0;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--sum-bar) 0%, var(--sum-bar-2) 100%);
+}
+.sum-x { display: flex; margin: 7px 0 0 39px; }
+.sum-x span { flex: 1; text-align: center; font-size: 9.5px; font-weight: 600; color: var(--faint); font-variant-numeric: tabular-nums; }
+.sum-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin: 14px 0 2px;
+  padding: 16px 12px 15px;
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  background: var(--brand-tint-2);
+  text-align: center;
+}
+.sum-empty-ico {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--brand-tint);
+  color: var(--sum-ico-ink);
+}
+.sum-empty-ico .ic { width: 14px; height: 14px; }
+.sum-empty b { font-size: 12px; font-weight: 700; color: var(--ink); }
+.sum-empty > span:last-child { font-size: 10.5px; color: var(--muted); }
+
+/* variant B: the same screen with one expressive move */
+body[data-sum="b"] .sum {
+  --sum-bar-2: var(--brand);
+  --sum-shadow: 0 2px 4px rgba(18, 33, 28, .05), 0 18px 36px -26px rgba(18, 33, 28, .42);
+}
+body[data-sum="b"] .sum-tile.hero { background: linear-gradient(168deg, var(--brand-tint) 0%, var(--surface) 62%); }
+body[data-sum="b"] .sum-tile.hero .sum-ico { background: var(--brand-tint); box-shadow: none; }
+body[data-sum="b"] .sum-accent {
+  display: block;
+  height: 2px;
+  margin: 15px 8px 13px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, var(--sum-accent) 18%, var(--sum-accent) 82%, rgba(0, 0, 0, 0) 100%);
+  opacity: .28;
+}
+body[data-sum="b"] .sum-area { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+body[data-sum="b"] .sum-bar { border-radius: 5px 5px 0 0; }

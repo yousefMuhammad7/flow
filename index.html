@@ -21,9 +21,9 @@ try {
   }
 } catch (e) {}
 </script>
-<link rel="stylesheet" href="css/4-flow.css?v=13">
+<link rel="stylesheet" href="css/4-flow.css?v=14">
 </head>
-<body>
+<body data-sum="b">
 
 <svg class="sprite" aria-hidden="true" focusable="false">
   <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M4.5 7.2l2.2 2.2 4-4.4"/><path d="M4.5 16.6l2.2 2.2 4-4.4"/><path d="M13.5 8h6M13.5 17.5h6"/></symbol>
@@ -74,6 +74,10 @@ try {
       </button>
       <div class="notif-pop" id="notifPop" hidden role="dialog" aria-label="Notifications"></div>
     </div>
+    <div class="desk-tools" id="deskTools">
+      <button class="dtool" type="button" data-desk-go="settings" aria-label="Settings" title="Settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></button>
+      <button class="dtool" type="button" data-desk-go="profile" aria-label="Stats" title="Stats"><svg class="ic" aria-hidden="true"><use href="#i-path"/></svg></button>
+    </div>
   </header>
 
   <main class="view" id="view" tabindex="-1"></main>
@@ -99,7 +103,7 @@ try {
 <div class="focusv" id="focusv" hidden role="dialog" aria-modal="true" aria-labelledby="focusTitle"></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="js/9-6-app.js?v=13"></script>
+<script src="js/9-6-app.js?v=14"></script>
 <script>
   // Flow runs with no service worker. This block exists only to take one back
   // from devices that still have the old one registered, and to drop its caches.
