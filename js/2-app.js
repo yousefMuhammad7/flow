@@ -2892,6 +2892,7 @@
     const monthMin = monthDays.reduce((n, ds) => n + Math.max(0, minutesOn(ds)), 0);
     const goalDays = monthDays.filter(ds => minutesOn(ds) >= goalMinS).length;
     let runDays = 0, curDay = parseISO(TODAY);
+    if (minutesOn(TODAY) <= 0) curDay = addDays(curDay, -1);
     for (let k = 0; k < 400; k++) { if (minutesOn(iso(curDay)) > 0) { runDays++; curDay = addDays(curDay, -1); } else break; }
     const sel = tasksOn(S.date);
     const rows = sel.length ? sel.map(t => `
