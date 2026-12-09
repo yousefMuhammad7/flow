@@ -1393,6 +1393,20 @@
   };
   const sessionsOn = d => (store.sessions || []).filter(s => s && dayOf(s.date) === d);
   const minutesOn = d => Math.round(sessionsOn(d).reduce((a, s) => a + sessionSecs(s), 0) / 60);
+  /* the minutes he has actually sat today: what is written down, plus the stretch
+     of a session that is running right now, which the card's Left column already
+     counts down against. Same figure the ring's arc is drawn from. */
+  function liveSegMin() {
+    if (!running || running.paused || !running.segStart) return 0;
+    return Math.max(0, (Date.now() - running.segStart) / 60000);
+  }
+  const studiedMin = () => Math.max(0, Math.round(minutesOn(TODAY) + liveSegMin()));
+  function fmtStudied(m) {
+    const n = Math.max(0, Math.round(Number(m) || 0));
+    if (n < 60) return n + '<small>m</small>';
+    const h = Math.floor(n / 60), r = n % 60;
+    return h + '<small>h</small> ' + (r < 10 ? '0' + r : r) + '<small>m</small>';
+  }
   const totalSecs = () => (store.sessions || []).reduce((a, s) => a + sessionSecs(s), 0);
   const goal = () => Number(store.settings && store.settings.dayGoalMin) || 120;
   const freezes = () => Number(store.freezes) || 0;
@@ -2339,8 +2353,8 @@
       </div>
       <dl class="hero-stats">
         <div><dt>Left</dt><dd id="lgLeft">${left}<small>m</small></dd></div>
-        <div><dt>Sessions</dt><dd id="lgSessions">${sessions}</dd></div>
         <div><dt>Tasks</dt><dd>${done}<small>/${tasks.length}</small></dd></div>
+        <div><dt>Studied</dt><dd id="lgStudied">${fmtStudied(studiedMin())}</dd></div>
       </dl>
       <button class="hero-cta${showTimer ? ' is-run' : ''}${isPaused ? ' is-paused' : ''}" data-act="start" id="cta">
         ${icon('play').replace('class="ic"', 'class="ic cta-play"')}
@@ -6285,6 +6299,8 @@
       const leftMin = Math.max(0, goal() - Math.round(minutesOn(TODAY) + segMin));
       const le = $('#lgLeft');
       if (le) le.innerHTML = leftMin + '<small>m</small>';
+      const sd = $('#lgStudied');
+      if (sd) sd.innerHTML = fmtStudied(Math.round(minutesOn(TODAY) + segMin));
     }
     if (left <= 0) completeTimer();
   }
