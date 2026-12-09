@@ -254,7 +254,7 @@
   /* the learning card rides five minutes behind the task line in the same slot.
      Only a card that arrived within the last few hours is worth putting on the
      phone: a card from yesterday is worse than silence. */
-  const CARD_GAP = 5 * 60000;
+  const CARD_GAP = 0;
   const CARD_FRESH = 6 * 3600 * 1000;
   const CARDS_SEEN_KEY = 'wia.v3.cards';
 
@@ -1089,8 +1089,17 @@
         });
         booked[pick.id] = 1;
         if (!armed) cs.pend.push({ id: pick.id, at: slotAt, slot: slotKey });
+        /* the learning item is what that slot says today: the slot's own line
+           steps aside so one slot is one notification, never two */
+        for (let q = 0; q < alarms.length; q++) {
+          const st = alarms[q];
+          if (st && st.kind === 'study' && st.at === slotTimes[i]) { st._slotTaken = true; break; }
+        }
       }
       cardsSave(cs);
+    }
+    for (let i = alarms.length - 1; i >= 0; i--) {
+      if (alarms[i] && alarms[i]._slotTaken) alarms.splice(i, 1);
     }
     /* the test rides along in every payload until it has fired, so any apply
        in between cannot wipe it out of the wrapper's list */
@@ -4482,7 +4491,7 @@
   function pushFacts(extra) {
     return Object.assign({
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-      eveningAt: (store.settings || {}).eveningAt || '20:00',
+      eveningAt: (store.settings || {}).eveningAt || '21:00',
       lastLoggedDay: loggedToday() ? TODAY : null
     }, extra || {});
   }
@@ -8346,6 +8355,18 @@
      once, with a tombstone. Rows he made himself have no feedId and are never
      touched here. */
   try {
+    const EVENING_ONCE = 'wia.v3.evening.20261210';
+    if (storeSource === 'flow' && !localStorage.getItem(EVENING_ONCE)) {
+      try {
+        if (store.settings && String(store.settings.eveningAt || '') === '21:30') {
+          store.settings.eveningAt = '21:00';
+          localStorage.setItem(EVENING_ONCE, String(Date.now()));
+          save();
+        } else {
+          localStorage.setItem(EVENING_ONCE, String(Date.now()));
+        }
+      } catch (e) {}
+    }
     const CLEAN2_ONCE = 'wia.v3.clean.20261210';
     if (storeSource === 'flow' && !localStorage.getItem(CLEAN2_ONCE)) {
       const norm2 = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
