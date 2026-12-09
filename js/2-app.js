@@ -6370,6 +6370,23 @@
      before becomes one task for today. The first run after this ships only
      marks what is already there as seen, so nothing old lands in his list at
      once, and a line that matches an open task is not added twice. */
+  /* an item becomes a task only when its id is the plan shape: the day, a dash,
+     the number of that item in the day (2026-12-09-1). The learning cards share
+     this same feed and keep to their own job, the notification words, so a card
+     never lands in the task list. */
+  const PLAN_ID = /^\d{4}-\d{2}-\d{2}-\d+$/;
+  function isPlanItem(it) { return !!it && PLAN_ID.test(String(it.id || '')); }
+  /* a feed that has items in it and not one plan item is a fault, not a quiet
+     day: say it out loud once a day rather than doing nothing */
+  function noteNoPlanItems(items) {
+    if (!Array.isArray(items) || !items.length) return;
+    const key = 'wia.v3.noPlan.' + TODAY;
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, String(Date.now())); } catch (e) {}
+    try {
+      console.error('FLOW INTAKE: ' + items.length + ' items in the feed and not one is a plan item'
+        + ' (id must be date-dash-number). Ids seen: ' + items.map(x => String((x && x.id) || '')).join(', '));
+    } catch (e) {}
+  }
   function feedToTasks(items) {
     if (!Array.isArray(items) || !items.length) return 0;
     if (!store.feedSeen || typeof store.feedSeen !== 'object') {
@@ -6378,10 +6395,12 @@
       save();
       return 0;
     }
+    const plans = items.filter(isPlanItem);
+    if (!plans.length) { noteNoPlanItems(items); return 0; }
     const open = new Set((store.tasks || []).filter(t => t && t.date === TODAY && !t.done)
       .map(t => String(tTitle(t)).trim().toLowerCase()));
     let added = 0;
-    items.forEach(it => {
+    plans.forEach(it => {
       const id = it && it.id ? String(it.id) : '';
       const lines = String((it && it.t) || '').split('\n').map(x => x.trim()).filter(Boolean);
       const title = lines.length ? lines[0].slice(0, 140) : '';
