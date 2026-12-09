@@ -1009,6 +1009,23 @@
     const end = l.paused ? (Number(l.pausedAt) || Date.now()) : Date.now();
     return Math.max(0, end - (Number(l.startedAt) || Date.now()) - (Number(l.pausedAccum) || 0));
   }
+  /* which device owns a live session is decided once, when it starts, and it
+     has to stay decided: the old test compared the record against the current
+     window width, so the same session could change owner when the window did */
+  function devId() {
+    let v = '';
+    try { v = localStorage.getItem('wia.devid') || ''; } catch (e) {}
+    if (!v) {
+      v = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      try { localStorage.setItem('wia.devid', v); } catch (e) {}
+    }
+    return v;
+  }
+  function liveOurs(l) {
+    if (!l) return false;
+    if (l.devId) return String(l.devId) === devId();
+    return String(l.device || '') === syncDevice();
+  }
   function liveWrite() { store.liveU = Date.now(); save(); syncNow(); paintLive(); }
   function liveStart() {
     if (!SYNC_UI || !running) return;
@@ -1020,7 +1037,7 @@
       startedAt: running.startedAt,
       totalMs: Math.round(running.total),
       paused: false, pausedAccum: 0, pausedAt: 0,
-      device: syncDevice()
+      device: syncDevice(), devId: devId()
     };
     running.liveId = store.live.id;
     liveWrite();
@@ -1061,6 +1078,9 @@
       paintLive();
       return;
     }
+    /* this device's own record is its own clock: rebuild the run from it rather
+       than leaving the same session in the corner while a run sits in memory */
+    if (liveOurs(l) && running) { clearInterval(ticker); ticker = 0; running = null; }
     if (liveResume()) { render(); renderFocus(); return; }
     if (running) {
       const total = running.total;
@@ -1080,7 +1100,7 @@
   function liveResume() {
     const l = store.live;
     if (!l || running) return false;
-    if (String(l.device || '') !== syncDevice()) return false;
+    if (!liveOurs(l)) return false;
     const total = Math.max(60000, Number(l.totalMs) || SESSION_MIN * 60000);
     const startedAt = Number(l.startedAt) || Date.now();
     running = {
@@ -1279,6 +1299,10 @@
       if (S.date === TODAY && S.tab === 'tasks' && running.total) paintRing(localMs / running.total);
     }
     if (l) {
+      if (!running && S.date === TODAY && S.tab === 'tasks') {
+        const lab = document.getElementById('ctaLabel');
+        if (lab) put(lab, (l.paused ? 'Paused · ' : 'Back to focus · ') + liveClk);
+      }
       put(document.querySelector('#liveBar .lb-clock'), liveClk);
       const mt = document.querySelector('#liveBar .lb-mini-t');
       if (mt) { put(mt, liveClk); mt.classList.toggle('long', liveClk.length > 5); }
@@ -2332,7 +2356,12 @@
     const p = g > 0 ? Math.min(1, min / g) : 0;
     const isToday = dateStr === TODAY;
     const showTimer = running && isToday;
-    const isPaused = !!showTimer && !!running.paused;
+    /* a session this device is not running still has to be reachable from the
+       button: a pause must never be answered with an offer of a new session */
+    const liveOther = !showTimer && isToday && !!store.live;
+    const ctaRun = showTimer || liveOther;
+    const isPaused = ctaRun && (showTimer ? !!running.paused : !!store.live.paused);
+    const ctaClock = showTimer ? remainingMs() : liveLeft();
     const note = !isToday ? 'Viewing ' + shortDate(dateStr)
       : !tasks.length ? 'Nothing planned yet'
       : open === 0 ? 'All tasks done'
@@ -2362,10 +2391,10 @@
         <div><dt>Tasks</dt><dd>${done}<small>/${tasks.length}</small></dd></div>
         <div><dt>Studied</dt><dd id="lgStudied">${fmtStudied(studiedMin())}</dd></div>
       </dl>
-      <button class="hero-cta${showTimer ? ' is-run' : ''}${isPaused ? ' is-paused' : ''}" data-act="start" id="cta">
+      <button class="hero-cta${ctaRun ? ' is-run' : ''}${isPaused ? ' is-paused' : ''}" data-act="start" id="cta">
         ${icon('play').replace('class="ic"', 'class="ic cta-play"')}
         ${icon('stop').replace('class="ic"', 'class="ic cta-stop"')}
-        <span id="ctaLabel">${showTimer ? (isPaused ? 'Paused · ' : 'Back to focus · ') + clock(remainingMs()) : isToday ? 'Start ' + SESSION_MIN + ' min' : 'Back to today'}</span>
+        <span id="ctaLabel">${ctaRun ? (isPaused ? 'Paused · ' : 'Back to focus · ') + clock(ctaClock) : isToday ? 'Start ' + SESSION_MIN + ' min' : 'Back to today'}</span>
       </button>
     </section>`;
   }
@@ -4592,7 +4621,7 @@
   }
 
   function openFocus() {
-    if (!running && !S.focusDone) return;
+    if (!running && !S.focusDone && !store.live) return;
     S.focusOpen = true;
     renderFocus();
   }
@@ -6914,7 +6943,7 @@
       }
       if (act === 'start') {
         if (S.date !== TODAY) { S.date = TODAY; S.tab = 'tasks'; render(); return; }
-        if (running) openFocus(); else startTimer(null);
+        if (running || store.live) openFocus(); else startTimer(null);
         return;
       }
       if (act === 'td-step') { toggleSub(S.taskId, actEl.dataset.sub); return; }
