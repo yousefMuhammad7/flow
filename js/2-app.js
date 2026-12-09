@@ -6361,7 +6361,9 @@
     let added = 0;
     items.forEach(it => {
       const id = it && it.id ? String(it.id) : '';
-      const title = it && it.t ? String(it.t).trim().slice(0, 200) : '';
+      const lines = String((it && it.t) || '').split('\n').map(x => x.trim()).filter(Boolean);
+      const title = lines.length ? lines[0].slice(0, 140) : '';
+      const notes = lines.slice(1).join('\n');
       if (!id || !title || store.feedSeen[id]) return;
       store.feedSeen[id] = Date.now();
       const key = title.toLowerCase();
@@ -6369,8 +6371,8 @@
       open.add(key);
       store.tasks.push({
         id: 'v3-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        title: title, tag: 'Study', date: TODAY, notes: '', done: false, subs: [],
-        prio: 'medium', est: estChip(taskMinutes({ title: title })), kind: '', link: '',
+        title: title, tag: 'Study', date: TODAY, notes: notes, done: false, subs: [],
+        prio: 'medium', est: estChip(taskMinutes({ title: lines.join(' ') })), kind: '', link: '',
         time: '', remind: 'off', repeat: 'never', repeatDays: [], repeatStart: '', repeatEnd: '',
         src: 'feed', feedId: id, u: Date.now()
       });
