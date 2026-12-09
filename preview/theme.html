@@ -1,0 +1,1594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theme preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/4-flow.css">
+<style>
+  html, body { margin: 0; padding: 0; background: #08090a; color: #d8dcda;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { padding: 18px 0 44px; }
+  .intro { width: 390px; margin: 0 auto 18px; padding: 0 16px; box-sizing: border-box; }
+  .intro h1 { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
+  .intro p { font-size: 12.5px; line-height: 1.45; margin: 0; color: #8d9694; }
+  .frame { width: 390px; height: 844px; overflow: hidden; position: relative; margin: 0 auto;
+    transform: translateZ(0); box-shadow: 0 0 0 1px rgba(255,255,255,.07); }
+  .cap { width: 390px; margin: 9px auto 30px; padding: 0 16px; box-sizing: border-box;
+    font-size: 13px; color: #9aa3a1; }
+  .cap b { color: #e7ebe9; font-weight: 600; }
+  .frame-inner { width: 390px; }
+  #v1 .week .day:nth-child(-n+6), #v2 .week .day:nth-child(-n+6), #v3 .week .day:nth-child(-n+6) { display: none !important; }
+  #v1 .week, #v2 .week, #v3 .week { overflow: hidden !important; }
+#v1, #v1 {
+  background-color: #000 !important;
+  background-image: none !important;
+  background-repeat: no-repeat !important;
+  background-attachment: scroll !important;
+  color: #e7efe9 !important;
+}
+#v1 {
+  --bg: #0a1210;
+  --surface: #111b17;
+  --soft: #0e1714;
+  --ink: #e7efe9;
+  --ink-2: #b6c6be;
+  --muted: #8ba398;
+  --faint: #6d857b;
+  --line: #1c2a24;
+  --line-2: #26382f;
+  --brand: #2f9d74;
+  --brand-deep: #23795a;
+  --brand-tint: rgba(47,157,116,.14);
+  --brand-tint-2: rgba(47,157,116,.07);
+  --mint: #63c9a6;
+  --amber: #c69a63;
+  --coral: #cf7b73;
+  --indigo: #8e8fe0;
+}
+#v1 .card, #v1 .list-card, #v1 .set-card,
+#v1 .week-card, #v1 .view-card,
+#v1 .sheet {
+  background: #090d0c !important; border-color: #141a18 !important;
+  border-radius: 20px !important;
+  box-shadow: none !important;
+}
+#v1 .hero {
+  position: relative;
+  background:
+    radial-gradient(128% 134% at -8% -16%, rgba(88,244,190,.86) 0%, rgba(58,196,146,.44) 24%, rgba(30,118,88,.17) 50%, rgba(5,8,7,0) 80%),
+    #050807 !important;
+  border: 1px solid rgba(99,201,166,.14) !important;
+  border-radius: 20px !important;
+  box-shadow: none !important;
+}
+#v1 .task.done {
+  background: #0d1210 !important; border-color: #171d1b !important;
+}
+#v1 .task.done .ttitle { color: #7e9288 !important; }
+#v1 .ttag {
+  background: rgba(255,255,255,.055) !important; color: #9cb2a7 !important;
+  border: 1px solid rgba(255,255,255,.07) !important;
+  border-radius: 999px !important; padding: 1px 8px !important;
+  text-decoration: none !important;
+}
+#v1 .tsubs, #v1 .test, #v1 .tdot { color: #7e9288 !important; }
+#v1 .hero-cta {
+  background: #14322a !important;
+  border: 1px solid rgba(99,201,166,.32) !important;
+  box-shadow: none !important;
+}
+#v1 .hero-cta, #v1 .hero-cta * { color: #63c9a6 !important; }
+#v1 .task { border-radius: 16px !important; border-color: #141a18 !important; background: #0a0f0d !important; }
+#v1 .ring circle { stroke-width: 6 !important; }
+#v1 .ring-track { stroke: rgba(255,255,255,.08) !important; }
+#v1 .ring-fill { opacity: .9 !important; }
+#v1 .task.done .tcheck { background: rgba(47,157,116,.85) !important; border-color: rgba(47,157,116,.85) !important; }
+#v1::after {
+  content: '';
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: .055;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+  background-size: 160px 160px;
+}
+#v1 .tabbar {
+  background: rgba(13,22,19,.96) !important;
+  border-color: rgba(28,42,36,.9) !important;
+}
+#v2 {
+  background-color: #000 !important;
+  background-image: none !important;
+}
+#v2 {
+  background-color: #000 !important;
+  background-image:
+    radial-gradient(46% 26% at 16% -2%, rgba(112,246,198,.42) 0%, rgba(0,0,0,0) 74%),
+    radial-gradient(102% 58% at 26% -2%, rgba(56,196,148,.56) 0%, rgba(40,150,110,.30) 34%, rgba(28,104,78,.11) 64%, rgba(0,0,0,0) 88%),
+    radial-gradient(60% 36% at 94% 0%, rgba(111,211,176,.26) 0%, rgba(0,0,0,0) 76%) !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+  background-size: 100% 100%, 100% 100%, 100% 100% !important;
+  color: #eef6f2 !important;
+}
+#v2 {
+  --bg: #000;
+  --surface: #0d1714;
+  --soft: #0b1411;
+  --ink: #eef6f2;
+  --ink-2: #c6d7ce;
+  --muted: #a3bab0;
+  --faint: #8aa79a;
+  --line: rgba(255,255,255,.10);
+  --line-2: rgba(255,255,255,.15);
+  --brand: #2f9d74;
+  --brand-deep: #23795a;
+  --brand-tint: rgba(47,157,116,.16);
+  --brand-tint-2: rgba(47,157,116,.08);
+  --mint: #6fd3b0;
+  --amber: #c69a63;
+  --coral: #cf7b73;
+  --indigo: #8e8fe0;
+}
+/* focus card: most opaque, strongest blur, reads first */
+#v2 .hero {
+  background: linear-gradient(180deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,.015) 100%), rgba(7,16,13,.34) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(155%) !important;
+  backdrop-filter: blur(30px) saturate(155%) !important;
+  border: 1px solid rgba(255,255,255,.16) !important;
+  border-radius: 22px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.20), 0 26px 50px -32px rgba(0,0,0,.95) !important;
+}
+#v2 .hero-stats { border-color: rgba(255,255,255,.11) !important; }
+#v2 .hero-note {
+  background: rgba(255,255,255,.09) !important;
+  border: 1px solid rgba(255,255,255,.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10) !important;
+}
+#v2 .hero-cta {
+  background: rgba(28,86,67,.58) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+  backdrop-filter: blur(12px) saturate(150%) !important;
+  border: 1px solid rgba(111,211,176,.42) !important;
+  color: #93e6c6 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16) !important;
+}
+#v2 .hero-cta * { color: #93e6c6 !important; }
+/* week strip */
+#v2 .week, #v2 .week-card {
+  background: linear-gradient(180deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.006) 60%), rgba(8,16,13,.22) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+  backdrop-filter: blur(22px) saturate(140%) !important;
+  border: 1px solid rgba(255,255,255,.11) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+#v2 .day {
+  background: rgba(255,255,255,.035) !important;
+  border: 1px solid rgba(255,255,255,.05) !important;
+  border-radius: 12px !important;
+}
+#v2 .day.on.today {
+  background: rgba(47,157,116,.9) !important;
+  border-color: rgba(140,230,201,.6) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28) !important;
+}
+#v2 .week-legend, #v2 .week-legend * { color: #a9c0b5 !important; }
+/* task rows */
+#v2 .task, #v2 .task-row, #v2 .list-card {
+  background: linear-gradient(180deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.008) 62%), rgba(8,16,13,.26) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
+  backdrop-filter: blur(18px) saturate(135%) !important;
+  border: 1px solid rgba(255,255,255,.10) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10) !important;
+  color: #f4faf7 !important;
+}
+#v2 .task.done { background: rgba(8,16,13,.16) !important; }
+#v2 .task [class*="meta"], #v2 .task [class*="sub"],
+#v2 .task [class*="time"], #v2 .task [class*="chip"] {
+  color: #a6bcb1 !important;
+}
+#v2 .task.done [class*="title"], #v2 .task.done .task-name {
+  color: #b9cec4 !important;
+}
+/* chips, counters, add button */
+#v2 .chip, #v2 .count, #v2 .add {
+  background: rgba(10,20,16,.30) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  border: 1px solid rgba(255,255,255,.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.13) !important;
+}
+/* bottom bar */
+#v2 .tabbar {
+  background: rgba(5,10,8,.55) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(150%) !important;
+  backdrop-filter: blur(28px) saturate(150%) !important;
+  border-top: 1px solid rgba(255,255,255,.11) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10) !important;
+}
+#v2 .tabbar .on, #v2 .tabbar .on * { color: #7fdabb !important; }
+#v2 .sheet { background: rgba(9,16,13,.62) !important; border-color: rgba(255,255,255,.12) !important; }
+#v2::after {
+  content: '';
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: .05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+  background-size: 160px 160px;
+}
+#v3 { background-color: #000 !important; background-image: none !important; }
+#v3 {
+  background-color: #000 !important;
+  background-image:
+    radial-gradient(40% 24% at 22% 4%, rgba(240,248,251,.34) 0%, rgba(0,0,0,0) 76%),
+    radial-gradient(104% 62% at 24% 2%, rgba(198,214,222,.30) 0%, rgba(150,168,178,.16) 34%, rgba(120,136,146,.07) 64%, rgba(0,0,0,0) 90%),
+    radial-gradient(58% 34% at 96% 2%, rgba(182,200,210,.13) 0%, rgba(0,0,0,0) 78%) !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+  background-size: 100% 100%, 100% 100%, 100% 100% !important;
+  color: #f2f5f4 !important;
+}
+#v3 {
+  --bg: #000; --surface: #0d0f10; --soft: #0a0c0d;
+  --ink: #f4f7f6; --ink-2: #ccd3d1; --muted: #a8b0ae; --faint: #8e9795;
+  --line: rgba(255,255,255,.10); --line-2: rgba(255,255,255,.15);
+  --brand: #e2e8e7; --brand-deep: #b9c3c2;
+  --brand-tint: rgba(255,255,255,.10); --brand-tint-2: rgba(255,255,255,.05);
+  --mint: #f6f9f8; --amber: #9aa3a1; --coral: #8b9492; --indigo: #b6bfbd;
+}
+#v3 .hero {
+  position: relative !important;
+  background-color: rgba(6,10,11,.34) !important;
+  background-image:
+    linear-gradient(102deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.075) 36%, rgba(255,255,255,.015) 58%, rgba(255,255,255,0) 78%),
+    linear-gradient(180deg, rgba(255,255,255,.045) 0%, rgba(255,255,255,.008) 100%) !important;
+  border: 1px solid rgba(255,255,255,.09) !important;
+  border-radius: 22px !important;
+  -webkit-backdrop-filter: blur(34px) saturate(168%) brightness(1.12) !important;
+  backdrop-filter: blur(34px) saturate(168%) brightness(1.12) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.26),
+    inset 0 0 22px rgba(255,255,255,.045),
+    inset 0 -1px 0 rgba(0,0,0,.30),
+    0 2px 6px -2px rgba(0,0,0,.70),
+    0 30px 58px -26px rgba(0,0,0,.96) !important;
+}
+#v3 .hero::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: inherit !important;
+  padding: 1px !important;
+  pointer-events: none !important;
+  background: linear-gradient(142deg, rgba(255,255,255,.70) 0%, rgba(255,255,255,.12) 40%, rgba(255,255,255,.02) 66%, rgba(255,255,255,0) 84%) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) !important;
+  -webkit-mask-composite: xor !important;
+  mask-composite: exclude !important;
+}
+#v3 .hero-stats { border-color: rgba(255,255,255,.12) !important; }
+#v3 .hero-note {
+  background: rgba(255,255,255,.09) !important;
+  border: 1px solid rgba(255,255,255,.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+#v3 .hero-cta {
+  background: rgba(244,248,247,.95) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid rgba(255,255,255,.92) !important;
+  color: #06090a !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 12px 26px -16px rgba(0,0,0,.9) !important;
+}
+#v3 .hero-cta * { color: #06090a !important; }
+#v3 .week, #v3 .week-card {
+  position: relative !important;
+  background-color: rgba(8,12,13,.22) !important;
+  background-image:
+    linear-gradient(102deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.06) 36%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.006) 100%) !important;
+  border: 1px solid rgba(255,255,255,.08) !important;
+  border-radius: 18px !important;
+  -webkit-backdrop-filter: blur(26px) saturate(155%) brightness(1.10) !important;
+  backdrop-filter: blur(26px) saturate(155%) brightness(1.10) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.20), 0 2px 6px -3px rgba(0,0,0,.7), 0 18px 36px -22px rgba(0,0,0,.9) !important;
+}
+#v3 .week::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: inherit !important;
+  padding: 1px !important;
+  pointer-events: none !important;
+  background: linear-gradient(142deg, rgba(255,255,255,.70) 0%, rgba(255,255,255,.12) 40%, rgba(255,255,255,.02) 66%, rgba(255,255,255,0) 84%) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) !important;
+  -webkit-mask-composite: xor !important;
+  mask-composite: exclude !important;
+}
+#v3 .day { background: rgba(255,255,255,.035) !important; border: 1px solid rgba(255,255,255,.06) !important; border-radius: 12px !important; }
+#v3 .day.on.today {
+  background: rgba(246,249,248,.94) !important;
+  border-color: rgba(255,255,255,.95) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 6px 14px -8px rgba(0,0,0,.8) !important;
+}
+#v3 .day.on.today, #v3 .day.on.today * { color: #06090a !important; }
+#v3 .week-legend, #v3 .week-legend * { color: #a8b0ae !important; }
+#v3 .week-legend i.done { background: #f2f5f4 !important; }
+#v3 .week-legend i.miss { background: #79827f !important; }
+#v3 .week-legend i.frozen { background: #aab3b1 !important; }
+#v3 .week-legend i.planned { background: transparent !important; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45) !important; }
+#v3 .task, #v3 .task-row, #v3 .list-card {
+  background-color: rgba(8,12,13,.24) !important;
+  background-image:
+    linear-gradient(102deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.055) 36%, rgba(255,255,255,0) 72%),
+    linear-gradient(180deg, rgba(255,255,255,.035) 0%, rgba(255,255,255,.005) 100%) !important;
+  border: 1px solid rgba(255,255,255,.075) !important;
+  border-radius: 18px !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%) brightness(1.10) !important;
+  backdrop-filter: blur(22px) saturate(150%) brightness(1.10) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 1px 4px -2px rgba(0,0,0,.6), 0 14px 30px -22px rgba(0,0,0,.9) !important;
+  color: #f4f7f6 !important;
+}
+#v3 .task.done { background-color: rgba(8,12,13,.15) !important; }
+#v3 .task [class*="meta"], #v3 .task [class*="sub"],
+#v3 .task [class*="time"], #v3 .task [class*="chip"] { color: #b0b8b6 !important; }
+#v3 .task.done [class*="title"], #v3 .task.done .task-name { color: #bcc3c1 !important; }
+#v3 .tcheck { border-color: rgba(255,255,255,.40) !important; }
+#v3 .task.done .tcheck { border-color: #f4f7f6 !important; background: rgba(246,249,248,.94) !important; }
+#v3 .task.done .tcheck svg, #v3 .task.done .tcheck svg * { stroke: #06090a !important; fill: none !important; }
+#v3 .chip, #v3 .count, #v3 .add {
+  background-color: rgba(255,255,255,.07) !important;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.11) 0%, rgba(255,255,255,.02) 100%) !important;
+  border: 1px solid rgba(255,255,255,.13) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(155%) brightness(1.14) !important;
+  backdrop-filter: blur(18px) saturate(155%) brightness(1.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 8px 18px -12px rgba(0,0,0,.9) !important;
+}
+#v3 .tabbar {
+  background-color: rgba(6,9,10,.52) !important;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.075) 0%, rgba(255,255,255,.01) 60%) !important;
+  border-top: 1px solid rgba(255,255,255,.10) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(155%) brightness(1.10) !important;
+  backdrop-filter: blur(30px) saturate(155%) brightness(1.10) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.20), 0 -18px 40px -24px rgba(0,0,0,.9) !important;
+}
+#v3 .tabbar .tab.on { background: rgba(255,255,255,.10) !important; }
+#v3 .tabbar .on, #v3 .tabbar .on * { color: #fbfdfc !important; }
+#v3 .tabbar .off, #v3 .tabbar .off * { color: #97a09e !important; }
+#v3 .hero-kicker, #v3 .hero-stats dt, #v3 .hero-stats dd small,
+#v3 .ring-core span, #v3 .hero-note, #v3 .hero-note-btn { color: #bcc4c2 !important; }
+#v3 .hero-say span { color: #d3d9d7 !important; }
+#v3 .profile-btn { border-color: rgba(255,255,255,.22) !important; }
+#v3 .sheet { background: rgba(9,12,13,.62) !important; border-color: rgba(255,255,255,.13) !important; }
+
+#v1 .day.on.today { background: #2f9d74 !important; border-color: rgba(111,211,176,.6) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.25) !important; }
+#v1 .day.on.today, #v1 .day.on.today * { color: #f4fbf8 !important; }
+#v2 .day.on.today { background: rgba(47,157,116,.92) !important; border-color: rgba(140,230,201,.6) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.28) !important; }
+#v2 .day.on.today, #v2 .day.on.today * { color: #f4fbf8 !important; }
+#v1 .week, #v2 .week { border-radius: 18px !important; }
+#v1, #v2, #v3 { background-attachment: scroll !important; background-size: 100% 100%, 100% 100%, 100% 100% !important; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="intro">
+    <h1>Theme preview</h1>
+    <p>Three versions of the Tasks screen, real HTML and CSS in your browser, no pictures. The blur is the browser's own. The app itself is not changed.</p>
+  </div>
+
+  <div class="frame" id="v1"><div class="frame-inner">
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M4.5 7.2l2.2 2.2 4-4.4"></path><path d="M4.5 16.6l2.2 2.2 4-4.4"></path><path d="M13.5 8h6M13.5 17.5h6"></path></symbol>
+  <symbol id="i-apps" viewBox="0 0 24 24"><rect x="3.2" y="7.2" width="17.6" height="12.6" rx="3.2"></rect><path d="M8.8 7.2V5.6a2.4 2.4 0 0 1 2.4-2.4h1.6a2.4 2.4 0 0 1 2.4 2.4v1.6"></path><path d="M3.2 12.6h17.6"></path></symbol>
+  <symbol id="i-courses" viewBox="0 0 24 24"><path d="M12 6.2C10.4 4.8 8.2 4.2 5.4 4.2c-1 0-1.8.8-1.8 1.8v11.2c0 .9.7 1.6 1.6 1.6 2.8 0 5.2.6 6.8 2 1.6-1.4 4-2 6.8-2 .9 0 1.6-.7 1.6-1.6V6c0-1-.8-1.8-1.8-1.8-2.8 0-5 .6-6.6 2z"></path><path d="M12 6.2v14.6"></path></symbol>
+  <symbol id="i-drafts" viewBox="0 0 24 24"><path d="M6.2 4.8c0-.9.7-1.6 1.6-1.6h8.4c.9 0 1.6.7 1.6 1.6v15.4l-5.8-4.2-5.8 4.2z"></path></symbol>
+  <symbol id="i-daily" viewBox="0 0 24 24"><rect x="3.4" y="5.2" width="17.2" height="15.4" rx="3.2"></rect><path d="M8 3.4v3.4M16 3.4v3.4M3.4 10.2h17.2"></path><circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none"></circle></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.4" y="5.2" width="17.2" height="15.4" rx="3.2"></rect><path d="M8 3.4v3.4M16 3.4v3.4M3.4 10.2h17.2"></path><path d="M7.6 13.6h2.2M11 13.6h2.2M14.4 13.6h2.2M7.6 16.6h2.2M11 16.6h2.2"></path></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"></path></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.4 5.8l9.6 6.2-9.6 6.2z" fill="currentColor" stroke="none"></path></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.4" fill="currentColor" stroke="none"></rect></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13" stroke-width="2.4"></path></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3.5c.4 2.8-1.9 3.8-1.9 6.2 0 .9.5 1.7 1.4 2.1-.2-1.4.5-2.4 1.5-3.4 2 1.3 3.5 3.4 3.5 5.9a5 5 0 0 1-10 0c0-3.4 2.4-7.2 5.5-10.8z"></path></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 3.2v17.6M4.4 7.6l15.2 8.8M19.6 7.6L4.4 16.4"></path></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"></circle><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"></circle></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"></path></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"></path></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l2.4-2.4a4 4 0 0 0-5.7-5.7l-1.4 1.4"></path><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-2.4 2.4a4 4 0 0 0 5.7 5.7l1.4-1.4"></path></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3.4" y="7.4" width="17.2" height="12.2" rx="3.2"></rect><circle cx="12" cy="13.5" r="3.2"></circle><path d="M8.4 7.4l1.2-2h4.8l1.2 2"></path></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.4 11.4a7.6 7.6 0 0 1-8.2 7.6 8.8 8.8 0 0 1-3-.6L4 20l1.4-4.1a7.4 7.4 0 0 1-1.4-4.3 7.6 7.6 0 0 1 8.2-7.6 7.6 7.6 0 0 1 8.2 7.4z"></path></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v13H7.5A2.5 2.5 0 0 1 5 17.5z"></path><path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H17"></path></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.5" y="6" width="12.5" height="12" rx="3"></rect><path d="M16 10.5l4-2.4v7.8l-4-2.4"></path></symbol>
+  <symbol id="i-path" viewBox="0 0 24 24"><path d="M5.6 18.2c0-5.4 12.8-3.2 12.8-8.4"></path><circle cx="5.6" cy="18.2" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="18.4" cy="8" r="1.8" fill="currentColor" stroke="none"></circle></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9.4a6 6 0 1 0-12 0c0 4.2-1.7 5.7-2.3 6.3-.3.3-.1.8.3.8h15.9c.4 0 .6-.5.3-.8-.6-.6-2.2-2.1-2.2-6.3z"></path><path d="M9.8 19.4a2.4 2.4 0 0 0 4.4 0"></path></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.3"></circle><circle cx="17.6" cy="6" r="2.3"></circle><circle cx="17.6" cy="18" r="2.3"></circle><path d="M8.1 10.9l7.4-3.8M8.1 13.1l7.4 3.8"></path></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 6.8"></path></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"></circle><path d="M5.2 19.6a6.9 6.9 0 0 1 13.6 0"></path></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"></circle><path d="M19.4 14.4a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56v.17a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H2a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H8.1a1.7 1.7 0 0 0 1.03-1.56V2a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H22a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"></path></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <a class="wordmark" href="#/tasks">where i'm at<span aria-hidden="true">.</span></a>
+    <div class="topbar-r">
+      <span class="chip counter" aria-label="Streak freezes" title="Freezes left" role="button" tabindex="0" aria-expanded="false" aria-controls="freezePop">
+        <svg class="ic" aria-hidden="true"><use href="#i-snow"></use></svg><b id="freezeN">0</b>
+      </span>
+      <span class="chip counter warm" aria-label="Day streak" title="Day streak">
+        <svg class="ic" aria-hidden="true"><use href="#i-flame"></use></svg><b id="streakN">3</b>
+      </span>
+      <button class="profile-btn" id="profileBtn" aria-label="Open profile" hidden="" style="display: none;">
+        <svg class="ic" aria-hidden="true"><use href="#i-user"></use></svg>
+      </button>
+      <button class="notif" id="notifBtn" aria-label="Notifications" aria-expanded="false" aria-controls="notifPop">
+        <svg class="ic" aria-hidden="true"><use href="#i-bell"></use></svg>
+        <i class="notif-dot" id="notifDot"></i>
+      </button>
+      <div class="notif-pop" id="notifPop" hidden="" role="dialog" aria-label="Notifications"></div>
+    <div class="notif-pop fz-pop" id="freezePop" hidden="" role="dialog" aria-label="Streak freezes"></div></div>
+    <div class="desk-tools" id="deskTools">
+      <span class="chip counter warm desk-streak" aria-label="Day streak" title="Day streak">
+        <svg class="ic" aria-hidden="true"><use href="#i-flame"></use></svg><b id="streakDeskN">3</b>
+      </span>
+      <button class="dtool" type="button" data-desk-go="settings" aria-label="Settings" title="Settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg></button>
+      <button class="dtool" type="button" data-desk-go="profile" aria-label="Stats" title="Stats"><svg class="ic" aria-hidden="true"><use href="#i-path"></use></svg></button>
+    </div>
+  </header>
+
+  <main class="view" id="view" tabindex="-1"><header class="page-head day-head">
+      <div class="day-left"><p class="day-top"><span class="dt-greet">Good evening</span> <b class="dt-name">Yousef</b></p></div>
+      <p class="day-line" dir="rtl">أحب الأعمال إلى الله أَدْوَمُهَا وَإِنْ قَلَّ</p>
+    </header>
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <span class="hero-kicker">Today's focus</span>
+          <p class="hero-say">Behind, not out.<br><span>A little now counts<i>.</i></span></p>
+          <button type="button" class="hero-note hero-note-btn" data-act="open-tasks">7 open tasks</button>
+        </div>
+        <button type="button" class="ring" data-act="goal-edit" aria-label="45 of 120 minutes. Edit the daily goal">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+      <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="stroke-dashoffset: 204.2;"></circle>
+    </svg>
+          <span class="ring-core">
+            <b id="ringNum">45</b>
+            <span id="ringCap">of 120 min</span>
+          </span>
+        </button>
+      </div>
+      <dl class="hero-stats">
+        <div><dt>Left</dt><dd id="lgLeft">75<small>m</small></dd></div>
+        <div><dt>Tasks</dt><dd>1<small>/8</small></dd></div>
+        <div><dt>Studied</dt><dd id="lgStudied">45<small>m</small></dd></div>
+      </dl>
+      <button class="hero-cta" data-act="start" id="cta">
+        <svg class="ic cta-play" aria-hidden="true"><use href="#i-play"></use></svg>
+        <svg class="ic cta-stop" aria-hidden="true"><use href="#i-stop"></use></svg>
+        <span id="ctaLabel">Start 25 min</span>
+      </button>
+    </section>
+    <section class="block">
+      <div class="block-head days-head">
+        <h2 class="days-month"><span id="weekMonth">December</span><small id="weekYear">2026</small></h2>
+        <div class="days-tools">
+          <button type="button" class="days-today" id="daysToday" hidden="">Today</button>
+          <button class="cal-btn" data-cal="open" aria-label="Open calendar"><svg class="ic" aria-hidden="true"><use href="#i-cal"></use></svg></button>
+        </div>
+      </div>
+      <div class="week" id="weekStrip"><button class="day" data-date="2026-11-30" aria-label="Monday, 30 November 2026">
+        <span class="dow">M</span>
+        <span class="num">30</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-01" aria-label="Tuesday, 1 December 2026">
+        <span class="dow">T</span>
+        <span class="num">1</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-02" aria-label="Wednesday, 2 December 2026">
+        <span class="dow">W</span>
+        <span class="num">2</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-03" aria-label="Thursday, 3 December 2026">
+        <span class="dow">T</span>
+        <span class="num">3</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-04" aria-label="Friday, 4 December 2026">
+        <span class="dow">F</span>
+        <span class="num">4</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-05" aria-label="Saturday, 5 December 2026">
+        <span class="dow">S</span>
+        <span class="num">5</span>
+        <span class="dot "></span>
+      </button><button class="day s-miss" data-date="2026-12-06" aria-label="Sunday, 6 December 2026">
+        <span class="dow">S</span>
+        <span class="num">6</span>
+        <span class="dot miss"></span>
+      </button><button class="day s-done" data-date="2026-12-07" aria-label="Monday, 7 December 2026">
+        <span class="dow">M</span>
+        <span class="num">7</span>
+        <span class="dot done"></span>
+      </button><button class="day s-done" data-date="2026-12-08" aria-label="Tuesday, 8 December 2026">
+        <span class="dow">T</span>
+        <span class="num">8</span>
+        <span class="dot done"></span>
+      </button><button class="day s-done on today" data-date="2026-12-09" aria-label="Wednesday, 9 December 2026" aria-current="date">
+        <span class="dow">W</span>
+        <span class="num">9</span>
+        <span class="dot done"></span>
+      </button><button class="day s-planned future" data-date="2026-12-10" aria-label="Thursday, 10 December 2026">
+        <span class="dow">T</span>
+        <span class="num">10</span>
+        <span class="dot planned"></span>
+      </button><button class="day future" data-date="2026-12-11" aria-label="Friday, 11 December 2026">
+        <span class="dow">F</span>
+        <span class="num">11</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-12" aria-label="Saturday, 12 December 2026">
+        <span class="dow">S</span>
+        <span class="num">12</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-13" aria-label="Sunday, 13 December 2026">
+        <span class="dow">S</span>
+        <span class="num">13</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-14" aria-label="Monday, 14 December 2026">
+        <span class="dow">M</span>
+        <span class="num">14</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-15" aria-label="Tuesday, 15 December 2026">
+        <span class="dow">T</span>
+        <span class="num">15</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-16" aria-label="Wednesday, 16 December 2026">
+        <span class="dow">W</span>
+        <span class="num">16</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-17" aria-label="Thursday, 17 December 2026">
+        <span class="dow">T</span>
+        <span class="num">17</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-18" aria-label="Friday, 18 December 2026">
+        <span class="dow">F</span>
+        <span class="num">18</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-19" aria-label="Saturday, 19 December 2026">
+        <span class="dow">S</span>
+        <span class="num">19</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-20" aria-label="Sunday, 20 December 2026">
+        <span class="dow">S</span>
+        <span class="num">20</span>
+        <span class="dot "></span>
+      </button></div>
+      <div class="week-legend" aria-hidden="true">
+        <span><i class="done"></i>Done</span>
+        <span><i class="miss"></i>Missed</span>
+        <span><i class="frozen"></i>Frozen</span>
+        <span><i class="planned"></i>Planned</span>
+      </div>
+    </section>
+    <section class="block">
+      <div class="block-head">
+        <h2>Tasks</h2>
+        <span class="bh-right">
+          <span class="count">1 / 8</span>
+          <button class="add add-inline" data-add="task" aria-label="Add task"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg></button>
+        </span>
+      </div>
+      <ul class="tasklist">
+      <li class="task" data-id="a1">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">CCNA video 21</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">25m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task done" data-id="a2">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="true" aria-label="Mark not done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Mostafa Yahia p.216-230</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">30m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a3">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">MCSA video 18</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">25m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a5">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">English Week 3 Day 1</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">15m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a6">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Windows Server video 4</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">30m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a7">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Flashcards: ports</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">10m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a8">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Review subnetting notes</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">15m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a9">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Packet Tracer lab 3</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">20m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li></ul>
+    </section><section class="block missed-block">
+      <div class="block-head missed-head">
+        <h2><button type="button" class="mh-title" data-act="missed-open">Missed</button></h2>
+        <span class="mh-right">
+          <span class="count">1</span>
+          <button type="button" class="mh-toggle" data-act="missed-toggle" aria-expanded="false" aria-label="Expand missed tasks"><svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button>
+        </span>
+      </div>
+      <div class="list-card">
+        <div class="missed-row" data-missed="m1">
+        <span class="mr-main"><b dir="auto">OSI layer 2 recap</b><small>6 Dec · Study</small></span>
+        <button type="button" class="mr-btn" data-act="bring" data-id="m1">Bring to today</button>
+      </div>
+        
+      </div>
+      
+      
+    </section></main>
+</div>
+
+<nav class="tabbar" aria-label="Sections">
+  <button class="tab on" data-tab="tasks" aria-current="page"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-tasks"></use></svg></span><span class="tab-lbl">Tasks</span></button>
+  <button class="tab" data-tab="apps"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-apps"></use></svg></span><span class="tab-lbl">Apps</span></button>
+  <button class="tab" data-tab="courses"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-courses"></use></svg></span><span class="tab-lbl">Courses</span></button>
+  <button class="tab" data-tab="drafts"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-drafts"></use></svg></span><span class="tab-lbl">Drafts</span></button>
+  <button class="tab" data-tab="daily"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-daily"></use></svg></span><span class="tab-lbl">Daily</span></button>
+</nav>
+
+<div class="scrim" id="scrim" hidden=""></div>
+
+<section class="sheet" id="sheet" hidden="" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div id="sheetBody"></div>
+</section>
+
+<div class="viewer" id="viewer" hidden="" role="dialog" aria-modal="true" aria-labelledby="viewerTitle"></div>
+
+<div class="focusv" id="focusv" hidden="" role="dialog" aria-modal="true" aria-labelledby="focusTitle"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+
+
+
+</div></div>
+  <div class="cap"><b>1</b> &middot; Green, flat</div>
+
+  <div class="frame" id="v2"><div class="frame-inner">
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M4.5 7.2l2.2 2.2 4-4.4"></path><path d="M4.5 16.6l2.2 2.2 4-4.4"></path><path d="M13.5 8h6M13.5 17.5h6"></path></symbol>
+  <symbol id="i-apps" viewBox="0 0 24 24"><rect x="3.2" y="7.2" width="17.6" height="12.6" rx="3.2"></rect><path d="M8.8 7.2V5.6a2.4 2.4 0 0 1 2.4-2.4h1.6a2.4 2.4 0 0 1 2.4 2.4v1.6"></path><path d="M3.2 12.6h17.6"></path></symbol>
+  <symbol id="i-courses" viewBox="0 0 24 24"><path d="M12 6.2C10.4 4.8 8.2 4.2 5.4 4.2c-1 0-1.8.8-1.8 1.8v11.2c0 .9.7 1.6 1.6 1.6 2.8 0 5.2.6 6.8 2 1.6-1.4 4-2 6.8-2 .9 0 1.6-.7 1.6-1.6V6c0-1-.8-1.8-1.8-1.8-2.8 0-5 .6-6.6 2z"></path><path d="M12 6.2v14.6"></path></symbol>
+  <symbol id="i-drafts" viewBox="0 0 24 24"><path d="M6.2 4.8c0-.9.7-1.6 1.6-1.6h8.4c.9 0 1.6.7 1.6 1.6v15.4l-5.8-4.2-5.8 4.2z"></path></symbol>
+  <symbol id="i-daily" viewBox="0 0 24 24"><rect x="3.4" y="5.2" width="17.2" height="15.4" rx="3.2"></rect><path d="M8 3.4v3.4M16 3.4v3.4M3.4 10.2h17.2"></path><circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none"></circle></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.4" y="5.2" width="17.2" height="15.4" rx="3.2"></rect><path d="M8 3.4v3.4M16 3.4v3.4M3.4 10.2h17.2"></path><path d="M7.6 13.6h2.2M11 13.6h2.2M14.4 13.6h2.2M7.6 16.6h2.2M11 16.6h2.2"></path></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"></path></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.4 5.8l9.6 6.2-9.6 6.2z" fill="currentColor" stroke="none"></path></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.4" fill="currentColor" stroke="none"></rect></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13" stroke-width="2.4"></path></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3.5c.4 2.8-1.9 3.8-1.9 6.2 0 .9.5 1.7 1.4 2.1-.2-1.4.5-2.4 1.5-3.4 2 1.3 3.5 3.4 3.5 5.9a5 5 0 0 1-10 0c0-3.4 2.4-7.2 5.5-10.8z"></path></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 3.2v17.6M4.4 7.6l15.2 8.8M19.6 7.6L4.4 16.4"></path></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"></circle><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"></circle></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"></path></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"></path></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l2.4-2.4a4 4 0 0 0-5.7-5.7l-1.4 1.4"></path><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-2.4 2.4a4 4 0 0 0 5.7 5.7l1.4-1.4"></path></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3.4" y="7.4" width="17.2" height="12.2" rx="3.2"></rect><circle cx="12" cy="13.5" r="3.2"></circle><path d="M8.4 7.4l1.2-2h4.8l1.2 2"></path></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.4 11.4a7.6 7.6 0 0 1-8.2 7.6 8.8 8.8 0 0 1-3-.6L4 20l1.4-4.1a7.4 7.4 0 0 1-1.4-4.3 7.6 7.6 0 0 1 8.2-7.6 7.6 7.6 0 0 1 8.2 7.4z"></path></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v13H7.5A2.5 2.5 0 0 1 5 17.5z"></path><path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H17"></path></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.5" y="6" width="12.5" height="12" rx="3"></rect><path d="M16 10.5l4-2.4v7.8l-4-2.4"></path></symbol>
+  <symbol id="i-path" viewBox="0 0 24 24"><path d="M5.6 18.2c0-5.4 12.8-3.2 12.8-8.4"></path><circle cx="5.6" cy="18.2" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="18.4" cy="8" r="1.8" fill="currentColor" stroke="none"></circle></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9.4a6 6 0 1 0-12 0c0 4.2-1.7 5.7-2.3 6.3-.3.3-.1.8.3.8h15.9c.4 0 .6-.5.3-.8-.6-.6-2.2-2.1-2.2-6.3z"></path><path d="M9.8 19.4a2.4 2.4 0 0 0 4.4 0"></path></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.3"></circle><circle cx="17.6" cy="6" r="2.3"></circle><circle cx="17.6" cy="18" r="2.3"></circle><path d="M8.1 10.9l7.4-3.8M8.1 13.1l7.4 3.8"></path></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 6.8"></path></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"></circle><path d="M5.2 19.6a6.9 6.9 0 0 1 13.6 0"></path></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"></circle><path d="M19.4 14.4a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56v.17a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H2a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H8.1a1.7 1.7 0 0 0 1.03-1.56V2a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H22a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"></path></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <a class="wordmark" href="#/tasks">where i'm at<span aria-hidden="true">.</span></a>
+    <div class="topbar-r">
+      <span class="chip counter" aria-label="Streak freezes" title="Freezes left" role="button" tabindex="0" aria-expanded="false" aria-controls="freezePop">
+        <svg class="ic" aria-hidden="true"><use href="#i-snow"></use></svg><b id="freezeN">0</b>
+      </span>
+      <span class="chip counter warm" aria-label="Day streak" title="Day streak">
+        <svg class="ic" aria-hidden="true"><use href="#i-flame"></use></svg><b id="streakN">3</b>
+      </span>
+      <button class="profile-btn" id="profileBtn" aria-label="Open profile" hidden="" style="display: none;">
+        <svg class="ic" aria-hidden="true"><use href="#i-user"></use></svg>
+      </button>
+      <button class="notif" id="notifBtn" aria-label="Notifications" aria-expanded="false" aria-controls="notifPop">
+        <svg class="ic" aria-hidden="true"><use href="#i-bell"></use></svg>
+        <i class="notif-dot" id="notifDot"></i>
+      </button>
+      <div class="notif-pop" id="notifPop" hidden="" role="dialog" aria-label="Notifications"></div>
+    <div class="notif-pop fz-pop" id="freezePop" hidden="" role="dialog" aria-label="Streak freezes"></div></div>
+    <div class="desk-tools" id="deskTools">
+      <span class="chip counter warm desk-streak" aria-label="Day streak" title="Day streak">
+        <svg class="ic" aria-hidden="true"><use href="#i-flame"></use></svg><b id="streakDeskN">3</b>
+      </span>
+      <button class="dtool" type="button" data-desk-go="settings" aria-label="Settings" title="Settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg></button>
+      <button class="dtool" type="button" data-desk-go="profile" aria-label="Stats" title="Stats"><svg class="ic" aria-hidden="true"><use href="#i-path"></use></svg></button>
+    </div>
+  </header>
+
+  <main class="view" id="view" tabindex="-1"><header class="page-head day-head">
+      <div class="day-left"><p class="day-top"><span class="dt-greet">Good evening</span> <b class="dt-name">Yousef</b></p></div>
+      <p class="day-line" dir="rtl">أحب الأعمال إلى الله أَدْوَمُهَا وَإِنْ قَلَّ</p>
+    </header>
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <span class="hero-kicker">Today's focus</span>
+          <p class="hero-say">Behind, not out.<br><span>A little now counts<i>.</i></span></p>
+          <button type="button" class="hero-note hero-note-btn" data-act="open-tasks">7 open tasks</button>
+        </div>
+        <button type="button" class="ring" data-act="goal-edit" aria-label="45 of 120 minutes. Edit the daily goal">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+      <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="stroke-dashoffset: 204.2;"></circle>
+    </svg>
+          <span class="ring-core">
+            <b id="ringNum">45</b>
+            <span id="ringCap">of 120 min</span>
+          </span>
+        </button>
+      </div>
+      <dl class="hero-stats">
+        <div><dt>Left</dt><dd id="lgLeft">75<small>m</small></dd></div>
+        <div><dt>Tasks</dt><dd>1<small>/8</small></dd></div>
+        <div><dt>Studied</dt><dd id="lgStudied">45<small>m</small></dd></div>
+      </dl>
+      <button class="hero-cta" data-act="start" id="cta">
+        <svg class="ic cta-play" aria-hidden="true"><use href="#i-play"></use></svg>
+        <svg class="ic cta-stop" aria-hidden="true"><use href="#i-stop"></use></svg>
+        <span id="ctaLabel">Start 25 min</span>
+      </button>
+    </section>
+    <section class="block">
+      <div class="block-head days-head">
+        <h2 class="days-month"><span id="weekMonth">December</span><small id="weekYear">2026</small></h2>
+        <div class="days-tools">
+          <button type="button" class="days-today" id="daysToday" hidden="">Today</button>
+          <button class="cal-btn" data-cal="open" aria-label="Open calendar"><svg class="ic" aria-hidden="true"><use href="#i-cal"></use></svg></button>
+        </div>
+      </div>
+      <div class="week" id="weekStrip"><button class="day" data-date="2026-11-30" aria-label="Monday, 30 November 2026">
+        <span class="dow">M</span>
+        <span class="num">30</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-01" aria-label="Tuesday, 1 December 2026">
+        <span class="dow">T</span>
+        <span class="num">1</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-02" aria-label="Wednesday, 2 December 2026">
+        <span class="dow">W</span>
+        <span class="num">2</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-03" aria-label="Thursday, 3 December 2026">
+        <span class="dow">T</span>
+        <span class="num">3</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-04" aria-label="Friday, 4 December 2026">
+        <span class="dow">F</span>
+        <span class="num">4</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-05" aria-label="Saturday, 5 December 2026">
+        <span class="dow">S</span>
+        <span class="num">5</span>
+        <span class="dot "></span>
+      </button><button class="day s-miss" data-date="2026-12-06" aria-label="Sunday, 6 December 2026">
+        <span class="dow">S</span>
+        <span class="num">6</span>
+        <span class="dot miss"></span>
+      </button><button class="day s-done" data-date="2026-12-07" aria-label="Monday, 7 December 2026">
+        <span class="dow">M</span>
+        <span class="num">7</span>
+        <span class="dot done"></span>
+      </button><button class="day s-done" data-date="2026-12-08" aria-label="Tuesday, 8 December 2026">
+        <span class="dow">T</span>
+        <span class="num">8</span>
+        <span class="dot done"></span>
+      </button><button class="day s-done on today" data-date="2026-12-09" aria-label="Wednesday, 9 December 2026" aria-current="date">
+        <span class="dow">W</span>
+        <span class="num">9</span>
+        <span class="dot done"></span>
+      </button><button class="day s-planned future" data-date="2026-12-10" aria-label="Thursday, 10 December 2026">
+        <span class="dow">T</span>
+        <span class="num">10</span>
+        <span class="dot planned"></span>
+      </button><button class="day future" data-date="2026-12-11" aria-label="Friday, 11 December 2026">
+        <span class="dow">F</span>
+        <span class="num">11</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-12" aria-label="Saturday, 12 December 2026">
+        <span class="dow">S</span>
+        <span class="num">12</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-13" aria-label="Sunday, 13 December 2026">
+        <span class="dow">S</span>
+        <span class="num">13</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-14" aria-label="Monday, 14 December 2026">
+        <span class="dow">M</span>
+        <span class="num">14</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-15" aria-label="Tuesday, 15 December 2026">
+        <span class="dow">T</span>
+        <span class="num">15</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-16" aria-label="Wednesday, 16 December 2026">
+        <span class="dow">W</span>
+        <span class="num">16</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-17" aria-label="Thursday, 17 December 2026">
+        <span class="dow">T</span>
+        <span class="num">17</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-18" aria-label="Friday, 18 December 2026">
+        <span class="dow">F</span>
+        <span class="num">18</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-19" aria-label="Saturday, 19 December 2026">
+        <span class="dow">S</span>
+        <span class="num">19</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-20" aria-label="Sunday, 20 December 2026">
+        <span class="dow">S</span>
+        <span class="num">20</span>
+        <span class="dot "></span>
+      </button></div>
+      <div class="week-legend" aria-hidden="true">
+        <span><i class="done"></i>Done</span>
+        <span><i class="miss"></i>Missed</span>
+        <span><i class="frozen"></i>Frozen</span>
+        <span><i class="planned"></i>Planned</span>
+      </div>
+    </section>
+    <section class="block">
+      <div class="block-head">
+        <h2>Tasks</h2>
+        <span class="bh-right">
+          <span class="count">1 / 8</span>
+          <button class="add add-inline" data-add="task" aria-label="Add task"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg></button>
+        </span>
+      </div>
+      <ul class="tasklist">
+      <li class="task" data-id="a1">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">CCNA video 21</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">25m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task done" data-id="a2">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="true" aria-label="Mark not done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Mostafa Yahia p.216-230</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">30m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a3">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">MCSA video 18</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">25m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a5">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">English Week 3 Day 1</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">15m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a6">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Windows Server video 4</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">30m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a7">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Flashcards: ports</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">10m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a8">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Review subnetting notes</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">15m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a9">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Packet Tracer lab 3</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">20m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li></ul>
+    </section><section class="block missed-block">
+      <div class="block-head missed-head">
+        <h2><button type="button" class="mh-title" data-act="missed-open">Missed</button></h2>
+        <span class="mh-right">
+          <span class="count">1</span>
+          <button type="button" class="mh-toggle" data-act="missed-toggle" aria-expanded="false" aria-label="Expand missed tasks"><svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button>
+        </span>
+      </div>
+      <div class="list-card">
+        <div class="missed-row" data-missed="m1">
+        <span class="mr-main"><b dir="auto">OSI layer 2 recap</b><small>6 Dec · Study</small></span>
+        <button type="button" class="mr-btn" data-act="bring" data-id="m1">Bring to today</button>
+      </div>
+        
+      </div>
+      
+      
+    </section></main>
+</div>
+
+<nav class="tabbar" aria-label="Sections">
+  <button class="tab on" data-tab="tasks" aria-current="page"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-tasks"></use></svg></span><span class="tab-lbl">Tasks</span></button>
+  <button class="tab" data-tab="apps"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-apps"></use></svg></span><span class="tab-lbl">Apps</span></button>
+  <button class="tab" data-tab="courses"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-courses"></use></svg></span><span class="tab-lbl">Courses</span></button>
+  <button class="tab" data-tab="drafts"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-drafts"></use></svg></span><span class="tab-lbl">Drafts</span></button>
+  <button class="tab" data-tab="daily"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-daily"></use></svg></span><span class="tab-lbl">Daily</span></button>
+</nav>
+
+<div class="scrim" id="scrim" hidden=""></div>
+
+<section class="sheet" id="sheet" hidden="" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div id="sheetBody"></div>
+</section>
+
+<div class="viewer" id="viewer" hidden="" role="dialog" aria-modal="true" aria-labelledby="viewerTitle"></div>
+
+<div class="focusv" id="focusv" hidden="" role="dialog" aria-modal="true" aria-labelledby="focusTitle"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+
+
+
+</div></div>
+  <div class="cap"><b>2</b> &middot; Green, glass</div>
+
+  <div class="frame" id="v3"><div class="frame-inner">
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M4.5 7.2l2.2 2.2 4-4.4"></path><path d="M4.5 16.6l2.2 2.2 4-4.4"></path><path d="M13.5 8h6M13.5 17.5h6"></path></symbol>
+  <symbol id="i-apps" viewBox="0 0 24 24"><rect x="3.2" y="7.2" width="17.6" height="12.6" rx="3.2"></rect><path d="M8.8 7.2V5.6a2.4 2.4 0 0 1 2.4-2.4h1.6a2.4 2.4 0 0 1 2.4 2.4v1.6"></path><path d="M3.2 12.6h17.6"></path></symbol>
+  <symbol id="i-courses" viewBox="0 0 24 24"><path d="M12 6.2C10.4 4.8 8.2 4.2 5.4 4.2c-1 0-1.8.8-1.8 1.8v11.2c0 .9.7 1.6 1.6 1.6 2.8 0 5.2.6 6.8 2 1.6-1.4 4-2 6.8-2 .9 0 1.6-.7 1.6-1.6V6c0-1-.8-1.8-1.8-1.8-2.8 0-5 .6-6.6 2z"></path><path d="M12 6.2v14.6"></path></symbol>
+  <symbol id="i-drafts" viewBox="0 0 24 24"><path d="M6.2 4.8c0-.9.7-1.6 1.6-1.6h8.4c.9 0 1.6.7 1.6 1.6v15.4l-5.8-4.2-5.8 4.2z"></path></symbol>
+  <symbol id="i-daily" viewBox="0 0 24 24"><rect x="3.4" y="5.2" width="17.2" height="15.4" rx="3.2"></rect><path d="M8 3.4v3.4M16 3.4v3.4M3.4 10.2h17.2"></path><circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none"></circle></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.4" y="5.2" width="17.2" height="15.4" rx="3.2"></rect><path d="M8 3.4v3.4M16 3.4v3.4M3.4 10.2h17.2"></path><path d="M7.6 13.6h2.2M11 13.6h2.2M14.4 13.6h2.2M7.6 16.6h2.2M11 16.6h2.2"></path></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"></path></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.4 5.8l9.6 6.2-9.6 6.2z" fill="currentColor" stroke="none"></path></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.4" fill="currentColor" stroke="none"></rect></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13" stroke-width="2.4"></path></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3.5c.4 2.8-1.9 3.8-1.9 6.2 0 .9.5 1.7 1.4 2.1-.2-1.4.5-2.4 1.5-3.4 2 1.3 3.5 3.4 3.5 5.9a5 5 0 0 1-10 0c0-3.4 2.4-7.2 5.5-10.8z"></path></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 3.2v17.6M4.4 7.6l15.2 8.8M19.6 7.6L4.4 16.4"></path></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"></circle><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"></circle></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"></path></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"></path></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l2.4-2.4a4 4 0 0 0-5.7-5.7l-1.4 1.4"></path><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-2.4 2.4a4 4 0 0 0 5.7 5.7l1.4-1.4"></path></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3.4" y="7.4" width="17.2" height="12.2" rx="3.2"></rect><circle cx="12" cy="13.5" r="3.2"></circle><path d="M8.4 7.4l1.2-2h4.8l1.2 2"></path></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.4 11.4a7.6 7.6 0 0 1-8.2 7.6 8.8 8.8 0 0 1-3-.6L4 20l1.4-4.1a7.4 7.4 0 0 1-1.4-4.3 7.6 7.6 0 0 1 8.2-7.6 7.6 7.6 0 0 1 8.2 7.4z"></path></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v13H7.5A2.5 2.5 0 0 1 5 17.5z"></path><path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H17"></path></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.5" y="6" width="12.5" height="12" rx="3"></rect><path d="M16 10.5l4-2.4v7.8l-4-2.4"></path></symbol>
+  <symbol id="i-path" viewBox="0 0 24 24"><path d="M5.6 18.2c0-5.4 12.8-3.2 12.8-8.4"></path><circle cx="5.6" cy="18.2" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="18.4" cy="8" r="1.8" fill="currentColor" stroke="none"></circle></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9.4a6 6 0 1 0-12 0c0 4.2-1.7 5.7-2.3 6.3-.3.3-.1.8.3.8h15.9c.4 0 .6-.5.3-.8-.6-.6-2.2-2.1-2.2-6.3z"></path><path d="M9.8 19.4a2.4 2.4 0 0 0 4.4 0"></path></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.3"></circle><circle cx="17.6" cy="6" r="2.3"></circle><circle cx="17.6" cy="18" r="2.3"></circle><path d="M8.1 10.9l7.4-3.8M8.1 13.1l7.4 3.8"></path></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 6.8"></path></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"></circle><path d="M5.2 19.6a6.9 6.9 0 0 1 13.6 0"></path></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"></circle><path d="M19.4 14.4a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56v.17a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H2a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H8.1a1.7 1.7 0 0 0 1.03-1.56V2a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H22a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"></path></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <a class="wordmark" href="#/tasks">where i'm at<span aria-hidden="true">.</span></a>
+    <div class="topbar-r">
+      <span class="chip counter" aria-label="Streak freezes" title="Freezes left" role="button" tabindex="0" aria-expanded="false" aria-controls="freezePop">
+        <svg class="ic" aria-hidden="true"><use href="#i-snow"></use></svg><b id="freezeN">0</b>
+      </span>
+      <span class="chip counter warm" aria-label="Day streak" title="Day streak">
+        <svg class="ic" aria-hidden="true"><use href="#i-flame"></use></svg><b id="streakN">3</b>
+      </span>
+      <button class="profile-btn" id="profileBtn" aria-label="Open profile" hidden="" style="display: none;">
+        <svg class="ic" aria-hidden="true"><use href="#i-user"></use></svg>
+      </button>
+      <button class="notif" id="notifBtn" aria-label="Notifications" aria-expanded="false" aria-controls="notifPop">
+        <svg class="ic" aria-hidden="true"><use href="#i-bell"></use></svg>
+        <i class="notif-dot" id="notifDot"></i>
+      </button>
+      <div class="notif-pop" id="notifPop" hidden="" role="dialog" aria-label="Notifications"></div>
+    <div class="notif-pop fz-pop" id="freezePop" hidden="" role="dialog" aria-label="Streak freezes"></div></div>
+    <div class="desk-tools" id="deskTools">
+      <span class="chip counter warm desk-streak" aria-label="Day streak" title="Day streak">
+        <svg class="ic" aria-hidden="true"><use href="#i-flame"></use></svg><b id="streakDeskN">3</b>
+      </span>
+      <button class="dtool" type="button" data-desk-go="settings" aria-label="Settings" title="Settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg></button>
+      <button class="dtool" type="button" data-desk-go="profile" aria-label="Stats" title="Stats"><svg class="ic" aria-hidden="true"><use href="#i-path"></use></svg></button>
+    </div>
+  </header>
+
+  <main class="view" id="view" tabindex="-1"><header class="page-head day-head">
+      <div class="day-left"><p class="day-top"><span class="dt-greet">Good evening</span> <b class="dt-name">Yousef</b></p></div>
+      <p class="day-line" dir="rtl">أحب الأعمال إلى الله أَدْوَمُهَا وَإِنْ قَلَّ</p>
+    </header>
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <span class="hero-kicker">Today's focus</span>
+          <p class="hero-say">Behind, not out.<br><span>A little now counts<i>.</i></span></p>
+          <button type="button" class="hero-note hero-note-btn" data-act="open-tasks">7 open tasks</button>
+        </div>
+        <button type="button" class="ring" data-act="goal-edit" aria-label="45 of 120 minutes. Edit the daily goal">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+      <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="stroke-dashoffset: 204.2;"></circle>
+    </svg>
+          <span class="ring-core">
+            <b id="ringNum">45</b>
+            <span id="ringCap">of 120 min</span>
+          </span>
+        </button>
+      </div>
+      <dl class="hero-stats">
+        <div><dt>Left</dt><dd id="lgLeft">75<small>m</small></dd></div>
+        <div><dt>Tasks</dt><dd>1<small>/8</small></dd></div>
+        <div><dt>Studied</dt><dd id="lgStudied">45<small>m</small></dd></div>
+      </dl>
+      <button class="hero-cta" data-act="start" id="cta">
+        <svg class="ic cta-play" aria-hidden="true"><use href="#i-play"></use></svg>
+        <svg class="ic cta-stop" aria-hidden="true"><use href="#i-stop"></use></svg>
+        <span id="ctaLabel">Start 25 min</span>
+      </button>
+    </section>
+    <section class="block">
+      <div class="block-head days-head">
+        <h2 class="days-month"><span id="weekMonth">December</span><small id="weekYear">2026</small></h2>
+        <div class="days-tools">
+          <button type="button" class="days-today" id="daysToday" hidden="">Today</button>
+          <button class="cal-btn" data-cal="open" aria-label="Open calendar"><svg class="ic" aria-hidden="true"><use href="#i-cal"></use></svg></button>
+        </div>
+      </div>
+      <div class="week" id="weekStrip"><button class="day" data-date="2026-11-30" aria-label="Monday, 30 November 2026">
+        <span class="dow">M</span>
+        <span class="num">30</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-01" aria-label="Tuesday, 1 December 2026">
+        <span class="dow">T</span>
+        <span class="num">1</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-02" aria-label="Wednesday, 2 December 2026">
+        <span class="dow">W</span>
+        <span class="num">2</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-03" aria-label="Thursday, 3 December 2026">
+        <span class="dow">T</span>
+        <span class="num">3</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-04" aria-label="Friday, 4 December 2026">
+        <span class="dow">F</span>
+        <span class="num">4</span>
+        <span class="dot "></span>
+      </button><button class="day" data-date="2026-12-05" aria-label="Saturday, 5 December 2026">
+        <span class="dow">S</span>
+        <span class="num">5</span>
+        <span class="dot "></span>
+      </button><button class="day s-miss" data-date="2026-12-06" aria-label="Sunday, 6 December 2026">
+        <span class="dow">S</span>
+        <span class="num">6</span>
+        <span class="dot miss"></span>
+      </button><button class="day s-done" data-date="2026-12-07" aria-label="Monday, 7 December 2026">
+        <span class="dow">M</span>
+        <span class="num">7</span>
+        <span class="dot done"></span>
+      </button><button class="day s-done" data-date="2026-12-08" aria-label="Tuesday, 8 December 2026">
+        <span class="dow">T</span>
+        <span class="num">8</span>
+        <span class="dot done"></span>
+      </button><button class="day s-done on today" data-date="2026-12-09" aria-label="Wednesday, 9 December 2026" aria-current="date">
+        <span class="dow">W</span>
+        <span class="num">9</span>
+        <span class="dot done"></span>
+      </button><button class="day s-planned future" data-date="2026-12-10" aria-label="Thursday, 10 December 2026">
+        <span class="dow">T</span>
+        <span class="num">10</span>
+        <span class="dot planned"></span>
+      </button><button class="day future" data-date="2026-12-11" aria-label="Friday, 11 December 2026">
+        <span class="dow">F</span>
+        <span class="num">11</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-12" aria-label="Saturday, 12 December 2026">
+        <span class="dow">S</span>
+        <span class="num">12</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-13" aria-label="Sunday, 13 December 2026">
+        <span class="dow">S</span>
+        <span class="num">13</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-14" aria-label="Monday, 14 December 2026">
+        <span class="dow">M</span>
+        <span class="num">14</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-15" aria-label="Tuesday, 15 December 2026">
+        <span class="dow">T</span>
+        <span class="num">15</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-16" aria-label="Wednesday, 16 December 2026">
+        <span class="dow">W</span>
+        <span class="num">16</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-17" aria-label="Thursday, 17 December 2026">
+        <span class="dow">T</span>
+        <span class="num">17</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-18" aria-label="Friday, 18 December 2026">
+        <span class="dow">F</span>
+        <span class="num">18</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-19" aria-label="Saturday, 19 December 2026">
+        <span class="dow">S</span>
+        <span class="num">19</span>
+        <span class="dot "></span>
+      </button><button class="day future" data-date="2026-12-20" aria-label="Sunday, 20 December 2026">
+        <span class="dow">S</span>
+        <span class="num">20</span>
+        <span class="dot "></span>
+      </button></div>
+      <div class="week-legend" aria-hidden="true">
+        <span><i class="done"></i>Done</span>
+        <span><i class="miss"></i>Missed</span>
+        <span><i class="frozen"></i>Frozen</span>
+        <span><i class="planned"></i>Planned</span>
+      </div>
+    </section>
+    <section class="block">
+      <div class="block-head">
+        <h2>Tasks</h2>
+        <span class="bh-right">
+          <span class="count">1 / 8</span>
+          <button class="add add-inline" data-add="task" aria-label="Add task"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg></button>
+        </span>
+      </div>
+      <ul class="tasklist">
+      <li class="task" data-id="a1">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">CCNA video 21</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">25m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task done" data-id="a2">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="true" aria-label="Mark not done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Mostafa Yahia p.216-230</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">30m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a3">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">MCSA video 18</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">25m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a5">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">English Week 3 Day 1</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">15m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a6">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Windows Server video 4</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">30m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a7">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Flashcards: ports</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">10m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a8">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Review subnetting notes</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">15m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li>
+      <li class="task" data-id="a9">
+        <div class="task-row">
+          <button class="tcheck" data-act="toggle" aria-pressed="false" aria-label="Mark done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"></path></svg>
+          </button>
+          <div class="tmain">
+            <span class="ttitle" dir="auto">Packet Tracer lab 3</span>
+            <div class="tmeta">
+              <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+              <span class="test">20m</span><i class="tdot" aria-hidden="true"></i>
+              <button class="tsubs" data-act="subs" aria-expanded="false" aria-label="Add a subtask">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg><span>Add subtask</span>
+              </button>
+            </div>
+          </div>
+          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+        </div>
+        
+      </li></ul>
+    </section><section class="block missed-block">
+      <div class="block-head missed-head">
+        <h2><button type="button" class="mh-title" data-act="missed-open">Missed</button></h2>
+        <span class="mh-right">
+          <span class="count">1</span>
+          <button type="button" class="mh-toggle" data-act="missed-toggle" aria-expanded="false" aria-label="Expand missed tasks"><svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button>
+        </span>
+      </div>
+      <div class="list-card">
+        <div class="missed-row" data-missed="m1">
+        <span class="mr-main"><b dir="auto">OSI layer 2 recap</b><small>6 Dec · Study</small></span>
+        <button type="button" class="mr-btn" data-act="bring" data-id="m1">Bring to today</button>
+      </div>
+        
+      </div>
+      
+      
+    </section></main>
+</div>
+
+<nav class="tabbar" aria-label="Sections">
+  <button class="tab on" data-tab="tasks" aria-current="page"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-tasks"></use></svg></span><span class="tab-lbl">Tasks</span></button>
+  <button class="tab" data-tab="apps"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-apps"></use></svg></span><span class="tab-lbl">Apps</span></button>
+  <button class="tab" data-tab="courses"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-courses"></use></svg></span><span class="tab-lbl">Courses</span></button>
+  <button class="tab" data-tab="drafts"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-drafts"></use></svg></span><span class="tab-lbl">Drafts</span></button>
+  <button class="tab" data-tab="daily"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-daily"></use></svg></span><span class="tab-lbl">Daily</span></button>
+</nav>
+
+<div class="scrim" id="scrim" hidden=""></div>
+
+<section class="sheet" id="sheet" hidden="" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div id="sheetBody"></div>
+</section>
+
+<div class="viewer" id="viewer" hidden="" role="dialog" aria-modal="true" aria-labelledby="viewerTitle"></div>
+
+<div class="focusv" id="focusv" hidden="" role="dialog" aria-modal="true" aria-labelledby="focusTitle"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+
+
+
+</div></div>
+  <div class="cap"><b>3</b> &middot; Monochrome glass</div>
+</div>
+</body>
+</html>
