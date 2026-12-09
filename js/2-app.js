@@ -251,10 +251,43 @@
   const HOURLY_FROM = 16;
   const HOURLY_TO = 6;
   const PLAN_SLOT = '21:00';
-  /* the learning card rides five minutes behind the task line in the same slot,
-     and only for the next day and a half */
+  /* the learning card rides five minutes behind the task line in the same slot.
+     Only a card that arrived within the last few hours is worth putting on the
+     phone: a card from yesterday is worse than silence. */
   const CARD_GAP = 5 * 60000;
-  const CARD_WINDOW = 36 * 3600 * 1000;
+  const CARD_FRESH = 6 * 3600 * 1000;
+  const CARDS_SEEN_KEY = 'wia.v3.cards';
+
+  /* which cards this device has already put on the phone, and which are booked
+     for a slot that has not come round yet. Kept out of the store on purpose:
+     this is one device's history, not something to sync to the other one. */
+  function cardsState() {
+    let st = null;
+    try { st = JSON.parse(localStorage.getItem(CARDS_SEEN_KEY) || 'null'); } catch (e) { st = null; }
+    if (!st || typeof st !== 'object') st = {};
+    if (!st.shown || typeof st.shown !== 'object') st.shown = {};
+    if (!Array.isArray(st.pend)) st.pend = [];
+    return st;
+  }
+  function cardsSave(st) {
+    try { localStorage.setItem(CARDS_SEEN_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+  /* a booking whose slot has come round counts as shown, so it never repeats */
+  function cardsSettle(st) {
+    const now = Date.now();
+    const keep = [];
+    for (let i = 0; i < st.pend.length; i++) {
+      const p = st.pend[i];
+      if (!p || !p.id) continue;
+      if (Number(p.at) <= now) st.shown[p.id] = Number(p.at) || now;
+      else keep.push(p);
+    }
+    st.pend = keep;
+    const ids = Object.keys(st.shown);
+    if (ids.length > 200) {
+      ids.sort((x, y) => st.shown[x] - st.shown[y]).slice(0, ids.length - 200).forEach(id => delete st.shown[id]);
+    }
+  }
   const NOTIF_COPY = {
     session_start: ["يلا بينا، التايمر قاعد مستنيك", "أول خمس دقايق وبعدها الدنيا بتمشي", "سيب الموبايل واقعد، نص ساعة بس", "القهوة التركي جاهزة؟ يلا نبدأ ☕", "ابدأ بأي حاجة صغيرة، الباقي هيلحق"],
     mid_session: ["لسه فاضل شوية، وانت ماشي صح", "نص الطريق خلص، كمّل عادي", "خد نفس وارجع تاني بنفس التركيز", "البطة بتقولك كمّل، وانا كمان", "الشغل اللي بتعمله دلوقتي هو الفرق"],
@@ -517,8 +550,54 @@
   function syncKey() {
     try { return localStorage.getItem('wia.synck') || ''; } catch (e) { return ''; }
   }
+  /* the late guard. In the last hour before the day closes, when he is short of
+     the goal but within reach, one line names the number that would finish it.
+     No comment on the day, no encouragement, just the number. */
+  /* how a number of minutes reads to a person: one minute, two, three to ten,
+     then the plain singular. Used by every line that names a count. */
+  function arabicMinutes(n) {
+    const v = Math.round(Number(n) || 0);
+    if (v === 1) return '\u062f\u0642\u064a\u0642\u0629 \u0648\u0627\u062d\u062f\u0629';
+    if (v === 2) return '\u062f\u0642\u064a\u0642\u062a\u064a\u0646';
+    if (v <= 10) return v + ' \u062f\u0642\u0627\u064a\u0642';
+    return v + ' \u062f\u0642\u064a\u0642\u0629';
+  }
+  function guardHour() { return (23 + dayStartHour()) % 24; }
+  function notifGuard() {
+    const mins = Math.round(minutesOn(TODAY));
+    const g = Math.round(goal());
+    if (g <= 0 || mins <= 0) return null;
+    const left = g - mins;
+    if (left <= 0 || left > 60) return null;
+    const w = arabicMinutes(left);
+    return { title: '\u0642\u0628\u0644 \u0645\u0627 \u0627\u0644\u064a\u0648\u0645 \u064a\u062e\u0644\u0635', body: '\u0641\u0627\u0636\u0644 ' + w + ' \u0639\u0644\u0649 \u0647\u062f\u0641 \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0647' };
+  }
+  const NUDGE_KEY = 'wia.v3.nudge';
+  /* what the last check-in named, so the same task is never named twice in a
+     row. A booked line counts once its time has come round. */
+  function nudgeState() {
+    let st = null;
+    try { st = JSON.parse(localStorage.getItem(NUDGE_KEY) || 'null'); } catch (e) { st = null; }
+    if (!st || typeof st !== 'object') st = {};
+    if (typeof st.last !== 'string') st.last = '';
+    if (!Array.isArray(st.pend)) st.pend = [];
+    return st;
+  }
+  function nudgeSave(st) {
+    try { localStorage.setItem(NUDGE_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+  function nudgeSettle(st) {
+    const now = Date.now();
+    const keep = [];
+    for (let i = 0; i < st.pend.length; i++) {
+      const p = st.pend[i];
+      if (!p || !p.id) continue;
+      if (Number(p.at) <= now) st.last = String(p.id);
+      else keep.push(p);
+    }
+    st.pend = keep;
+  }
   function nativePayload() {
-    const items = feedItems();
     /* each situation steps to its next line per occurrence, so no line repeats
        back to back even when two slots share the same situation */
     const seen = {};
@@ -530,7 +609,6 @@
     const alarms = [];
     studySlots().forEach((slot, si) => {
       nextTimes(slot, 7).forEach((t, k) => {
-        const item = items.length ? items[(si * 7 + k) % items.length] : null;
         const task = open.length ? open[k % open.length] : null;
         const sit = studySituation(slot, t.ms);
         const kk = hourIndex(t.ms);
@@ -548,36 +626,33 @@
           taskId: String((task && task.id) || ''),
           dayKey: t.day
         });
-        /* the learning card is its own notification, a few minutes behind the
-           task one: the same slot, its own tag, so the two never overwrite or
-           collapse into each other. Its first line is the title and the rest is
-           the body, exactly as the card is written. Only the next day and a
-           half: a card a week out is stale by the time it fires. */
-        if (item && t.ms - Date.now() < CARD_WINDOW) {
-          const cl = String(item.t || '').split('\n').map(x => x.trim()).filter(Boolean);
-          if (cl.length) {
-            alarms.push({
-              at: t.ms + CARD_GAP,
-              tag: 'flow:card:' + t.day + ':' + String(item.id || (si + 'x' + k)),
-              kind: 'card',
-              title: cl[0].slice(0, 90),
-              _sit: '',
-              body: cl.slice(1).join('\n'),
-              open: '#/tasks',
-              minutes: 0,
-              taskId: '',
-              dayKey: t.day
-            });
-          }
-        }
       });
     });
     const busy = {};
     studySlots().forEach(x => { busy[x] = 1; });
     busy[planSlot()] = 1;
+    const busySlots = studySlots().concat([planSlot()]);
+    /* a check-in a few minutes either side of a study line or the plan would say
+       the same thing twice in a row, so those hours are left alone */
+    const minsOf = hhmm => {
+      const p = String(hhmm || '').split(':');
+      return (Number(p[0]) * 60 + Number(p[1])) || 0;
+    };
+    const nearSlot = slot => {
+      const m = minsOf(slot);
+      for (let i = 0; i < busySlots.length; i++) {
+        let d = Math.abs(m - minsOf(busySlots[i]));
+        if (d > 720) d = 1440 - d;
+        if (d <= 15) return true;
+      }
+      return false;
+    };
+    const guard = notifGuard();
+    const gHour = guardHour();
     hourlySlots().forEach(slot => {
-      if (busy[slot]) return;                 // the study card or the plan already fills that hour
+      if (busy[slot] || nearSlot(slot)) return;                 // the study card or the plan already fills that hour
       nextTimes(slot, 7).forEach((t, k) => {
+        if (guard && t.day === TODAY && Number(String(slot).split(':')[0]) === gHour) return;
         const sit = studySituation(slot, t.ms);
         const task = open.length ? open[k % open.length] : null;
         const kk = hourIndex(t.ms);
@@ -595,20 +670,131 @@
         });
       });
     });
+    if (guard) {
+      const gd = new Date();
+      gd.setHours(23 + dayStartHour(), 0, 0, 0);
+      if (gd.getTime() > Date.now()) {
+        alarms.push({
+          at: gd.getTime(),
+          tag: 'flow:guard:' + TODAY,
+          kind: 'guard',
+          title: guard.title,
+          _sit: '',
+          body: guard.body,
+          open: '#/tasks',
+          minutes: 0,
+          taskId: '',
+          dayKey: TODAY
+        });
+      }
+    }
     nextTimes(planSlot(), 7).forEach((t, k) => {
       alarms.push({
         at: t.ms,
         tag: 'flow:plan:' + planSlot(),
         kind: 'plan',
-        title: notifTitle('evening_plan', k),
+        title: [notifTitle('evening_plan', k), notifGoalLine(t.day)].filter(Boolean).join(' · '),
         _sit: '',
-        body: [notifLine('evening_plan', k), notifGoalLine(t.day)].filter(Boolean).join('\n'),
+        body: notifLine('evening_plan', k),
         open: '#/tasks',
         minutes: 0,
         taskId: '',
         dayKey: t.day
       });
     });
+    /* the evening check-in. The title carries the invitation and the minutes still
+       owed to the goal; the next task sits alone under it. It never mentions being
+       late, it never names the same task twice in a row, and with nothing left
+       to do or nothing to name it says nothing at all. */
+    const ns = nudgeState();
+    nudgeSettle(ns);
+    const taskNow = open.length ? open[0] : null;
+    const namedNow = taskNow ? notifTaskName(taskNow, TODAY) : '';
+    const leftNow = Math.round(goalMin - mins);
+    if (taskNow && namedNow && leftNow > 0) {
+      const title = 'يلا نذاكر · فاضل ' + arabicMinutes(leftNow);
+      const todayAlarms = alarms.filter(a => a.dayKey === TODAY && (a.kind === 'study' || a.kind === 'hour'))
+        .sort((x, y) => x.at - y.at);
+      const drop = {};
+      let last = String(ns.last || '');
+      for (let i = 0; i < todayAlarms.length; i++) {
+        const a = todayAlarms[i];
+        if (a.kind === 'study') { last = String(a.taskId || ''); continue; }
+        if (String(a.taskId || '') === last) { drop[a.tag] = 1; continue; }
+        a.title = title;
+        a.body = namedNow;
+        a._sit = '';
+        a.taskId = String(taskNow.id || '');
+        last = a.taskId;
+        ns.pend.push({ id: a.taskId, at: a.at });
+      }
+      if (Object.keys(drop).length) {
+        for (let i = alarms.length - 1; i >= 0; i--) if (drop[alarms[i].tag]) alarms.splice(i, 1);
+      }
+      nudgeSave(ns);
+    } else {
+      /* nothing to name, or nothing left to do: the hours stay quiet */
+      for (let i = alarms.length - 1; i >= 0; i--) {
+        if (alarms[i].kind === 'hour' && alarms[i].dayKey === TODAY) alarms.splice(i, 1);
+      }
+    }
+    /* the check-in speaks about today only: another day has no next task on this
+       device and no remaining number, so those hours stay empty instead of
+       repeating a plain line */
+    for (let i = alarms.length - 1; i >= 0; i--) {
+      if (alarms[i].kind === 'hour' && alarms[i].dayKey !== TODAY) alarms.splice(i, 1);
+    }
+
+    /* one card per study slot: the newest card in the feed that this device has
+       not shown yet, and that arrived recently enough to still be worth it. When
+       there is nothing fresh the slot stays silent, because an old card is worse
+       than none. A booking is written down when it is made, so a rebuild before
+       the slot cannot double it and a rebuild after it cannot repeat it. */
+    const cs = cardsState();
+    cardsSettle(cs);
+    const slotTimes = alarms.filter(a => a.kind === 'study').map(a => a.at).sort((x, y) => x - y);
+    if (slotTimes.length) {
+      const feed = feedItems().slice().sort((x, y) => {
+        return (Date.parse((y && y.at) || '') || 0) - (Date.parse((x && x.at) || '') || 0);
+      });
+      const booked = {};
+      for (let i = 0; i < cs.pend.length; i++) {
+        if (cs.pend[i] && cs.pend[i].id) booked[cs.pend[i].id] = 1;
+      }
+      for (let i = 0; i < slotTimes.length; i++) {
+        const slotAt = slotTimes[i] + CARD_GAP;
+        let pick = null;
+        for (let j = 0; j < feed.length; j++) {
+          const it = feed[j] || {};
+          const id = String(it.id || '');
+          if (!id || cs.shown[id] || booked[id]) continue;
+          const at = Date.parse(String(it.at || '')) || 0;
+          if (!at) continue;
+          if (at > slotAt) continue;            /* not posted yet when this slot fires */
+          if (slotAt - at > CARD_FRESH) break;  /* newest first: anything older is staler still */
+          pick = { id: id, it: it, at: at };
+          break;
+        }
+        if (!pick) continue;
+        const cl = String(pick.it.t || '').split('\n').map(x => x.trim()).filter(Boolean);
+        if (!cl.length) continue;
+        alarms.push({
+          at: slotAt,
+          tag: 'flow:card:' + pick.id,
+          kind: 'card',
+          title: cl[0].slice(0, 90),
+          _sit: '',
+          body: cl.slice(1).join('\n'),
+          open: '#/tasks',
+          minutes: 0,
+          taskId: '',
+          dayKey: TODAY
+        });
+        booked[pick.id] = 1;
+        cs.pend.push({ id: pick.id, at: slotAt });
+      }
+      cardsSave(cs);
+    }
     /* the test rides along in every payload until it has fired, so any apply
        in between cannot wipe it out of the wrapper's list */
     if (testAlarm && Date.now() < testAlarm.at + 8000) alarms.push(testAlarm);
@@ -4245,7 +4431,7 @@
       <div class="set-line"><span class="set-lbl">Study item 2</span><span class="set-num set-time"><input type="time" value="${esc(study[1])}" data-study="1"></span></div>
       <div class="set-line"><span class="set-lbl">Study item 3</span><span class="set-num set-time"><input type="time" value="${esc(study[2])}" data-study="2"></span></div>
       <div class="set-line"><span class="set-lbl">Daily plan</span><span class="set-num set-time"><input type="time" value="${esc(st.eveningAt || '21:00')}" data-time="eveningAt"></span></div>
-      <p class="set-hint">Study items bring the next learning card at those three times. The daily plan looks back on the day. Every other hour between 4 PM and 6 AM brings a short nudge built from that day, and nothing arrives from 6 AM to 4 PM. All of it fires from the installed app${wrap ? ' as Android notifications' : ''}.</p>
+      <p class="set-hint">Five minutes after each study item, the newest learning card that has not been shown yet arrives as its own notification. The daily plan looks back on the day. Between 4 PM and 6 AM a check-in names the next task and the minutes left to the goal, and speaks again only when that task changes; nothing arrives from 6 AM to 4 PM. All of it fires from the installed app${wrap ? ' as Android notifications' : ''}.</p>
     </div>
 
     <div class="sec"><span class="sec-n">05</span>Data</div>
