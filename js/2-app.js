@@ -396,6 +396,10 @@
     });
     return list;
   }
+  /* the line advances with the hour, not with the situation: two nudges an hour
+     apart never carry the same pair, and a payload rebuilt between them lands
+     on the same line again instead of drifting */
+  function hourIndex(ms) { return Math.floor((Number(ms) || 0) / 3600000); }
   function dayShift(key, n) {
     const d = new Date(String(key) + 'T12:00:00');
     d.setDate(d.getDate() + n);
@@ -494,7 +498,7 @@
         const item = items.length ? items[(si * 7 + k) % items.length] : null;
         const task = open.length ? open[k % open.length] : null;
         const sit = studySituation(slot, t.ms);
-        const kk = nextK(sit);
+        const kk = hourIndex(t.ms);
         const lateSlot = Number(String(slot).split(':')[0]) === 0;
         alarms.push({
           at: t.ms,
@@ -518,7 +522,7 @@
       nextTimes(slot, 7).forEach((t, k) => {
         const sit = studySituation(slot, t.ms);
         const task = open.length ? open[k % open.length] : null;
-        const kk = nextK(sit);
+        const kk = hourIndex(t.ms);
         alarms.push({
           at: t.ms,
           tag: 'flow:hour:' + t.day + ':' + slot,
