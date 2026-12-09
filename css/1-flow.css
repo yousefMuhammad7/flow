@@ -4204,3 +4204,72 @@ html[data-theme="dark"] .cal-day.future .cring .tr { stroke: rgba(255,255,255,.0
 .tmeta { gap: 8px; }
 /* the selected day keeps its white number on the dark pill */
 .day.on .num, .day.on .dow { color: #fff; }
+
+/* ===== the same pass on the other six screens (deployed 2026-12-09) =====
+   type 11/13/16/20/27 - weights 500/600/700 - radius 18 card, 999 pill,
+   12 for something inside a card - one drop shadow - the same six greens.
+   Only the items the per-screen list named are changed here. */
+
+/* the line under every page title */
+.head-sub { font-size: 11px; }
+
+/* ---- Calendar ---- */
+body[data-tab="calendar"] .cal-title { font-size: 13px; }
+body[data-tab="calendar"] .back-btn { font-size: 13px; }
+body[data-tab="calendar"] .cal-card-one b { font-size: 27px; }
+body[data-tab="calendar"] .cal-card-one { border-radius: 18px; }
+body[data-tab="calendar"] .cal-task { border-radius: 18px; }
+body[data-tab="calendar"] .cal-check { border-radius: 12px; }
+body[data-tab="calendar"] .cal-grid { gap: 4px; }
+body[data-tab="calendar"] .cal-day .cdots { gap: 4px; }
+body[data-tab="calendar"] .cal-card-one > div { gap: 4px; }
+body[data-tab="calendar"] .cal-task { gap: 8px; }
+body[data-tab="calendar"] .cal-head { gap: 8px; }
+body[data-tab="calendar"] .list-stack { gap: 8px; }
+
+/* ---- Applications ---- */
+body[data-tab="apps"] .app-main b { font-size: 13px; }
+body[data-tab="apps"] .tile b { font-size: 27px; font-weight: 700; }
+body[data-tab="apps"] .tile { border-radius: 18px; }
+body[data-tab="apps"] .app-row { border-radius: 18px; }
+body[data-tab="apps"] .tile-ico { border-radius: 12px; }
+body[data-tab="apps"] .pills .pill { border-radius: 12px; }
+
+/* ---- Courses ---- */
+body[data-tab="courses"] .continue { border-radius: 18px; }
+body[data-tab="courses"] .continue-ico { border-radius: 12px; }
+body[data-tab="courses"] .continue b { font-size: 16px; }
+body[data-tab="courses"] .list-card { border-radius: 18px; }
+body[data-tab="courses"] .list-card .course-row { border-radius: 12px; }
+body[data-tab="courses"] .pills .pill { border-radius: 12px; }
+
+/* ---- Drafts ---- */
+body[data-tab="drafts"] .draft { border-radius: 18px; }
+body[data-tab="drafts"] .draft-thumb { border-radius: 12px; }
+body[data-tab="drafts"] .draft-name { font-size: 13px; }
+body[data-tab="drafts"] .pills .pill { border-radius: 12px; }
+
+/* ---- Daily ---- */
+body[data-tab="daily"] .empty { border-radius: 18px; }
+body[data-tab="daily"] .empty-ico { border-radius: 12px; }
+
+/* ---- Settings ---- */
+body[data-tab="settings"] .sec { font-size: 16px; }
+body[data-tab="settings"] .set-lbl { font-size: 13px; }
+body[data-tab="settings"] .back-btn { font-size: 13px; }
+body[data-tab="settings"] .set-val { font-size: 11px; }
+body[data-tab="settings"] .data-sec .data-sub { font-size: 11px; }
+body[data-tab="settings"] .set-card { border-radius: 18px; }
+body[data-tab="settings"] .s-chip,
+body[data-tab="settings"] .pills:not(.pills-scroll) .pill { border-radius: 12px; }
+body[data-tab="settings"] .set-num { border-radius: 12px; }
+body[data-tab="settings"] .set-act,
+body[data-tab="settings"] .ghost-row .btn-ghost { border-radius: 12px; }
+body[data-tab="settings"] .set-act.sm { font-size: 12px; }
+body[data-tab="settings"] .data-sec .data-main { border-radius: 12px; font-size: 12px; box-shadow: none; }
+body[data-tab="settings"] .switch,
+body[data-tab="settings"] .switch.on { box-shadow: inset 0 0 0 1px rgba(18, 33, 28, .10); }
+body[data-tab="settings"] .switch i { box-shadow: none; }
+body[data-tab="settings"] .set-num input { font-size: 16px; }
+body[data-tab="settings"] .set-num input[type="time"] { font-size: 16px; }
+body[data-tab="settings"] .set-num i { font-size: 11px; }
