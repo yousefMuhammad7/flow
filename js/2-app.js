@@ -307,6 +307,24 @@
   }
   function notifLine(sit, k) { const p = notifPick(sit, k); return p ? p.line : ''; }
   function notifTitle(sit, k) { const p = notifPick(sit, k); return p ? p.title : ''; }
+  /* two notifications in a row never carry the same heading. The walk follows
+     the order he will actually receive them; a heading that repeats steps to
+     the next one for the same situation, so it still fits its own line, and the
+     fixed headings (the plan, the midnight slot) are never rewritten. */
+  function spaceNotifTitles(list) {
+    const order = list.map((a, i) => i).sort((x, y) => (list[x].at || 0) - (list[y].at || 0));
+    let prev = '';
+    order.forEach(i => {
+      const t = list[i].title;
+      const titles = notifTitleCopy(list[i]._sit);
+      if (t && t === prev && titles && titles.length > 1) {
+        const alt = titles[(titles.indexOf(t) + 1) % titles.length];
+        if (alt && alt !== prev) list[i].title = alt;
+      }
+      prev = list[i].title;
+    });
+    return list;
+  }
   function dayShift(key, n) {
     const d = new Date(String(key) + 'T12:00:00');
     d.setDate(d.getDate() + n);
@@ -412,6 +430,7 @@
           tag: 'flow:study:' + slot,
           kind: 'study',
           title: lateSlot ? NOTIF_TITLE_LATE : notifTitle(sit, kk),
+          _sit: lateSlot ? '' : sit,
           body: feedLine(item) || notifLine(sit, kk),
           open: '#/tasks',
           minutes: Math.round(sess),
@@ -434,6 +453,7 @@
           tag: 'flow:hour:' + t.day + ':' + slot,
           kind: 'hour',
           title: notifTitle(sit, kk),
+          _sit: sit,
           body: notifLine(sit, kk),
           open: '#/tasks',
           minutes: 0,
@@ -448,6 +468,7 @@
         tag: 'flow:plan:' + planSlot(),
         kind: 'plan',
         title: notifTitle('evening_plan', k),
+        _sit: '',
         body: notifLine('evening_plan', k),
         open: '#/tasks',
         minutes: 0,
@@ -471,7 +492,7 @@
         awayDays: 0,
         sessionRunning: !!running
       },
-      alarms: alarms.slice(0, 96)
+      alarms: spaceNotifTitles(alarms.slice(0, 96)).map(a => { delete a._sit; return a; })
     };
   }
 
