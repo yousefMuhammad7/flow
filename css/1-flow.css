@@ -4273,3 +4273,11 @@ body[data-tab="settings"] .switch i { box-shadow: none; }
 body[data-tab="settings"] .set-num input { font-size: 16px; }
 body[data-tab="settings"] .set-num input[type="time"] { font-size: 16px; }
 body[data-tab="settings"] .set-num i { font-size: 11px; }
+
+/* ===== the empty store: no day around it, two ways back ===== */
+.restore-card.empty-store { padding: 20px; }
+.restore-card.empty-store b { font-size: 16px; margin-bottom: 8px; }
+.restore-card.empty-store p { font-size: 13px; line-height: 1.5; margin-bottom: 16px; }
+.restore-card.empty-store .btn-main { width: 100%; margin-bottom: 8px; }
+.restore-card.empty-store .btn-ghost.empty-fresh { width: 100%; height: 44px; border-radius: 12px; margin: 0 0 10px; }
+.restore-card.empty-store .empty-note { display: block; font: 500 11px/1.4 Sora, sans-serif; color: var(--ink-2); }

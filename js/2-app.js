@@ -4243,7 +4243,7 @@
       <div class="set-line"><span class="set-lbl">Page</span><span class="set-val">${esc(APP_VER)} · v${esc(pageBuild())} · ${esc(buildDate())}</span></div>
       <div class="set-line"><span class="set-lbl">Installed app</span><span class="set-val">${esc(appVersion() || (inWrapper() ? 'unknown' : 'not detected'))}</span></div>
       <div class="set-line"><span class="set-lbl">Wrapper</span><span class="set-val">${esc(wrapperCaps().length ? wrapperCaps().join(', ') : 'none')}</span></div>
-      <div class="set-line"><span class="set-lbl">Store</span><span class="set-val">${real ? (storeSource === 'derived' ? 'copied from your live app' : 'on this device') : 'preview data'}</span></div>
+      <div class="set-line"><span class="set-lbl">Store</span><span class="set-val">${real ? (storeSource === 'derived' ? 'copied from your live app' : 'on this device') : (storeSource === 'empty' ? 'nothing on this device' : 'preview data')}</span></div>
       <button class="set-act" data-act="copy-version">Copy the version line</button>
       <p class="set-hint">${esc(versionLine())}</p>
       <div class="set-line"><span class="set-lbl">What's new</span></div>
@@ -4778,6 +4778,23 @@
   }
 
   function restoreBackup() { openSheet('restore'); }
+  /* the deliberate way out of the empty state: from here on this device keeps
+     what is typed, and the guard in save() lets it through */
+  function startFresh() {
+    real = true;
+    storeSource = 'flow';
+    save();
+    render();
+    toast('This device now keeps what you add');
+  }
+  function startFreshAsk() {
+    askConfirm({
+      title: 'Start fresh on this device?',
+      body: 'This phone has none of your work, so nothing is lost here. From now on, what you add is kept on this device.',
+      ok: 'Start fresh', cancel: 'Not now', safe: true,
+      run: startFresh
+    });
+  }
 
 
   function applyRestoreText(text) {
@@ -5247,12 +5264,12 @@
       <p class="f-hint">${esc(c.body || 'This cannot be undone.')}</p>
       <div class="sheet-actions">
         <button type="button" class="btn-ghost" data-act="confirm-no">${esc(c.cancel || 'Keep it')}</button>
-        <button type="button" class="btn-main danger-solid" data-act="confirm-yes">${esc(c.ok || 'Delete')}</button>
+        <button type="button" class="btn-main${c.safe ? '' : ' danger-solid'}" data-act="confirm-yes">${esc(c.ok || 'Delete')}</button>
       </div>`;
   }
 
   function askConfirm(o) {
-    S.confirm = { title: o.title, body: o.body, ok: o.ok, cancel: o.cancel, run: o.run };
+    S.confirm = { title: o.title, body: o.body, ok: o.ok, cancel: o.cancel, run: o.run, safe: !!o.safe };
     openSheet('confirm');
   }
 
@@ -6638,6 +6655,12 @@
     if (nb) nb.style.display = isHome ? '' : 'none';
     const fz = document.querySelector('.topbar-r .chip.counter:not(.warm)');
     if (fz) fz.style.display = isHome ? '' : 'none';
+    if (restoreNeeded()) {
+      const warmChip = document.querySelector('.topbar-r .chip.counter.warm');
+      if (fz) fz.style.display = 'none';
+      if (warmChip) warmChip.style.display = 'none';
+      if (nb) nb.style.display = 'none';
+    }
     updateNotifDot();
     if (notifOpen) renderNotif();
     $('#view').innerHTML = currentView();
@@ -6648,11 +6671,15 @@
       setTimeout(back, 80);
     }
     if (restoreNeeded() && S.tab !== 'settings') {
-      $('#view').insertAdjacentHTML('afterbegin', `<section class="block"><div class="restore-card">
-        <b>No data yet</b>
-        <p>Where I'm At has nothing on this device. Restore a backup to bring your tasks, sessions, drafts and courses back.</p>
+      /* an empty store does not get a day around it: nothing here takes typing
+         until he either brings the copy back or asks for an empty one */
+      $('#view').innerHTML = `<section class="block"><div class="restore-card empty-store">
+        <b>Nothing on this device</b>
+        <p>Your tasks, sessions and notes are on the phone that has them. This one has none, so it will not keep anything typed here.</p>
         <button type="button" class="btn-main" data-act="restore">Restore a backup</button>
-      </div></section>`);
+        <button type="button" class="btn-ghost empty-fresh" data-act="start-fresh">Start fresh on this device</button>
+        <span class="empty-note">Only if this is a new phone and the old copy is gone.</span>
+      </div></section>`;
     }
     if (S.tab === 'tasks' && !isDesk()) {
       const g = goal();
@@ -6751,6 +6778,7 @@
       }
       if (a === 'export') { exportStore(); return; }
       if (a === 'restore') { restoreBackup(); return; }
+      if (a === 'start-fresh') { startFreshAsk(); return; }
       if (a === 'reset') {
         askConfirm({
           title: 'Replace everything?',
