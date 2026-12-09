@@ -307,6 +307,77 @@
   }
   function notifLine(sit, k) { const p = notifPick(sit, k); return p ? p.line : ''; }
   function notifTitle(sit, k) { const p = notifPick(sit, k); return p ? p.title : ''; }
+
+  /* ── the two notifications a running session owes on the desk ────
+     Five minutes out and at zero, both read off the same remaining clock the
+     bar and the focus page read, so this browser cannot drift away from the
+     session it is watching. Each fires once per session: the session's own id
+     is remembered here, in this browser only, so a refresh, a resume or a
+     second device cannot fire it a second time. */
+  const SESSION_NOTIF = {
+    soon: { title: 'فاضل خمس دقايق', body: 'باقي خمس دقايق وتخلص الجلسة', tag: 'flow-soon' },
+    done: { title: 'الجلسة خلصت', body: 'الوقت اللي قعدته اتسجل', tag: 'flow-done' }
+  };
+  const FIVE_MIN = 5 * 60000;
+  const SESS_NOTIF_KEY = 'wia.v3.sessNotif';
+  const sessSeen = {};   // last remaining ms this page saw per session
+  function sessNotifSeen() {
+    try {
+      const v = JSON.parse(localStorage.getItem(SESS_NOTIF_KEY) || '{}');
+      return v && typeof v === 'object' ? v : {};
+    } catch (e) { return {}; }
+  }
+  function sessNotifMark(id, which) {
+    const m = sessNotifSeen();
+    m[id] = m[id] || {};
+    m[id][which] = 1;
+    const ids = Object.keys(m);
+    for (let i = 0; i < ids.length - 8; i++) delete m[ids[i]];
+    try { localStorage.setItem(SESS_NOTIF_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  /* the session this page is watching: the one it is running itself, or the one
+     the other device is running and the bar is showing */
+  function sessWatched() {
+    const l = store.live;
+    if (running && (!l || !running.liveId || running.liveId === l.id)) {
+      return { id: 'run:' + (running.liveId || running.startedAt), ms: remainingMs(), paused: !!running.paused };
+    }
+    if (l) return { id: 'live:' + l.id, ms: liveLeft(), paused: !!l.paused };
+    return null;
+  }
+  /* the browser asks once, from the click that starts a session, so the two
+     session notifications can actually appear later */
+  function askSessionNotif() {
+    if (!real || inWrapper() || !isDesk()) return;
+    if (!('Notification' in window)) return;
+    if (Notification.permission !== 'default') return;
+    try { Notification.requestPermission().catch(() => {}); } catch (e) {}
+  }
+  function sessionNotify() {
+    if (!real || inWrapper() || !isDesk()) return;
+    const w = sessWatched();
+    if (!w) { Object.keys(sessSeen).forEach(k => { delete sessSeen[k]; }); return; }
+    const prev = sessSeen[w.id];
+    sessSeen[w.id] = w.ms;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (w.paused) return;
+    const seen = sessNotifSeen()[w.id] || {};
+    if (w.ms <= 0) {
+      if (seen.done) return;
+      sessNotifMark(w.id, 'done');
+      showNotification(SESSION_NOTIF.done.title, SESSION_NOTIF.done.body, SESSION_NOTIF.done.tag);
+      return;
+    }
+    if (seen.soon || w.ms > FIVE_MIN) return;
+    /* the crossing is the normal case; a page opened in the last minutes of a
+       session still gets the five-minute word once, but not when the end is
+       already seconds away */
+    const crossed = prev !== undefined && prev > FIVE_MIN;
+    const openedLate = prev === undefined && w.ms >= 60000;
+    if (!crossed && !openedLate) return;
+    sessNotifMark(w.id, 'soon');
+    showNotification(SESSION_NOTIF.soon.title, SESSION_NOTIF.soon.body, SESSION_NOTIF.soon.tag);
+  }
   /* two notifications in a row never carry the same heading. The walk follows
      the order he will actually receive them; a heading that repeats steps to
      the next one for the same situation, so it still fits its own line, and the
@@ -1191,6 +1262,7 @@
      devices flip the same digit at the same moment instead of half a second apart */
   setTimeout(function tickClock() {
     paintClocks();
+    sessionNotify();
     setTimeout(tickClock, 1000 - (Date.now() % 1000) + 8);
   }, 1000 - (Date.now() % 1000) + 8);
 
@@ -3661,11 +3733,11 @@
     }).catch(() => {});
   }
 
-  function showNotification(title, body) {
+  function showNotification(title, body, tag) {
     return notifSW().then(reg => {
       if (reg && reg.showNotification) {
         return reg.showNotification(title, {
-          body, tag: 'flow', renotify: true,
+          body, tag: tag || 'flow', renotify: true,
           icon: 'assets/duck/duck-tired.webp',
           badge: 'assets/duck/duck-tired.webp'
         });
@@ -5882,6 +5954,7 @@
 
   function startTimer(taskId) {
     if (running) { openFocus(); return; }
+    askSessionNotif();
     running = {
       taskId: taskId || null,
       startedAt: Date.now(),
@@ -5934,6 +6007,7 @@
   }
 
   function completeTimer() {
+    sessionNotify();
     const info = collectSession();
     playAlarm();
     if (S.focusOpen) {
