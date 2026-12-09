@@ -5952,6 +5952,7 @@
     if (at >= 0) store.sessions[at] = Object.assign({}, store.sessions[at], row);
     else store.sessions.push(row);
     save();
+    queueSync();          // a written row is pushed to the shared document, not just kept here
     pingPush();
   }
   /* seconds already written down for this live session, from any device */
