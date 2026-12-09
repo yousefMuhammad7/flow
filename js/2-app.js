@@ -1859,8 +1859,6 @@
      printed as a zero. Within one state the pair moves every twelve minutes and
      never shows the same pair twice running, reload included. */
   const TAG_KEY = 'wia.v3.tagpair';
-  const NUMW = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
-  const nw = n => (n >= 0 && n < NUMW.length) ? NUMW[n] : String(n);
   function tagPick(list, key) {
     const pairs = (list || []).filter(x => x && x[0] && x[1]);
     if (!pairs.length) return null;
@@ -1897,75 +1895,83 @@
     const ownRun = !!running;
     const paused = ownRun ? !!running.paused : !!(store.live && store.live.paused);
     const going = ownRun ? !running.paused : !!(store.live && !store.live.paused);
-    const heldLeft = ownRun ? clock(remainingMs()) : (store.live ? clock(liveLeft()) : '');
-    const hasMin = min >= 1;
-    const hasHour = h >= 1;
     let picked = null;
 
     if (min >= g) picked = tagPick([
-      [hasMin ? g + ' done.' : '', 'Now it\'s all bonus.'],
       ['Goal cleared.', 'Rest is earned.'],
-      ['Past the goal.', 'The rest is yours.']
+      ['Day\'s work done.', 'The rest is bonus.'],
+      ['You got there.', 'Now let it sit.'],
+      ['Nothing missing.', 'The evening\'s yours.']
     ], 'goal');
 
-    if (!picked && paused && heldLeft) picked = tagPick([
-      ['Held, ' + heldLeft + ' left.', 'Pick it back up.'],
+    if (!picked && paused) picked = tagPick([
       ['Paused, not out.', 'Thread\'s still there.'],
-      [hasMin ? 'Stopped at ' + min + '.' : '', 'Back when ready.']
+      ['Held, not gone.', 'Back when ready.'],
+      ['A breath, then back.', 'It\'s still yours.'],
+      ['Paused where you left it.', 'Nothing lost.']
     ], 'paused');
 
     if (!picked && tasks.length && openN === 0) picked = tagPick([
-      [doneN >= 1 ? nw(doneN) + ' for ' + nw(doneN) + '.' : '', 'Close the laptop.'],
       ['List is clear.', 'The evening\'s yours.'],
-      ['All done.', 'Nothing left to carry.']
+      ['All done.', 'Nothing left to carry.'],
+      ['Every box ticked.', 'Put it down now.'],
+      ['Nothing open.', 'Close the laptop.']
     ], 'alldone');
 
     if (!picked && going) picked = tagPick([
       ['Clock\'s going.', 'Stay in it.'],
-      [hasMin ? min + ' and counting.' : '', 'Don\'t stop now.'],
-      ['In the block.', 'Nothing else now.']
+      ['In the block.', 'Nothing else now.'],
+      ['Deep in it.', 'Don\'t look up.'],
+      ['Settled in.', 'Let it run.']
     ], 'running');
 
     if (!picked && h < 6) picked = tagPick([
-      [hasMin ? min + ' in the bank.' : '', 'Sleep counts too.'],
-      ['Small hours.', 'One more, then bed.'],
-      [hasHour ? 'Still up at ' + h + '.' : '', 'Bed is a task too.'],
-      ['Late and still here.', 'Sleep counts too.']
+      ['Small hours.', 'Sleep counts too.'],
+      ['Late and still here.', 'Then bed, properly.'],
+      ['The quiet hours.', 'Bed is a task too.'],
+      ['Still going.', 'Rest is part of it.']
     ], 'smallhours');
 
     if (!picked && !tasks.length) picked = tagPick([
-      ['Nothing planned.', 'Name one thing.'],
-      ['Empty list.', 'Pick the smallest.']
+      ['Nothing planned.', 'Say what comes next.'],
+      ['Empty list.', 'Pick the smallest.'],
+      ['A blank day.', 'Start with what you have.'],
+      ['Nothing set down.', 'Choose the lightest thing.']
     ], 'noplan');
 
     if (!picked && min < expected * 0.7) picked = tagPick([
-      ['Behind the hour.', 'One short block.'],
-      ['Behind, not out.', 'Ten minutes counts.'],
-      ['The hour\'s ahead.', 'Catch it with one.']
+      ['Behind the hour.', 'A short block fixes it.'],
+      ['Behind, not out.', 'A little now counts.'],
+      ['The hour\'s ahead.', 'Catch it gently.'],
+      ['Slipping behind.', 'Turn something over.']
     ], 'behind');
 
     if (!picked && min > expected * 1.2) picked = tagPick([
       ['Ahead of the hour.', 'Hold the line.'],
       ['Ahead of pace.', 'Keep the thread.'],
-      ['Well past pace.', 'Don\'t spend it.']
+      ['Well past pace.', 'Don\'t spend it.'],
+      ['Out in front.', 'Steady does it.']
     ], 'ahead');
 
     if (!picked && st >= 3) picked = tagPick([
-      ['Day ' + st + ' in a row.', 'Keep the chain.'],
-      [nw(st) + ' straight days.', 'That\'s a habit.'],
-      ['On the hour.', 'Day ' + st + ' running.']
+      ['Days in a row.', 'Don\'t break it.'],
+      ['A run going.', 'That\'s a habit.'],
+      ['Still unbroken.', 'Keep the chain.'],
+      ['The chain holds.', 'Don\'t drop it.']
     ], 'streak');
 
     if (!picked && !min && !sess) picked = tagPick([
-      ['Nothing logged.', 'First block\'s the one.'],
+      ['Nothing logged.', 'Start where you are.'],
       ['Day\'s open.', 'Begin where you are.'],
-      ['Fresh start.', 'Small steps count.']
+      ['Fresh start.', 'Small steps count.'],
+      ['A clean slate.', 'Pick it up here.']
     ], 'fresh');
 
     if (!picked) picked = tagPick([
       ['On the hour.', 'Steady as it goes.'],
       ['Right on pace.', 'Same again.'],
-      ['Holding pace.', 'Nothing to chase.']
+      ['Holding pace.', 'Nothing to chase.'],
+      ['Keeping up.', 'Nothing to fix.']
     ], 'ontrack');
 
     return picked || ['The day is open.', 'Begin where you are.'];
