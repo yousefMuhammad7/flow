@@ -316,6 +316,46 @@
     encourage: ['كمّل بس', 'انت قريب', 'خطوة صغيرة']
   };
   const NOTIF_TITLE_LATE = 'قبل النوم';
+  /* the hourly spine's wordings, one pool per state. Short enough to read at a
+     glance, in his own register: warm, Egyptian, a bit of cheek, never a
+     scolding. The picker walks each pool, so the same sentence never lands twice
+     running even when the state repeats. */
+  const SPINE_COPY = {
+    pull: [
+      'يلا شوية مذاكرة؟',
+      'يلا يا معلم MCSA عشان نشتغل',
+      'نبدأ باللي قدامك؟',
+      'شوية كمان ونخلصها',
+      'يلا ناخد خطوة صغيرة'
+    ],
+    quiet: [
+      'انت فين يا معلم؟',
+      'وحشتنا، فين الشغلة؟',
+      'مستنيك تكمل، فينك؟',
+      'لسه فاضل شوية، نكمل؟'
+    ],
+    streak_save: [
+      'ازاي جالك قلب تضيع الاستريك منك؟',
+      'الاستريك لسه في ايدك، متسيبهوش',
+      'فاضل شوية والاستريك يطير',
+      'يلا ننقذ الاستريك قبل ما اليوم يخلص'
+    ],
+    goal_hit: [
+      'خلصت هدف النهارده',
+      'الهدف اتم، ماشاء الله',
+      'كملت اللي وراك النهارده'
+    ],
+    keep_going: [
+      'لو لسه فيك حيل، انا معاك',
+      'تحب تكمل شوية؟',
+      'الباب مفتوح لو حابب تكمل'
+    ],
+    overshoot: [
+      'ماشاء الله',
+      'ماشاء الله، عديت الهدف',
+      'ربنا يزيدك'
+    ]
+  };
   function notifTitleCopy(sit) { const a = NOTIF_TITLE_COPY[sit]; return Array.isArray(a) && a.length ? a : null; }
   function notifCopy(sit) { const a = NOTIF_COPY[sit]; return Array.isArray(a) && a.length ? a : null; }
   function notifAnchor() {
@@ -647,12 +687,9 @@
       }
       return false;
     };
-    const guard = notifGuard();
-    const gHour = guardHour();
     hourlySlots().forEach(slot => {
-      if (busy[slot] || nearSlot(slot)) return;                 // the study card or the plan already fills that hour
+      if (busy[slot]) return;                 // the study line at that minute is that hour's own line
       nextTimes(slot, 7).forEach((t, k) => {
-        if (guard && t.day === TODAY && Number(String(slot).split(':')[0]) === gHour) return;
         const sit = studySituation(slot, t.ms);
         const task = open.length ? open[k % open.length] : null;
         const kk = hourIndex(t.ms);
@@ -670,24 +707,6 @@
         });
       });
     });
-    if (guard) {
-      const gd = new Date();
-      gd.setHours(23 + dayStartHour(), 0, 0, 0);
-      if (gd.getTime() > Date.now()) {
-        alarms.push({
-          at: gd.getTime(),
-          tag: 'flow:guard:' + TODAY,
-          kind: 'guard',
-          title: guard.title,
-          _sit: '',
-          body: guard.body,
-          open: '#/tasks',
-          minutes: 0,
-          taskId: '',
-          dayKey: TODAY
-        });
-      }
-    }
     nextTimes(planSlot(), 7).forEach((t, k) => {
       alarms.push({
         at: t.ms,
@@ -702,45 +721,69 @@
         dayKey: t.day
       });
     });
-    /* the evening check-in. The title carries the invitation and the minutes still
-       owed to the goal; the next task sits alone under it. It never mentions being
-       late, it never names the same task twice in a row, and with nothing left
-       to do or nothing to name it says nothing at all. */
+    /* the hourly spine. One line every hour from 4pm to 6am, always, and the
+       line is chosen by his state at that hour: a pull to start, care when he
+       has gone quiet, the streak to save when the day is closing with nothing
+       logged, the goal reached, praise past it. Wording walks a pool per state,
+       so the same sentence never comes twice running even when the state
+       repeats. The minutes ride in the title so a collapsed notification still
+       shows them, and the English task name sits alone underneath. The state is
+       read now, when the page builds the schedule; the wrapper fires it as
+       built. */
     const ns = nudgeState();
     nudgeSettle(ns);
-    const taskNow = open.length ? open[0] : null;
-    const namedNow = taskNow ? notifTaskName(taskNow, TODAY) : '';
-    const leftNow = Math.round(goalMin - mins);
-    if (taskNow && namedNow && leftNow > 0) {
-      const title = 'يلا نذاكر · فاضل ' + arabicMinutes(leftNow);
-      const todayAlarms = alarms.filter(a => a.dayKey === TODAY && (a.kind === 'study' || a.kind === 'hour'))
-        .sort((x, y) => x.at - y.at);
-      const drop = {};
-      let last = String(ns.last || '');
-      for (let i = 0; i < todayAlarms.length; i++) {
-        const a = todayAlarms[i];
-        if (a.kind === 'study') { last = String(a.taskId || ''); continue; }
-        if (String(a.taskId || '') === last) { drop[a.tag] = 1; continue; }
-        a.title = title;
-        a.body = namedNow;
-        a._sit = '';
-        a.taskId = String(taskNow.id || '');
-        last = a.taskId;
-        ns.pend.push({ id: a.taskId, at: a.at });
+    if (!ns.rot || typeof ns.rot !== 'object') ns.rot = {};
+    const left = Math.round(goalMin - mins);
+    const openTask = open.length ? open[0] : null;
+    const taskName = openTask ? notifTaskName(openTask, TODAY) : '';
+    const dayMin = Math.round(mins);
+    const goalNum = Math.round(goalMin);
+    const closingHour = guardHour();
+    /* when he last closed a session today: what tells care apart from a chase */
+    const lastActive = (store.sessions || []).reduce((a, x) => {
+      if (!x || dayOf(x.date) !== TODAY) return a;
+      const end = (Number(x.start) || 0) + (Number(x.secs) || 0) * 1000;
+      return end > a ? end : a;
+    }, 0);
+    /* three quiet hours before care speaks, and never in the first two hours of
+       the window: an evening that starts late is not an absence */
+    const quietGap = 3 * 3600 * 1000;
+    const used = {};
+    const pickLine = (state, occ) => {
+      const pool = SPINE_COPY[state] || SPINE_COPY.pull;
+      return pool[((Number(ns.rot[state]) || 0) + occ) % pool.length];
+    };
+    const spineTitle = (state, line) => {
+      if (state === 'goal_hit' || state === 'keep_going' || state === 'overshoot') {
+        return goalNum > 0 ? line + ' \u00b7 ' + dayMin + ' \u0645\u0646 ' + goalNum + ' \u062f\u0642\u064a\u0642\u0629' : line;
       }
-      if (Object.keys(drop).length) {
-        for (let i = alarms.length - 1; i >= 0; i--) if (drop[alarms[i].tag]) alarms.splice(i, 1);
-      }
-      nudgeSave(ns);
-    } else {
-      /* nothing to name, or nothing left to do: the hours stay quiet */
-      for (let i = alarms.length - 1; i >= 0; i--) {
-        if (alarms[i].kind === 'hour' && alarms[i].dayKey === TODAY) alarms.splice(i, 1);
-      }
-    }
-    /* the check-in speaks about today only: another day has no next task on this
-       device and no remaining number, so those hours stay empty instead of
-       repeating a plain line */
+      return left > 0 ? line + ' \u00b7 \u0641\u0627\u0636\u0644 ' + arabicMinutes(left) : line;
+    };
+    let goalSaid = false;
+    alarms.filter(a => a.dayKey === TODAY && a.kind === 'hour').sort((x, y) => x.at - y.at).forEach(a => {
+      const hnum = new Date(a.at).getHours();
+      let state;
+      if (goalNum > 0 && dayMin >= goalNum + 20) state = 'overshoot';
+      else if (goalNum > 0 && dayMin >= goalNum) state = goalSaid ? 'keep_going' : 'goal_hit';
+      else if (dayMin <= 0 && streak() > 0 && hnum === closingHour) state = 'streak_save';
+      else if (dayMin > 0 && lastActive > 0 && Date.now() - lastActive > quietGap
+               && hnum !== HOURLY_FROM && hnum !== ((HOURLY_FROM + 1) % 24)) state = 'quiet';
+      else state = 'pull';
+      if (state === 'goal_hit') goalSaid = true;
+      const occ = Number(used[state]) || 0;
+      used[state] = occ + 1;
+      const line = pickLine(state, occ);
+      a.title = spineTitle(state, line);
+      a._sit = '';
+      /* praise and the optional invitation carry no task name: it would read as
+         a push to add more */
+      a.body = (state === 'goal_hit' || state === 'keep_going' || state === 'overshoot') ? '' : taskName;
+      a.taskId = String((openTask && openTask.id) || '');
+    });
+    Object.keys(used).forEach(k => { ns.rot[k] = (Number(ns.rot[k]) || 0) + used[k]; });
+    nudgeSave(ns);
+    /* the spine speaks about today only: another day has no state on this
+       device, and its hours are built the next time the page runs */
     for (let i = alarms.length - 1; i >= 0; i--) {
       if (alarms[i].kind === 'hour' && alarms[i].dayKey !== TODAY) alarms.splice(i, 1);
     }
@@ -4431,7 +4474,7 @@
       <div class="set-line"><span class="set-lbl">Study item 2</span><span class="set-num set-time"><input type="time" value="${esc(study[1])}" data-study="1"></span></div>
       <div class="set-line"><span class="set-lbl">Study item 3</span><span class="set-num set-time"><input type="time" value="${esc(study[2])}" data-study="2"></span></div>
       <div class="set-line"><span class="set-lbl">Daily plan</span><span class="set-num set-time"><input type="time" value="${esc(st.eveningAt || '21:00')}" data-time="eveningAt"></span></div>
-      <p class="set-hint">Five minutes after each study item, the newest learning card that has not been shown yet arrives as its own notification. The daily plan looks back on the day. Between 4 PM and 6 AM a check-in names the next task and the minutes left to the goal, and speaks again only when that task changes; nothing arrives from 6 AM to 4 PM. All of it fires from the installed app${wrap ? ' as Android notifications' : ''}.</p>
+      <p class="set-hint">Five minutes after each study item, the newest learning card that has not been shown yet arrives as its own notification. The daily plan looks back on the day. Every hour from 4 PM to 6 AM one line reads the day and says what fits it, with the minutes in the title and the task name under it; the wording changes each hour, and nothing arrives from 6 AM to 4 PM. All of it fires from the installed app${wrap ? ' as Android notifications' : ''}.</p>
     </div>
 
     <div class="sec"><span class="sec-n">05</span>Data</div>

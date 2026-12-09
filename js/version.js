@@ -4,4 +4,4 @@
    file for its versionName, so the page and the installed app cannot disagree.
    The page build number is not here: it is read from the cache-buster the
    browser actually loaded, so it always matches the running files. */
-window.FLOW_VERSION = { app: '1.17.0', date: '2026-12-09' };
+window.FLOW_VERSION = { app: '1.18.0', date: '2026-12-09' };
