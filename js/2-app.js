@@ -8159,6 +8159,32 @@
     chip.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFreeze(); } });
   })();
   wireKeyboard();
+  /* approved cleanup, Dec 9: four rows out of today's list, exactly these four,
+     nothing else. It removes them once, leaves a tombstone for each so a sync
+     from the other device cannot bring them back, and then never runs again.
+     This block is taken out of the page after it has run. */
+  try {
+    const CLEAN_ONCE = 'wia.v3.clean.20261209';
+    if (storeSource === 'flow' && !localStorage.getItem(CLEAN_ONCE)) {
+      const want = [
+        'SEC504: 4.2.1 to 4.4',
+        'SEC504: 4.5.1 and 4.5.2',
+        'English Week 2 Day 5',
+        'Week review + Windows Server video 4 to 6'
+      ];
+      const norm = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const mine = (store.tasks || []).filter(t => t && t.date === TODAY);
+      const hits = mine.filter(t => want.some(w => norm(tTitle(t)).indexOf(norm(w)) === 0));
+      if (hits.length) {
+        if (!store.del || typeof store.del !== 'object') store.del = {};
+        const ids = {};
+        hits.forEach(t => { ids[String(t.id)] = 1; store.del[String(t.id)] = Date.now(); });
+        store.tasks = (store.tasks || []).filter(t => !ids[String(t && t.id)]);
+        try { localStorage.setItem(CLEAN_ONCE, String(Date.now())); } catch (e) {}
+        save();
+      }
+    }
+  } catch (e) {}
   try {
     history.replaceState({ flow: S.tab, depth: 0, scroll: 0 }, '', '#/' + S.tab);
     history.pushState({ flow: S.tab, depth: 1, scroll: 0 }, '', '#/' + S.tab);
