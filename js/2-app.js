@@ -962,7 +962,23 @@
       paintLive();
       return;
     }
-    if (running && running.liveId === l.id) { paintLive(); return; }
+    if (running && running.liveId === l.id) {
+      if (!!running.paused !== !!l.paused) {
+        if (l.paused) {
+          running.pauseLeft = Math.max(0, running.endsAt - Date.now());
+          commitSegment(false);
+          running.paused = true;
+        } else {
+          running.paused = false;
+          running.endsAt = Date.now() + running.pauseLeft;
+          running.segStart = Date.now();
+        }
+        syncFocusPause();
+        updateTimer();
+      }
+      paintLive();
+      return;
+    }
     if (liveResume()) { render(); renderFocus(); return; }
     if (running) {
       const total = running.total;
@@ -1001,6 +1017,15 @@
     paintLive();
     updateTimer();
     return true;
+  }
+  /* the bar carries the action the session is actually in: pause while it runs,
+     resume while it is paused, both without opening the focus page */
+  function barTogglePause() {
+    const l = store.live;
+    if (!l) return;
+    if (running && running.liveId === l.id) { togglePause(); paintLive(); return; }
+    livePauseState(!l.paused);
+    paintLive();
   }
   function stopRemoteLive() {
     const l = store.live;
@@ -1090,21 +1115,27 @@
       document.body.appendChild(bar);
     }
     const dev = liveDeviceName();
-    const sig = dev + '|' + (l.title || '');
+    const paused = !!l.paused;
+    const sig = dev + '|' + (l.title || '') + '|' + (paused ? 'p' : 'r');
     // only rebuild the markup when the session itself changed: the nodes stay put
     // so the pill can grow out of the bubble and shrink back into it
     if (!bar.firstChild || bar.dataset.sig !== sig) {
       bar.dataset.sig = sig;
       const clk = clock(liveLeft());
-      bar.innerHTML = '<button class="lb-mini" id="liveMiniBtn" type="button" aria-label="Focus session running on '
+      bar.innerHTML = '<button class="lb-mini" id="liveMiniBtn" type="button" aria-label="Focus session '
+          + (paused ? 'paused' : 'running') + ' on '
           + esc(dev) + ', ' + clk + ' left. Open the bar">'
         + '<span class="lb-ring" style="--p:' + livePct().toFixed(1) + '"></span>'
         + '<span class="lb-mini-t' + (clk.length > 5 ? ' long' : '') + '">' + clk + '</span>'
         + '<span class="lb-pip"></span></button>'
         + '<div class="lb-pill">'
         + '<button class="lb-open" id="liveOpenBtn" type="button">'
-        + '<span class="lb-dot"></span><span class="lb-txt">Running on ' + esc(dev)
-        + ' · <b class="lb-clock">' + clk + '</b> left</span></button>'
+        + '<span class="lb-dot"></span><span class="lb-txt">'
+        + '<span class="lb-verb">' + (paused ? 'Paused' : 'Running') + '</span>'
+        + '<span class="lb-dev"> on ' + esc(dev) + '</span>'
+        + '<span class="lb-rest"> · <b class="lb-clock">' + clk + '</b><span class="lb-left"> left</span></span></span></button>'
+        + '<button class="lb-pause" id="livePauseBtn" type="button" aria-label="'
+        + (paused ? 'Resume the session' : 'Pause the session') + '">' + (paused ? 'Resume' : 'Pause') + '</button>'
         + '<button class="lb-stop" id="liveStopBtn" type="button">Stop</button>'
         + '<button class="lb-fold" id="liveFoldBtn" type="button" aria-label="Fold the session bar away">' + icon('chev') + '</button>'
         + '</div>';
@@ -1116,24 +1147,52 @@
       if (fold) fold.onclick = function (ev) { ev.stopPropagation(); liveFold(); };
       const btn = document.getElementById('liveStopBtn');
       if (btn) btn.onclick = stopRemoteLive;
+      const pb = document.getElementById('livePauseBtn');
+      if (pb) pb.onclick = barTogglePause;
     }
-    bar.className = liveMini ? 'mini' : '';
+    bar.className = ((liveMini ? 'mini' : '') + (paused ? ' paused' : '')).trim();
     bar.onclick = liveArmFold;
   }
-  setInterval(function () {
-    if (!store.live) return;
-    const clk = clock(liveLeft());
-    const c = document.querySelector('#liveBar .lb-clock');
-    if (c) c.textContent = clk;
-    const m = document.querySelector('#liveBar .lb-mini-t');
-    if (m) { m.textContent = clk; m.classList.toggle('long', clk.length > 5); }
-    const r = document.querySelector('#liveBar .lb-ring');
-    if (r) r.style.setProperty('--p', livePct().toFixed(1));
-    const fc = document.getElementById('liveFocusClock');
-    if (fc) fc.textContent = clk;
-    const fb = document.getElementById('liveFocusBar');
-    if (fb) fb.style.width = livePct().toFixed(1) + '%';
-  }, 1000);
+  /* every clock on the page is written from one value in one pass: the bubble,
+     the bar, the ring, the button and the focus page never disagree, and a pause
+     freezes them all at the same number */
+  function paintClocks() {
+    const l = store.live;
+    const liveMs = l ? Math.max(0, liveLeft()) : 0;
+    const localMs = running ? remainingMs() : 0;
+    const liveClk = clock(liveMs);
+    const localClk = clock(localMs);
+    const pct = l ? livePct() : (running && running.total ? Math.max(0, Math.min(100, (1 - localMs / running.total) * 100)) : 0);
+    const put = (el, txt) => { if (el && el.textContent !== txt) el.textContent = txt; };
+    if (running) {
+      const num = document.getElementById('ringNum');
+      if (num) { put(num, localClk); num.classList.add('time'); }
+      const label = document.getElementById('ctaLabel');
+      if (label) put(label, (localMs > 0 ? 'Back to focus · ' : 'Logging · ') + localClk);
+      const fc = document.getElementById('focusClock');
+      if (fc) put(fc, localClk);
+      const fb = document.getElementById('focusBar');
+      if (fb && running.total) fb.style.width = (100 * (running.total - localMs) / running.total).toFixed(1) + '%';
+      if (S.date === TODAY && S.tab === 'tasks' && running.total) paintRing(localMs / running.total);
+    }
+    if (l) {
+      put(document.querySelector('#liveBar .lb-clock'), liveClk);
+      const mt = document.querySelector('#liveBar .lb-mini-t');
+      if (mt) { put(mt, liveClk); mt.classList.toggle('long', liveClk.length > 5); }
+      const ring = document.querySelector('#liveBar .lb-ring');
+      if (ring) ring.style.setProperty('--p', pct.toFixed(1));
+      const lfc = document.getElementById('liveFocusClock');
+      if (lfc) put(lfc, liveClk);
+      const lfb = document.getElementById('liveFocusBar');
+      if (lfb) lfb.style.width = pct.toFixed(1) + '%';
+    }
+  }
+  /* painted just after each wall-clock second, on every device, so two paired
+     devices flip the same digit at the same moment instead of half a second apart */
+  setTimeout(function tickClock() {
+    paintClocks();
+    setTimeout(tickClock, 1000 - (Date.now() % 1000) + 8);
+  }, 1000 - (Date.now() % 1000) + 8);
 
   function save() {
     // Flow never writes to wia.v1 or anything else the live app owns.
@@ -4085,8 +4144,13 @@
   }
 
   /* ── focus mode ────────────────────────────────────────── */
+  /* one clock for every place it is shown: the ring, the button, the focus page,
+     the bubble and the bar all read the saved session, so they agree to the
+     second instead of each counting on its own */
   function remainingMs() {
     if (!running) return 0;
+    const l = store.live;
+    if (l && running.liveId && l.id === running.liveId) return liveLeft();
     return running.paused ? Math.max(0, running.pauseLeft) : Math.max(0, running.endsAt - Date.now());
   }
 
@@ -4272,7 +4336,8 @@
     </div>`;
   }
 
-  function renderFocus() {
+  function renderFocus() { renderFocusBody(); paintClocks(); }
+  function renderFocusBody() {
     const el = $('#focusv');
     if (!el) return;
     if (!S.focusOpen || (!running && !S.focusDone && !breakRun && !store.live)) {
@@ -4361,6 +4426,8 @@
     running.total += 5 * 60000;
     if (running.paused) running.pauseLeft += 5 * 60000;
     else running.endsAt += 5 * 60000;
+    const l = store.live;
+    if (l && running.liveId && l.id === running.liveId) { l.totalMs = (Number(l.totalMs) || 0) + 5 * 60000; liveWrite(); }
     updateTimer();
     toast('5 more minutes');
   }
@@ -6001,24 +6068,13 @@
     }
     if (!running) return;
     const left = remainingMs();
-    const label = $('#ctaLabel');
-    if (label) label.textContent = (left > 0 ? 'Back to focus · ' : 'Logging · ') + clock(left);
     if (S.date === TODAY && S.tab === 'tasks') {
-      const num = $('#ringNum');
       const cap = $('#ringCap');
-      if (num) { num.textContent = clock(left); num.classList.add('time'); }
       if (cap) cap.textContent = 'remaining';
       const segMin = running.paused ? 0 : Math.max(0, Date.now() - (running.segStart || Date.now())) / 60000;
-      const liveLeft = Math.max(0, goal() - Math.round(minutesOn(TODAY) + segMin));
+      const leftMin = Math.max(0, goal() - Math.round(minutesOn(TODAY) + segMin));
       const le = $('#lgLeft');
-      if (le) le.innerHTML = liveLeft + '<small>m</small>';
-      paintRing(Math.max(0, left / running.total));
-    }
-    if (S.focusOpen) {
-      const fc = $('#focusClock');
-      if (fc) fc.textContent = clock(left);
-      const bar = $('#focusBar');
-      if (bar) bar.style.width = (100 * (running.total - left) / running.total).toFixed(1) + '%';
+      if (le) le.innerHTML = leftMin + '<small>m</small>';
     }
     if (left <= 0) completeTimer();
   }
@@ -6187,7 +6243,8 @@
     try { window.scrollTo(smooth ? { top: 0, behavior: 'smooth' } : { top: 0 }); }
     catch (e) { try { window.scrollTo(0, 0); } catch (e2) {} }
   }
-  function render() {
+  function render() { renderBody(); paintClocks(); }
+  function renderBody() {
     settleFreezes();
     paintLive();
     const tabChanged = S.tab !== lastPushedTab;
