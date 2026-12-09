@@ -603,6 +603,7 @@
           items: d.items.slice(0, 12).map(x => ({ id: String(x.id || ''), t: String(x.t || ''), at: String(x.at || '') }))
         };
         save();
+        feedToTasks(d.items);
       })
       .catch(() => {});
   }
@@ -6316,6 +6317,72 @@
     if (add.length) { store.tasks.push(...add); save(); }
   }
 
+  /* ── the morning reconcile ───────────────────────────────
+     once a day, on the first open at or after six, what he did not finish is
+     carried to the next day exactly the way the Missed block carries it, with
+     a length set so it has a slot, and one Undo covers the whole move.
+     Finished work and the course day headers stay where they are, and a day
+     with nothing unfinished does nothing at all. */
+  const RECONCILE_FROM = 6;
+  function estChip(n) {
+    const chips = [15, 25, 45, 60, 90];
+    let best = chips[0], bestGap = Infinity;
+    chips.forEach(c => { const g = Math.abs(c - Number(n || 0)); if (g < bestGap) { bestGap = g; best = c; } });
+    return best;
+  }
+  function reconcileMorning() {
+    if (new Date().getHours() < RECONCILE_FROM) return 0;
+    if (String(store.reconDay || '') === TODAY) return 0;
+    const moves = carryMissed({ all: true });
+    moves.forEach(m => {
+      const t = (store.tasks || []).find(x => x && x.id === m.id);
+      if (t && !Number(t.est)) t.est = estChip(taskMinutes(t));
+    });
+    store.reconDay = TODAY;
+    if (moves.length) { store.lastPlan = moves; S.lastPlan = moves; }
+    save();
+    return moves.length;
+  }
+  /* ── a line from his worker becomes today's task ─────────
+     the same list already writes the notification cards. A line never seen
+     before becomes one task for today. The first run after this ships only
+     marks what is already there as seen, so nothing old lands in his list at
+     once, and a line that matches an open task is not added twice. */
+  function feedToTasks(items) {
+    if (!Array.isArray(items) || !items.length) return 0;
+    if (!store.feedSeen || typeof store.feedSeen !== 'object') {
+      store.feedSeen = {};
+      items.forEach(it => { if (it && it.id) store.feedSeen[String(it.id)] = Date.now(); });
+      save();
+      return 0;
+    }
+    const open = new Set((store.tasks || []).filter(t => t && t.date === TODAY && !t.done)
+      .map(t => String(tTitle(t)).trim().toLowerCase()));
+    let added = 0;
+    items.forEach(it => {
+      const id = it && it.id ? String(it.id) : '';
+      const title = it && it.t ? String(it.t).trim().slice(0, 200) : '';
+      if (!id || !title || store.feedSeen[id]) return;
+      store.feedSeen[id] = Date.now();
+      const key = title.toLowerCase();
+      if (open.has(key)) return;
+      open.add(key);
+      store.tasks.push({
+        id: 'v3-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        title: title, tag: 'Study', date: TODAY, notes: '', done: false, subs: [],
+        prio: 'medium', est: estChip(taskMinutes({ title: title })), kind: '', link: '',
+        time: '', remind: 'off', repeat: 'never', repeatDays: [], repeatStart: '', repeatEnd: '',
+        src: 'feed', feedId: id, u: Date.now()
+      });
+      added++;
+    });
+    const ids = Object.keys(store.feedSeen);
+    if (ids.length > 400) ids.sort((a, b) => store.feedSeen[a] - store.feedSeen[b]).slice(0, 150)
+      .forEach(k => { delete store.feedSeen[k]; });
+    save();
+    if (added && S.tab === 'tasks' && S.date === TODAY) render();
+    return added;
+  }
   /* ── render ────────────────────────────────────────────── */
   function updateTimer() {
     if (breakRun) {
@@ -7540,6 +7607,7 @@
   SESSION_MIN = Math.max(5, Math.min(120, Math.round(Number((store.settings || {}).sessionMin) || 25)));
   recomputeToday();
   tidyTasks();
+  reconcileMorning();
   // index.html unregisters every other worker on load; register just after it settles
   if ('Notification' in window && Notification.permission === 'granted') setTimeout(() => { notifSW(); subscribePush(); }, 1500);
   checkEvening();
@@ -7547,6 +7615,7 @@
   setTimeout(() => { syncOldApp(false); }, 0);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
+    reconcileMorning();
     checkEvening();
     flowNativeSchedule();
     refreshFeed();
