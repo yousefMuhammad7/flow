@@ -675,7 +675,7 @@
     if (!syncLinked()) return { t: 'Not linked to another device', when: '', ok: false };
     const m = syncMeta();
     if (m.err) return { t: syncLabel(), when: '', ok: false };
-    if (m.at) return { t: 'Phone and desktop match', when: new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), ok: true };
+    if (m.at) return { t: 'Synced with the server', when: new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), ok: true };
     return { t: 'Linked, waiting for the first sync', when: '', ok: false };
   }
   function syncLabel() {
@@ -4020,7 +4020,7 @@
       <div class="set-card">
         <div class="data-status">
           <div class="data-line"><i class="data-dot${dataState().ok ? '' : ' off'}"></i><b>${esc(dataState().t)}</b>${dataState().when ? `<span class="data-when">${esc(dataState().when)}</span>` : ''}</div>
-          <p class="data-sub">${store.tasks.length} tasks &middot; ${(store.sessions || []).length} sessions &middot; ${courses().length} courses &middot; ${apps().length} applications</p>
+          <p class="data-sub">On this device: ${store.tasks.length} tasks &middot; ${(store.sessions || []).length} sessions &middot; ${courses().length} courses &middot; ${apps().length} applications</p>
         </div>
         <button class="data-main" data-act="sync-now">Sync now</button>
         ${S.syncLink ? `<div class="data-field">
