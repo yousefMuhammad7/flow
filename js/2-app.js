@@ -1178,9 +1178,23 @@
     if (!d) return 'the phone';
     return /^the\s/i.test(d) ? d : 'the ' + d;
   }
+  /* a stretch he sat only counts once it is written down. When a device meets a
+     paused session it did not run, the stretch behind that pause is written here,
+     so the minutes show on every device instead of waiting for a resume that may
+     never come. Writing the same row twice is harmless: it is one row per session. */
+  let settlingLive = false;
+  function settleLive(l) {
+    if (settlingLive || !l || !l.paused) return;
+    const have = loggedSecsFor(l.id);
+    const secs = Math.round(liveElapsed(l) / 1000);
+    if (secs < 60 || secs <= have) return;
+    settlingLive = true;
+    try { logSession(l.taskId || null, secs, l.id, l.startedAt); } finally { settlingLive = false; }
+  }
   function paintLive() {
     let bar = document.getElementById('liveBar');
     const l = store.live;
+    if (l) settleLive(l);
     const show = !!l && !(running && running.liveId === l.id);
     if (!show) { if (bar) bar.remove(); return; }
     if (!bar) {
