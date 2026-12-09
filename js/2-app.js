@@ -251,6 +251,10 @@
   const HOURLY_FROM = 16;
   const HOURLY_TO = 6;
   const PLAN_SLOT = '21:00';
+  /* the learning card rides five minutes behind the task line in the same slot,
+     and only for the next day and a half */
+  const CARD_GAP = 5 * 60000;
+  const CARD_WINDOW = 36 * 3600 * 1000;
   const NOTIF_COPY = {
     session_start: ["يلا بينا، التايمر قاعد مستنيك", "أول خمس دقايق وبعدها الدنيا بتمشي", "سيب الموبايل واقعد، نص ساعة بس", "القهوة التركي جاهزة؟ يلا نبدأ ☕", "ابدأ بأي حاجة صغيرة، الباقي هيلحق"],
     mid_session: ["لسه فاضل شوية، وانت ماشي صح", "نص الطريق خلص، كمّل عادي", "خد نفس وارجع تاني بنفس التركيز", "البطة بتقولك كمّل، وانا كمان", "الشغل اللي بتعمله دلوقتي هو الفرق"],
@@ -430,6 +434,31 @@
     /* minutes are already logged today, so nothing is at risk and nothing warns */
     return open.length ? 'task_due' : 'encourage';
   }
+  /* the task name is the notification's own title, standing alone, and the
+     Arabic sits under it: an English term never runs inside an Arabic sentence.
+     Today only, because a week of lines cannot know what tomorrow holds. */
+  function notifTaskName(task, dayKey) {
+    if (!task || !task.title) return '';
+    if (String(dayKey) !== TODAY) return '';
+    const name = String(task.title).replace(/\s+/g, ' ').trim();
+    if (!name) return '';
+    return name.length > 60 ? name.slice(0, 59).trim() + '\u2026' : name;
+  }
+  function notifTaskBody(task) {
+    const est = Math.round(Number(task && task.est) || 0);
+    return '\u0627\u0644\u062a\u0627\u0633\u0643 \u0627\u0644\u062c\u0627\u064a' + (est > 0 ? ' \u00b7 ' + est + ' \u062f\u0642\u064a\u0642\u0629' : '');
+  }
+  /* how far the day has come against his goal, on the one fixed line of the
+     day. Today only, and only once the day has minutes: a zero is a scoreboard.
+     The number is read when the schedule is built, and the schedule is rebuilt
+     on every change, so it is as fresh as this device knows. */
+  function notifGoalLine(dayKey) {
+    if (String(dayKey) !== TODAY) return '';
+    const mins = Math.round(minutesOn(TODAY));
+    const g = Math.round(goal());
+    if (mins <= 0 || g <= 0) return '';
+    return '\u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0647 ' + mins + ' \u0645\u0646 ' + g + ' \u062f\u0642\u064a\u0642\u0629';
+  }
   let nativeJson = '';
   let testAlarm = null;   // a one-off alarm that rides along in every payload until it fires
   let nativeTimer = null;
@@ -506,18 +535,41 @@
         const sit = studySituation(slot, t.ms);
         const kk = hourIndex(t.ms);
         const lateSlot = Number(String(slot).split(':')[0]) === 0;
+        const tName = notifTaskName(task, t.day);
         alarms.push({
           at: t.ms,
           tag: 'flow:study:' + slot,
           kind: 'study',
-          title: lateSlot ? NOTIF_TITLE_LATE : notifTitle(sit, kk),
-          _sit: lateSlot ? '' : sit,
-          body: feedLine(item) || notifLine(sit, kk),
+          title: tName || (lateSlot ? NOTIF_TITLE_LATE : notifTitle(sit, kk)),
+          _sit: tName ? '' : (lateSlot ? '' : sit),
+          body: tName ? notifTaskBody(task) : notifLine(sit, kk),
           open: '#/tasks',
           minutes: Math.round(sess),
           taskId: String((task && task.id) || ''),
           dayKey: t.day
         });
+        /* the learning card is its own notification, a few minutes behind the
+           task one: the same slot, its own tag, so the two never overwrite or
+           collapse into each other. Its first line is the title and the rest is
+           the body, exactly as the card is written. Only the next day and a
+           half: a card a week out is stale by the time it fires. */
+        if (item && t.ms - Date.now() < CARD_WINDOW) {
+          const cl = String(item.t || '').split('\n').map(x => x.trim()).filter(Boolean);
+          if (cl.length) {
+            alarms.push({
+              at: t.ms + CARD_GAP,
+              tag: 'flow:card:' + t.day + ':' + String(item.id || (si + 'x' + k)),
+              kind: 'card',
+              title: cl[0].slice(0, 90),
+              _sit: '',
+              body: cl.slice(1).join('\n'),
+              open: '#/tasks',
+              minutes: 0,
+              taskId: '',
+              dayKey: t.day
+            });
+          }
+        }
       });
     });
     const busy = {};
@@ -550,7 +602,7 @@
         kind: 'plan',
         title: notifTitle('evening_plan', k),
         _sit: '',
-        body: notifLine('evening_plan', k),
+        body: [notifLine('evening_plan', k), notifGoalLine(t.day)].filter(Boolean).join('\n'),
         open: '#/tasks',
         minutes: 0,
         taskId: '',
