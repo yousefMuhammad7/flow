@@ -4016,7 +4016,7 @@
 
     <div class="sec"><span class="sec-n">05</span>Data</div>
     <div class="data-sec">
-      <p class="data-grp">Both devices</p>
+      <p class="data-grp">Sync</p>
       <div class="set-card">
         <div class="data-status">
           <div class="data-line"><i class="data-dot${dataState().ok ? '' : ' off'}"></i><b>${esc(dataState().t)}</b>${dataState().when ? `<span class="data-when">${esc(dataState().when)}</span>` : ''}</div>
