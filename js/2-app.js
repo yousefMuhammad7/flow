@@ -135,6 +135,10 @@
     o.items.daily = dropGone(o.items.daily, o.ddel);
     o.drafts = dropGone(o.drafts, o.ddel);
     if (!o.settings || typeof o.settings !== 'object') o.settings = {};
+    if (!Array.isArray(o.frozen)) o.frozen = [];
+    o.freezes = Math.max(0, Number(o.freezes) || 0);
+    o.frzRun = Math.max(0, Number(o.frzRun) || 0);
+    if (!Array.isArray(o.frzLog)) o.frzLog = [];
     return o;
   }
 
@@ -571,6 +575,10 @@
     d.frzAwarded = Number(store.frzAwarded) || 0;
     d.frzU = Number(store.frzU) || 0;
     d.frozen = store.frozen || [];
+    d.frzRun = Number(store.frzRun) || 0;
+    d.frzRunDay = store.frzRunDay || '';
+    d.frzSettled = store.frzSettled || '';
+    d.frzLog = Array.isArray(store.frzLog) ? store.frzLog.slice(-12) : [];
     d.live = store.live || null;
     d.liveU = Number(store.liveU) || 0;
     d.goalDay = store.goalDay || '';
@@ -595,6 +603,8 @@
       del: d.del || {}, sdel: d.sdel || {}, ddel: d.ddel || {}, adel: d.adel || {}, cdel: d.cdel || {}, dydel: d.dydel || {},
       freezes: Number(d.freezes) || 0, frzAwarded: Number(d.frzAwarded) || 0, frzU: Number(d.frzU) || 0,
       frozen: Array.isArray(d.frozen) ? d.frozen : [],
+      frzRun: Number(d.frzRun) || 0, frzRunDay: d.frzRunDay || '', frzSettled: d.frzSettled || '',
+      frzLog: Array.isArray(d.frzLog) ? d.frzLog.slice(-12) : [],
       live: d.live || null, liveU: Number(d.liveU) || 0,
       goalDay: d.goalDay || '', goalAt: Number(d.goalAt) || 0, goalMins: Number(d.goalMins) || 0, goalBy: d.goalBy || ''
     });
@@ -642,6 +652,10 @@
       store.freezes = Number(remote.freezes) || 0;
       store.frzAwarded = Number(remote.frzAwarded) || 0;
       store.frozen = Array.isArray(remote.frozen) ? remote.frozen : [];
+      store.frzRun = Number(remote.frzRun) || 0;
+      store.frzRunDay = String(remote.frzRunDay || '');
+      store.frzSettled = String(remote.frzSettled || '');
+      store.frzLog = Array.isArray(remote.frzLog) ? remote.frzLog.slice(-12) : [];
       store.frzU = Number(remote.frzU) || 0;
       changed = true;
     }
@@ -1149,13 +1163,111 @@
   const totalSecs = () => (store.sessions || []).reduce((a, s) => a + sessionSecs(s), 0);
   const goal = () => Number(store.settings && store.settings.dayGoalMin) || 120;
   const freezes = () => Number(store.freezes) || 0;
+  const FREEZE_CAP = 3;
+
+  /* ── streak freezes ──────────────────────────────────────
+     A day that ends with no session spends one freeze instead of
+     breaking the chain. One is earned every five studied days, up to
+     three at a time. Nothing is ever spent twice on the same day, and
+     nothing is spent on a day that is still running. */
+  const frozenDays = () => (Array.isArray(store.frozen) ? store.frozen : []);
+  const isFrozen = d => !!d && frozenDays().indexOf(d) >= 0;
+
+  function freezeLog(dateStr, auto) {
+    const log = (Array.isArray(store.frzLog) ? store.frzLog : []).filter(x => x && x.date !== dateStr);
+    log.push({ date: dateStr, at: Date.now(), auto: !!auto });
+    store.frzLog = log.slice(-12);
+  }
+
+  // the day itself has to be over, have no session, not be frozen already,
+  // and there has to be a freeze left to spend
+  function canFreeze(dateStr) {
+    if (!dateStr || dateStr >= TODAY) return false;
+    if (isFrozen(dateStr)) return false;
+    if (sessionsOn(dateStr).length) return false;
+    return freezes() > 0;
+  }
+
+  function spendFreeze(dateStr, auto) {
+    if (!canFreeze(dateStr)) return false;
+    store.frozen = frozenDays().concat([dateStr]).sort();
+    store.freezes = freezes() - 1;
+    store.frzU = Date.now();
+    freezeLog(dateStr, auto);
+    return true;
+  }
+
+  // the most recent day that broke the chain, for the manual spend
+  function freezeCandidate() {
+    for (let i = 1; i <= 60; i++) {
+      const ds = iso(addDays(new Date(), -i));
+      if (ds >= TODAY) continue;
+      if (isFrozen(ds)) return '';
+      if (sessionsOn(ds).length) return '';
+      return ds;
+    }
+    return '';
+  }
+
+  function earnFreeze() {
+    store.frzRun = Number(store.frzRun) || 0;
+    store.frzRun += 1;
+    if (store.frzRun < 5) return false;
+    store.frzRun -= 5;
+    if (freezes() >= FREEZE_CAP) return false;
+    store.freezes = freezes() + 1;
+    store.frzEarned = (Number(store.frzEarned) || 0) + 1;
+    return true;
+  }
+
+  // walk every finished day since the last settle: study earns, a frozen day
+  // counts for nothing, a missed day spends a freeze or breaks the run
+  function settleFreezes() {
+    if (!store || typeof store !== 'object') return;
+    const live = iso(new Date(Date.now() - dayStartHour() * 3600000));
+    if (live !== TODAY) recomputeToday();
+    if (!store.frzSettled) {
+      // first run on this build: start the clock today, never backfill
+      store.frzSettled = TODAY;
+      save();
+      return;
+    }
+    let changed = false, spent = [];
+    let d = addDays(parseISO(String(store.frzSettled).slice(0, 10)), 1);
+    for (let guard = 0; guard < 400; guard++) {
+      const ds = iso(d);
+      if (ds >= TODAY) break;
+      if (sessionsOn(ds).length) {
+        if (store.frzRunDay !== ds) { store.frzRunDay = ds; earnFreeze(); }
+        changed = true;
+      } else if (isFrozen(ds)) {
+        // protected: keeps the chain but never counts as a studied day
+      } else if (freezes() > 0) {
+        if (spendFreeze(ds, true)) { spent.push(ds); changed = true; }
+      } else if ((Number(store.frzRun) || 0) !== 0) {
+        store.frzRun = 0;
+        changed = true;
+      }
+      store.frzSettled = ds;
+      changed = true;
+      d = addDays(d, 1);
+    }
+    if (sessionsOn(TODAY).length && store.frzRunDay !== TODAY) {
+      store.frzRunDay = TODAY;
+      earnFreeze();
+      changed = true;
+    }
+    if (changed) { store.frzU = Date.now(); save(); }
+    if (spent.length) toast('Freeze used on ' + shortDate(spent[spent.length - 1]) + ' · streak kept');
+  }
 
   function streak() {
     let n = 0;
     let d = new Date();
-    if (!sessionsOn(iso(d)).length) d = addDays(d, -1);
+    const kept = ds => sessionsOn(ds).length > 0 || isFrozen(ds);
+    if (!kept(iso(d))) d = addDays(d, -1);
     for (let i = 0; i < 400; i++) {
-      if (sessionsOn(iso(d)).length) { n++; d = addDays(d, -1); }
+      if (kept(iso(d))) { n++; d = addDays(d, -1); }
       else break;
     }
     return n;
@@ -1164,7 +1276,7 @@
   function dayStatus(dateStr) {
     const tasks = tasksOn(dateStr);
     const min = minutesOn(dateStr);
-    if ((store.frozen || []).includes(dateStr)) return 'frozen';
+    if (isFrozen(dateStr)) return 'frozen';
     if (min > 0 || (tasks.length && tasks.every(t => t.done))) return 'done';
     if (dateStr === TODAY && running) return 'planned';
     if (dateStr < TODAY && tasks.length) return 'miss';
@@ -2224,8 +2336,11 @@
     const byDay = {};
     list.forEach(t => { (byDay[t.date] = byDay[t.date] || []).push(t); });
     const days = Object.keys(byDay).sort();
+    const dayAction = d => isFrozen(d)
+      ? '<span class="mv-frozen">Frozen</span>'
+      : (canFreeze(d) ? `<button type="button" class="mr-btn fz-mini" data-act="freeze-day" data-date="${esc(d)}">Freeze</button>` : '');
     const body = days.map(d => `<div class="mv-day">
-      <span class="mv-date">${esc(shortDate(d))}</span>
+      <div class="mv-dayhead"><span class="mv-date">${esc(shortDate(d))}</span>${dayAction(d)}</div>
       ${byDay[d].map(t => `<div class="missed-row">
         <span class="mr-main"><b dir="auto">${esc(tTitle(t))}</b><small>${t.tag && t.tag !== 'General' ? esc(t.tag) : 'Task'}</small></span>
         <button type="button" class="mr-btn" data-act="bring" data-id="${esc(t.id)}">Bring to today</button>
@@ -4633,8 +4748,13 @@
     rows.push(last
       ? { ic: 'check', tone: '', title: 'Last used ' + shortDate(last.date), sub: 'a missed day spends one automatically.' }
       : { ic: 'check', tone: '', title: 'None used yet', sub: 'a missed day spends one automatically.' });
+    const cand = freezeCandidate();
+    const act = have > 0 && cand
+      ? `<button type="button" class="fz-use" data-frz="${esc(cand)}">Use a freeze on ${esc(shortDate(cand))}</button>`
+      : `<p class="fz-quiet">${have > 0 ? 'No missed day to freeze right now.' : 'No freezes left.'}</p>`;
     return `<div class="notif-head fz-head"><b>Streak freezes</b><span>${have} left</span></div>` +
-      rows.map(r => `<div class="notif-row"><span class="notif-ico ${r.tone}">${icon(r.ic)}</span><p>${esc(r.title)}<small>${esc(r.sub)}</small></p></div>`).join('');
+      rows.map(r => `<div class="notif-row"><span class="notif-ico ${r.tone}">${icon(r.ic)}</span><p>${esc(r.title)}<small>${esc(r.sub)}</small></p></div>`).join('') +
+      `<div class="fz-act">${act}</div>`;
   }
 
   function freezeChipEl() {
@@ -5965,6 +6085,7 @@
     catch (e) { try { window.scrollTo(0, 0); } catch (e2) {} }
   }
   function render() {
+    settleFreezes();
     paintLive();
     const tabChanged = S.tab !== lastPushedTab;
     const keepY = Math.round(window.scrollY || window.pageYOffset || 0);
@@ -6282,6 +6403,12 @@
       if (act === 'missed-toggle') { store.missedOpen = !store.missedOpen; save(); render(); return; }
       if (act === 'missed-open') { S.tab = 'missed'; render(); pageTop(false); return; }
       if (act === 'missed-back') { S.tab = 'tasks'; render(); return; }
+      if (act === 'freeze-day') {
+        const ds = subAct.dataset.date;
+        if (spendFreeze(ds, false)) { save(); render(); toast('Freeze used on ' + shortDate(ds) + ' · streak kept'); }
+        else toast('That day cannot take a freeze');
+        return;
+      }
       if (act === 'bring') {
         const t = (store.tasks || []).find(x => x.id === subAct.dataset.id);
         if (t) { t.date = TODAY; t.carried = true; t.u = Date.now(); save(); render(); toast('Brought to today'); }
@@ -7025,6 +7152,17 @@
     pop.hidden = true;
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-label', 'Streak freezes');
+    pop.addEventListener('click', e => {
+      const b = e.target.closest('[data-frz]');
+      if (!b) return;
+      const ds = b.dataset.frz;
+      if (spendFreeze(ds, false)) {
+        setFreeze(false);
+        save();
+        render();
+        toast('Freeze used on ' + shortDate(ds) + ' · streak kept');
+      }
+    });
     anchor.parentElement.appendChild(pop);
   })();
   (function wireFreezeChip() {
