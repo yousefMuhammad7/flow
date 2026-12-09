@@ -329,16 +329,16 @@
       'يلا ناخد خطوة صغيرة'
     ],
     quiet: [
-      'انت فين يا معلم؟',
-      'وحشتنا، فين الشغلة؟',
-      'مستنيك تكمل، فينك؟',
-      'لسه فاضل شوية، نكمل؟'
+      'الموبايل ساكت من شوية',
+      'ساعة هادية، ولو حبيت نبدأ',
+      'لسه فيه وقت في النهارده',
+      'قعدة قصيرة بتكفي'
     ],
     streak_save: [
-      'ازاي جالك قلب تضيع الاستريك منك؟',
-      'الاستريك لسه في ايدك، متسيبهوش',
-      'فاضل شوية والاستريك يطير',
-      'يلا ننقذ الاستريك قبل ما اليوم يخلص'
+      'السلسلة لسه ماشية',
+      'لسه فيه وقت قبل ما اليوم يقفل',
+      'دقايق بسيطة والسلسلة زي ما هي',
+      'النهارده لسه مفتوح لحد آخره'
     ],
     goal_hit: [
       'خلصت هدف النهارده',
@@ -370,6 +370,62 @@
     let h = 7;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003;
     return SESSION_CHEER[h % SESSION_CHEER.length];
+  }
+  /* one task is named once a day, and one line goes out a minute. The record
+     lives in this device's storage so a reload, a re-pull or a rebuilt schedule
+     cannot name the same task a second time on the same day. */
+  const NAMED_KEY = 'wia.v3.named';
+  function namedState() {
+    let st = null;
+    try { st = JSON.parse(localStorage.getItem(NAMED_KEY) || 'null'); } catch (e) { st = null; }
+    if (!st || typeof st !== 'object' || st.day !== TODAY || !st.ids || typeof st.ids !== 'object') {
+      st = { day: TODAY, ids: {} };
+    }
+    return st;
+  }
+  function namedSave(st) {
+    try { localStorage.setItem(NAMED_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+  /* what is left of this one task: its own estimate less what he has already
+     logged against it today. Never the day's number, never a zero. */
+  function taskLeftMinutes(task) {
+    const est = Math.round(Number(task && task.est) || 0);
+    if (est <= 0) return 0;
+    let logged = 0;
+    (store.sessions || []).forEach(x => {
+      if (!x || dayOf(x.date) !== TODAY) return;
+      if (String(x.taskId || '') !== String((task && task.id) || '')) return;
+      logged += Math.round((Number(x.secs) || 0) / 60);
+    });
+    return Math.max(5, Math.round(est - logged));
+  }
+  /* the last pass before the schedule leaves the page: one alarm a minute, and
+     a task named once a day. A second alarm in the same minute is dropped, and
+     an alarm that would name a task already named today falls back to its plain
+     line, so the same sentence can never land five times in one minute. */
+  function tidyAlarms(list) {
+    const st = namedState();
+    const usedMinute = {};
+    const out = [];
+    list.slice().sort((a, b) => a.at - b.at).forEach(a => {
+      const m = Math.floor(Number(a.at) / 60000);
+      if (usedMinute[m]) return;
+      usedMinute[m] = 1;
+      const tid = String(a.taskId || '');
+      if (tid && a.dayKey !== TODAY) { a.taskId = ''; }   /* a later day cannot name today's task */
+      else if (tid) {
+        if (st.ids[tid]) {
+          if (a._plainT) a.title = a._plainT;
+          if (a._plainB !== undefined) a.body = a._plainB;
+          a.taskId = '';
+        } else {
+          st.ids[tid] = 1;
+        }
+      }
+      out.push(a);
+    });
+    namedSave(st);
+    return out;
   }
   function notifTitleCopy(sit) { const a = NOTIF_TITLE_COPY[sit]; return Array.isArray(a) && a.length ? a : null; }
   function notifCopy(sit) { const a = NOTIF_COPY[sit]; return Array.isArray(a) && a.length ? a : null; }
@@ -652,13 +708,62 @@
     }
     st.pend = keep;
   }
+  /* every alarm's own words, kept here so the fire-time refresh can hand back
+     the line that belongs to the alarm that is firing instead of one global
+     sentence. The map is replaced with each payload, the way the wrapper
+     replaces the whole schedule. */
+  const ARMLINES_KEY = 'wia.v3.armLines';
+  function armLinesRead() {
+    try { const o = JSON.parse(localStorage.getItem(ARMLINES_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+  }
+  function rememberArmLines(list) {
+    const now = Date.now();
+    const map = {};
+    (list || []).forEach(a => {
+      if (!a || !a.tag) return;
+      map[a.tag] = { t: a.title || '', b: a.body || '', at: Number(a.at) || 0, k: a.kind || '' };
+    });
+    const old = armLinesRead();
+    Object.keys(old).forEach(k => {
+      const v = old[k];
+      if (v && Number(v.at) > now - 3600000 && !map[k]) map[k] = v;
+    });
+    try { localStorage.setItem(ARMLINES_KEY, JSON.stringify(map)); } catch (e) {}
+  }
+  /* the line armed for this tag, or for whichever alarm is due right now */
+  function armLineFor(tag) {
+    const map = armLinesRead();
+    const now = Date.now();
+    if (tag && map[tag]) {
+      const v = map[tag];
+      const at = Number(v.at) || 0;
+      /* its own words for a line that is due or has just gone off; a tag from
+         hours away is not what is on the phone right now */
+      if (v && at >= now - 3 * 3600000 && at <= now + 10 * 60000) return { title: v.t, body: v.b, open: '#/tasks', state: 'line' };
+    }
+    if (!tag) {
+      let best = null;
+      Object.keys(map).forEach(k => {
+        const v = map[k];
+        if (!v) return;
+        const d = Math.abs(Number(v.at) - now);
+        if (d <= 300000 && (!best || d < best.d)) best = { d: d, v: v };
+      });
+      if (best) return { title: best.v.t, body: best.v.b, open: '#/tasks', state: 'line' };
+    }
+    return null;
+  }
   /* one line for right now. The same state the schedule is built from, read at
      the moment it is asked for, with the wording that would come next. It
      changes nothing: no timer, no store, no rotation step. This is the hook a
      wrapper can call just before it fires, so the line is true at fire time
      instead of at build time. */
-  function flowLineNow() {
+  function flowLineNow(arg) {
     try {
+    /* the alarm that is firing brings its own words */
+    const armedTag = typeof arg === 'string' ? arg : (arg && typeof arg === 'object' ? String(arg.tag || '') : '');
+    const armed = armLineFor(armedTag);
+    if (armed) return armed;
     if (!store || typeof store !== 'object' || !Array.isArray(store.tasks)) return null;
     const ns = nudgeState();
     const mins = Math.round(minutesOn(TODAY));
@@ -701,54 +806,6 @@
     else window.addEventListener('load', () => setTimeout(markFlowReady, 0));
   }
 
-  /* one line for right now. The same state the schedule is built from, read at
-     the moment it is asked for, with the wording that would come next. It
-     changes nothing: no timer, no store, no rotation step. This is the hook a
-     wrapper can call just before it fires, so the line is true at fire time
-     instead of at build time. */
-  function flowLineNow() {
-    try {
-    if (!store || typeof store !== 'object' || !Array.isArray(store.tasks)) return null;
-    const ns = nudgeState();
-    const mins = Math.round(minutesOn(TODAY));
-    const goalNum = Math.round(Number((store.settings || {}).dayGoalMin) || 120);
-    const openList = (store.tasks || []).filter(t => t.date === TODAY && !t.done);
-    const task = openList.length ? openList[0] : null;
-    const taskName = task ? notifTaskName(task, TODAY) : '';
-    const left = Math.round(goalNum - mins);
-    const hour = new Date().getHours();
-    const closingHour = guardHour();
-    const lastActive = (store.sessions || []).reduce((a, x) => {
-      if (!x || dayOf(x.date) !== TODAY) return a;
-      const end = (Number(x.start) || 0) + (Number(x.secs) || 0) * 1000;
-      return end > a ? end : a;
-    }, 0);
-    let state;
-    if (goalNum > 0 && mins >= goalNum + 20) state = 'overshoot';
-    else if (goalNum > 0 && mins >= goalNum) state = 'goal_hit';
-    else if (mins <= 0 && streak() > 0 && hour === closingHour) state = 'streak_save';
-    else if (mins > 0 && lastActive > 0 && Date.now() - lastActive > 3 * 3600 * 1000
-             && hour !== HOURLY_FROM && hour !== ((HOURLY_FROM + 1) % 24)) state = 'quiet';
-    else state = 'pull';
-    const pool = SPINE_COPY[state] || SPINE_COPY.pull;
-    const line = pool[(Number(ns.rot[state]) || 0) % pool.length];
-    const praise = state === 'goal_hit' || state === 'keep_going' || state === 'overshoot';
-    const title = praise
-      ? (goalNum > 0 ? line + ' · ' + mins + ' من ' + goalNum + ' دقيقة' : line)
-      : (left > 0 ? line + ' · فاضل ' + arabicMinutes(left) : line);
-    return { title: title, body: praise ? '' : taskName, open: '#/tasks', state: state };
-    } catch (e) { return null; }
-  }
-  if (typeof window !== 'undefined') {
-    window.flowLineNow = flowLineNow;
-    /* a wrapper that loads this page in a hidden WebView must not guess with a
-       timer: the store is read synchronously at boot, so the hook is callable
-       the moment the load event has passed */
-    window.flowReady = false;
-    const markFlowReady = () => { window.flowReady = true; };
-    if (document.readyState === 'complete') setTimeout(markFlowReady, 0);
-    else window.addEventListener('load', () => setTimeout(markFlowReady, 0));
-  }
 
   function nativePayload() {
     /* each situation steps to its next line per occurrence, so no line repeats
@@ -769,10 +826,12 @@
         const tName = notifTaskName(task, t.day);
         alarms.push({
           at: t.ms,
-          tag: 'flow:study:' + slot,
+          tag: 'flow:study:' + slot + ':' + t.day,
           kind: 'study',
           title: tName || (lateSlot ? NOTIF_TITLE_LATE : notifTitle(sit, kk)),
           _sit: tName ? '' : (lateSlot ? '' : sit),
+          _plainT: (lateSlot ? NOTIF_TITLE_LATE : notifTitle(sit, kk)),
+          _plainB: notifLine(sit, kk),
           body: tName ? notifTaskBody(task) : notifLine(sit, kk),
           open: '#/tasks',
           minutes: Math.round(sess),
@@ -812,6 +871,8 @@
           kind: 'hour',
           title: notifTitle(sit, kk),
           _sit: sit,
+          _plainT: notifTitle(sit, kk),
+          _plainB: notifLine(sit, kk),
           body: notifLine(sit, kk),
           open: '#/tasks',
           minutes: 0,
@@ -823,7 +884,7 @@
     nextTimes(planSlot(), 7).forEach((t, k) => {
       alarms.push({
         at: t.ms,
-        tag: 'flow:plan:' + planSlot(),
+        tag: 'flow:plan:' + planSlot() + ':' + t.day,
         kind: 'plan',
         title: [notifTitle('evening_plan', k), notifGoalLine(t.day)].filter(Boolean).join(' · '),
         _sit: '',
@@ -873,6 +934,7 @@
       return left > 0 ? line + ' \u00b7 \u0641\u0627\u0636\u0644 ' + arabicMinutes(left) : line;
     };
     let goalSaid = false;
+    let taskTurn = 0;
     alarms.filter(a => a.dayKey === TODAY && a.kind === 'hour').sort((x, y) => x.at - y.at).forEach(a => {
       const hnum = new Date(a.at).getHours();
       let state;
@@ -886,12 +948,23 @@
       const occ = Number(used[state]) || 0;
       used[state] = occ + 1;
       const line = pickLine(state, occ);
-      a.title = spineTitle(state, line);
+      const praise = (state === 'goal_hit' || state === 'keep_going' || state === 'overshoot');
+      /* the minutes on a line about a task are that task's own minutes left, not
+         the day's number, and a line that names no task carries no number */
+      /* the open tasks take turns, one line each, so the day speaks about the
+         work in front of him rather than about the same row all evening */
+      const oTask = (praise || !open.length) ? null : open[taskTurn++ % open.length];
+      const oName = oTask ? notifTaskName(oTask, TODAY) : '';
+      const tLeft = oTask ? taskLeftMinutes(oTask) : 0;
+      a.title = praise ? spineTitle(state, line)
+        : (tLeft > 0 ? line + ' \u00b7 \u0641\u0627\u0636\u0644 ' + arabicMinutes(tLeft) : line);
+      a._plainT = praise ? spineTitle(state, line) : line;
+      a._plainB = '';
       a._sit = '';
       /* praise and the optional invitation carry no task name: it would read as
          a push to add more */
-      a.body = (state === 'goal_hit' || state === 'keep_going' || state === 'overshoot') ? '' : taskName;
-      a.taskId = String((openTask && openTask.id) || '');
+      a.body = praise ? '' : oName;
+      a.taskId = String((oTask && oTask.id) || '');
     });
     Object.keys(used).forEach(k => { ns.rot[k] = (Number(ns.rot[k]) || 0) + used[k]; });
     nudgeSave(ns);
@@ -935,29 +1008,54 @@
         return (Date.parse((y && y.at) || '') || 0) - (Date.parse((x && x.at) || '') || 0);
       });
       const booked = {};
+      /* a booking belongs to the slot, not to the item: the same slot rebuilt
+         five times is still one armed card, never five */
+      const bySlot = {};
       for (let i = 0; i < cs.pend.length; i++) {
-        if (cs.pend[i] && cs.pend[i].id) booked[cs.pend[i].id] = 1;
+        const p = cs.pend[i];
+        if (!p || !p.id) continue;
+        booked[p.id] = 1;
+        if (p.slot) bySlot[String(p.slot)] = p;
       }
       for (let i = 0; i < slotTimes.length; i++) {
         const slotAt = slotTimes[i] + CARD_GAP;
+        const slotKey = String(slotTimes[i]);
         let pick = null;
-        for (let j = 0; j < feed.length; j++) {
-          const it = feed[j] || {};
-          const id = String(it.id || '');
-          if (!id || cs.shown[id] || booked[id]) continue;
-          const at = Date.parse(String(it.at || '')) || 0;
-          if (!at) continue;
-          if (at > slotAt) continue;            /* not posted yet when this slot fires */
-          if (slotAt - at > CARD_FRESH) break;  /* newest first: anything older is staler still */
-          pick = { id: id, it: it, at: at };
-          break;
+        const held = bySlot[slotKey];
+        if (held) {
+          for (let j = 0; j < feed.length; j++) {
+            const it = feed[j] || {};
+            if (String(it.id || '') !== String(held.id)) continue;
+            pick = { id: String(held.id), it: it, at: Date.parse(String(it.at || '')) || 0 };
+            break;
+          }
+          if (!pick) {
+            /* the item left the feed: drop the booking and choose again */
+            for (let j = 0; j < cs.pend.length; j++) {
+              if (cs.pend[j] && String(cs.pend[j].slot || '') === slotKey) { cs.pend.splice(j, 1); break; }
+            }
+            delete booked[held.id];
+          }
+        }
+        if (!pick) {
+          for (let j = 0; j < feed.length; j++) {
+            const it = feed[j] || {};
+            const id = String(it.id || '');
+            if (!id || cs.shown[id] || booked[id]) continue;
+            const at = Date.parse(String(it.at || '')) || 0;
+            if (!at) continue;
+            if (at > slotAt) continue;            /* not posted yet when this slot fires */
+            if (slotAt - at > CARD_FRESH) break;  /* newest first: anything older is staler still */
+            pick = { id: id, it: it, at: at };
+            break;
+          }
         }
         if (!pick) continue;
         const cl = String(pick.it.t || '').split('\n').map(x => x.trim()).filter(Boolean);
         if (!cl.length) continue;
         alarms.push({
           at: slotAt,
-          tag: 'flow:card:' + pick.id,
+          tag: 'flow:card:' + pick.id + ':' + slotKey,
           kind: 'card',
           title: cl[0].slice(0, 90),
           _sit: '',
@@ -968,7 +1066,7 @@
           dayKey: TODAY
         });
         booked[pick.id] = 1;
-        cs.pend.push({ id: pick.id, at: slotAt });
+        if (!held) cs.pend.push({ id: pick.id, at: slotAt, slot: slotKey });
       }
       cardsSave(cs);
     }
@@ -976,6 +1074,8 @@
        in between cannot wipe it out of the wrapper's list */
     if (testAlarm && Date.now() < testAlarm.at + 8000) alarms.push(testAlarm);
     alarms.sort((a, b) => a.at - b.at);
+    const finalAlarms = spaceNotifTitles(tidyAlarms(alarms).slice(0, 96));
+    rememberArmLines(finalAlarms);
     return {
       v: 2,
       dayKey: TODAY,
@@ -988,7 +1088,7 @@
         awayDays: 0,
         sessionRunning: !!running
       },
-      alarms: spaceNotifTitles(alarms.slice(0, 96)).map(a => { delete a._sit; return a; })
+      alarms: finalAlarms.map(a => { delete a._sit; delete a._plainT; delete a._plainB; return a; })
     };
   }
 
