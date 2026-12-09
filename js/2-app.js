@@ -963,6 +963,7 @@
       return;
     }
     if (running && running.liveId === l.id) { paintLive(); return; }
+    if (liveResume()) { render(); renderFocus(); return; }
     if (running) {
       const total = running.total;
       const elapsed = Math.min(total, total - remainingMs());
@@ -974,10 +975,37 @@
     render();
     paintLive();
   }
+  /* a reload must not lose a running session: the live record already survives
+     in the store, so rebuild the in-memory run from it and keep counting from
+     its real start. A session started on the other device stays a bar, not a
+     run, because it is not this device's clock to hold. */
+  function liveResume() {
+    const l = store.live;
+    if (!l || running) return false;
+    if (String(l.device || '') !== syncDevice()) return false;
+    const total = Math.max(60000, Number(l.totalMs) || SESSION_MIN * 60000);
+    const startedAt = Number(l.startedAt) || Date.now();
+    running = {
+      taskId: l.taskId || null,
+      startedAt: startedAt,
+      endsAt: startedAt + total + (Number(l.pausedAccum) || 0),
+      total: total,
+      paused: !!l.paused,
+      pauseLeft: Math.max(0, total - liveElapsed(l)),
+      liveId: l.id,
+      loggedSecs: loggedSecsFor(l.id),
+      segStart: l.paused ? 0 : Math.min(Date.now(), startedAt + (Number(l.pausedAccum) || 0) + loggedSecsFor(l.id) * 1000)
+    };
+    clearInterval(ticker);
+    ticker = setInterval(updateTimer, 250);
+    paintLive();
+    updateTimer();
+    return true;
+  }
   function stopRemoteLive() {
     const l = store.live;
     if (!l) return;
-    logSession(l.taskId || null, liveElapsed(l) / 1000, l.id, l.startedAt);
+    logSession(l.taskId || null, Math.max(loggedSecsFor(l.id), liveElapsed(l) / 1000), l.id, l.startedAt);
     store.live = null;
     liveWrite();
     goalCheck();
@@ -4312,14 +4340,17 @@
     if (running.paused) {
       running.paused = false;
       running.endsAt = Date.now() + running.pauseLeft;
+      running.segStart = Date.now();
       syncFocusPause();
       updateTimer();
       nativeSession('studyResume');
       livePauseState(false);
     } else {
       running.pauseLeft = Math.max(0, running.endsAt - Date.now());
+      commitSegment(false);
       running.paused = true;
       syncFocusPause();
+      render();
       nativeSession('studyPause');
       livePauseState(true);
     }
@@ -5743,21 +5774,43 @@
     save(); render(); toast('Task deleted');
   }
 
+  /* one record per sitting: a live session keeps the same id and its seconds
+     grow as each stretch ends, so the day total is what he really sat and a
+     sync can never count the same minutes twice. */
   function logSession(taskId, secs, liveId, startedAt) {
     if (!secs || secs < 60) return;
     const t = new Date(startedAt || (Date.now() - secs * 1000));
     store.sessions = store.sessions || [];
-    store.sessions.push({
-      id: liveId ? 's-' + liveId : 'v3-' + Date.now().toString(36),
+    const id = liveId ? 's-' + liveId : 'v3-' + Date.now().toString(36);
+    const row = {
+      id: id,
       date: iso(t),
       start: t.getTime(),
       secs: Math.round(secs),
       taskId: taskId || '',
       manual: true,
       u: Date.now()
-    });
+    };
+    const at = store.sessions.findIndex(x => x && x.id === id);
+    if (at >= 0) store.sessions[at] = Object.assign({}, store.sessions[at], row);
+    else store.sessions.push(row);
     save();
     pingPush();
+  }
+  /* seconds already written down for this live session, from any device */
+  function loggedSecsFor(liveId) {
+    if (!liveId) return 0;
+    return (store.sessions || []).reduce((n, x) => (x && x.id === 's-' + liveId ? n + (Number(x.secs) || 0) : n), 0);
+  }
+  /* the stretch that just ended counts from the moment he pauses or stops, not
+     only when the whole session completes */
+  function commitSegment(final) {
+    if (!running || running.paused || !running.segStart) return running ? (running.loggedSecs || 0) : 0;
+    const now = Date.now();
+    running.loggedSecs = (running.loggedSecs || 0) + Math.max(0, (now - running.segStart) / 1000);
+    running.segStart = final ? 0 : now;
+    logSession(running.taskId, running.loggedSecs, running.liveId, running.startedAt);
+    return running.loggedSecs;
   }
 
   function startTimer(taskId) {
@@ -5768,7 +5821,9 @@
       endsAt: Date.now() + SESSION_MIN * 60000,
       total: SESSION_MIN * 60000,
       paused: false,
-      pauseLeft: 0
+      pauseLeft: 0,
+      segStart: Date.now(),
+      loggedSecs: 0
     };
     S.focusOpen = true;
     S.focusDone = false;
@@ -5789,13 +5844,13 @@
     nativeSession('studyStop');
     const total = running.total;
     const elapsed = Math.min(total, total - remainingMs());
-    const mins = Math.max(0, Math.round(elapsed / 60000));
     const taskId = running.taskId;
+    const logged = commitSegment(true);
+    const mins = Math.max(0, Math.round((logged || elapsed / 1000) / 60));
     clearInterval(ticker);
     ticker = 0;
     running = null;
     const lv = store.live;
-    logSession(taskId, elapsed / 1000, lv ? lv.id : '', lv ? lv.startedAt : 0);
     if (lv) { store.live = null; liveWrite(); }
     goalCheck();
     return { mins, taskId, elapsed, total };
@@ -5953,8 +6008,8 @@
       const cap = $('#ringCap');
       if (num) { num.textContent = clock(left); num.classList.add('time'); }
       if (cap) cap.textContent = 'remaining';
-      const elapsed = (running.total - left) / 60000;
-      const liveLeft = Math.max(0, goal() - Math.round(minutesOn(TODAY) + elapsed));
+      const segMin = running.paused ? 0 : Math.max(0, Date.now() - (running.segStart || Date.now())) / 60000;
+      const liveLeft = Math.max(0, goal() - Math.round(minutesOn(TODAY) + segMin));
       const le = $('#lgLeft');
       if (le) le.innerHTML = liveLeft + '<small>m</small>';
       paintRing(Math.max(0, left / running.total));
@@ -7231,6 +7286,7 @@
     history.pushState({ flow: S.tab, depth: 1, scroll: 0 }, '', '#/' + S.tab);
   } catch (e) {}
   lastPushedTab = S.tab;
+  liveResume();
   try {
     const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
     if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (themeMode() === 'auto') applyTheme(); });
