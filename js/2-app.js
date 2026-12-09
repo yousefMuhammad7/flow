@@ -2877,11 +2877,22 @@
       if (ds === TODAY) cls.push('today');
       if (ds > TODAY) cls.push('future');
       if (ds === TODAY) cls.push('today');
-      const dots = n ? new Array(Math.min(n, 3)).fill('<i class="cd ' + (st || 'planned') + '"></i>').join('') : '';
+      const goalMin = Math.max(5, Number((store.settings || {}).dayGoalMin) || 120);
+      const mins = Math.max(0, minutesOn(ds));
+      const frac = Math.min(1, mins / goalMin);
+      const C = 100.531;
+      const ring = `<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="tr" cx="18" cy="18" r="16"></circle>` + (frac > 0 ? `<circle class="fg" cx="18" cy="18" r="16" stroke-dasharray="${(C * frac).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 18 18)"></circle>` : '') + `</svg>`;
       cells.push(`<button class="${cls.join(' ')}" data-cal-day="${ds}" aria-label="${longDate(ds)}"${ds === S.date ? ' aria-current="date"' : ''}>
-        <span class="cnum">${d}</span><span class="cdots">${dots}</span>
+        <span class="cring ${st || 'none'}">${ring}<span class="cnum">${d}</span></span>
       </button>`);
     }
+    const monthDays = [];
+    for (let dd = 1; dd <= total; dd++) monthDays.push(iso(new Date(y, m, dd)));
+    const goalMinS = Math.max(5, Number((store.settings || {}).dayGoalMin) || 120);
+    const monthMin = monthDays.reduce((n, ds) => n + Math.max(0, minutesOn(ds)), 0);
+    const goalDays = monthDays.filter(ds => minutesOn(ds) >= goalMinS).length;
+    let runDays = 0, curDay = parseISO(TODAY);
+    for (let k = 0; k < 400; k++) { if (minutesOn(iso(curDay)) > 0) { runDays++; curDay = addDays(curDay, -1); } else break; }
     const sel = tasksOn(S.date);
     const rows = sel.length ? sel.map(t => `
       <li class="cal-task${t.done ? ' done' : ''}">
@@ -2903,6 +2914,13 @@
       </div>
       <div class="cal-dow">${DOW1.map(x => `<span>${x}</span>`).join('')}</div>
       <div class="cal-grid">${cells.join('')}</div>
+    </section>
+    <section class="block cal-sum">
+      <div class="cal-card-one">
+        <div><b>${monthMin}</b><span>min this month</span></div>
+        <div><b>${goalDays}</b><span>${goalDays === 1 ? 'day' : 'days'} at 2 hours</span></div>
+        <div><b>${runDays}</b><span>${runDays === 1 ? 'day' : 'days'} in a row</span></div>
+      </div>
     </section>
     <section class="block">
       <div class="block-head">
