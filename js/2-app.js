@@ -1851,6 +1851,30 @@
   let duckBoopTimer = 0;
 
   /* ── copy ──────────────────────────────────────────────── */
+  /* ── the two lines under Today's focus ──
+     They read the actual day and say something true about it: minutes against
+     the goal, ahead or behind for the hour, a session running or paused, tasks
+     open against done, the streak, and the hour. Every number a line prints is
+     one the app measured; a line whose figure is missing is dropped rather than
+     printed as a zero. Within one state the pair moves every twelve minutes and
+     never shows the same pair twice running, reload included. */
+  const TAG_KEY = 'wia.v3.tagpair';
+  const NUMW = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+  const nw = n => (n >= 0 && n < NUMW.length) ? NUMW[n] : String(n);
+  function tagPick(list, key) {
+    const pairs = (list || []).filter(x => x && x[0] && x[1]);
+    if (!pairs.length) return null;
+    let memo = {};
+    try { memo = JSON.parse(localStorage.getItem(TAG_KEY) || '{}') || {}; } catch (e) { memo = {}; }
+    const bucket = Math.floor(Date.now() / (12 * 60000));
+    const seed = Math.abs(bucket * 31 + key.length * 17 + (key.charCodeAt(0) || 0)) % pairs.length;
+    let pair = pairs[seed];
+    if (pairs.length > 1 && memo.last && memo.last[0] === pair[0]) pair = pairs[(seed + 1) % pairs.length];
+    if (!memo.last || memo.last[0] !== pair[0]) {
+      try { localStorage.setItem(TAG_KEY, JSON.stringify({ last: pair, at: Date.now() })); } catch (e) {}
+    }
+    return pair;
+  }
   function statusFor(dateStr) {
     const tasks = tasksOn(dateStr);
     const min = minutesOn(dateStr);
@@ -1862,11 +1886,89 @@
       if (min > 0) return ['A day in review.', 'Whatever it held.'];
       return ['A quiet day.', 'Leave it there.'];
     }
-    if (min >= g) return ['Goal met.', 'Take the win.'];
-    if (tasks.length && tasks.every(t => t.done)) return ['Day closed.', 'Rest is earned.'];
-    if (min > 0) return ['Behind, not out.', 'Keep the thread.'];
-    if (new Date().getHours() < 12) return ['Fresh start.', 'Small steps count.'];
-    return ['The day is open.', 'Begin where you are.'];
+    const doneN = tasks.filter(t => t && t.done).length;
+    const openN = Math.max(0, tasks.length - doneN);
+    const sess = sessionsOn(dateStr).length;
+    const st = streak();
+    const now = new Date();
+    const h = now.getHours();
+    const sinceStart = Math.max(0, (h + now.getMinutes() / 60) - dayStartHour());
+    const expected = Math.round(g * Math.min(1, sinceStart / 16));
+    const ownRun = !!running;
+    const paused = ownRun ? !!running.paused : !!(store.live && store.live.paused);
+    const going = ownRun ? !running.paused : !!(store.live && !store.live.paused);
+    const heldLeft = ownRun ? clock(remainingMs()) : (store.live ? clock(liveLeft()) : '');
+    const hasMin = min >= 1;
+    const hasHour = h >= 1;
+    let picked = null;
+
+    if (min >= g) picked = tagPick([
+      [hasMin ? g + ' done.' : '', 'Now it\'s all bonus.'],
+      ['Goal cleared.', 'Rest is earned.'],
+      ['Past the goal.', 'The rest is yours.']
+    ], 'goal');
+
+    if (!picked && paused && heldLeft) picked = tagPick([
+      ['Held, ' + heldLeft + ' left.', 'Pick it back up.'],
+      ['Paused, not out.', 'Thread\'s still there.'],
+      [hasMin ? 'Stopped at ' + min + '.' : '', 'Back when ready.']
+    ], 'paused');
+
+    if (!picked && tasks.length && openN === 0) picked = tagPick([
+      [doneN >= 1 ? nw(doneN) + ' for ' + nw(doneN) + '.' : '', 'Close the laptop.'],
+      ['List is clear.', 'The evening\'s yours.'],
+      ['All done.', 'Nothing left to carry.']
+    ], 'alldone');
+
+    if (!picked && going) picked = tagPick([
+      ['Clock\'s going.', 'Stay in it.'],
+      [hasMin ? min + ' and counting.' : '', 'Don\'t stop now.'],
+      ['In the block.', 'Nothing else now.']
+    ], 'running');
+
+    if (!picked && h < 6) picked = tagPick([
+      [hasMin ? min + ' in the bank.' : '', 'Sleep counts too.'],
+      ['Small hours.', 'One more, then bed.'],
+      [hasHour ? 'Still up at ' + h + '.' : '', 'Bed is a task too.'],
+      ['Late and still here.', 'Sleep counts too.']
+    ], 'smallhours');
+
+    if (!picked && !tasks.length) picked = tagPick([
+      ['Nothing planned.', 'Name one thing.'],
+      ['Empty list.', 'Pick the smallest.']
+    ], 'noplan');
+
+    if (!picked && min < expected * 0.7) picked = tagPick([
+      ['Behind the hour.', 'One short block.'],
+      ['Behind, not out.', 'Ten minutes counts.'],
+      ['The hour\'s ahead.', 'Catch it with one.']
+    ], 'behind');
+
+    if (!picked && min > expected * 1.2) picked = tagPick([
+      ['Ahead of the hour.', 'Hold the line.'],
+      ['Ahead of pace.', 'Keep the thread.'],
+      ['Well past pace.', 'Don\'t spend it.']
+    ], 'ahead');
+
+    if (!picked && st >= 3) picked = tagPick([
+      ['Day ' + st + ' in a row.', 'Keep the chain.'],
+      [nw(st) + ' straight days.', 'That\'s a habit.'],
+      ['On the hour.', 'Day ' + st + ' running.']
+    ], 'streak');
+
+    if (!picked && !min && !sess) picked = tagPick([
+      ['Nothing logged.', 'First block\'s the one.'],
+      ['Day\'s open.', 'Begin where you are.'],
+      ['Fresh start.', 'Small steps count.']
+    ], 'fresh');
+
+    if (!picked) picked = tagPick([
+      ['On the hour.', 'Steady as it goes.'],
+      ['Right on pace.', 'Same again.'],
+      ['Holding pace.', 'Nothing to chase.']
+    ], 'ontrack');
+
+    return picked || ['The day is open.', 'Begin where you are.'];
   }
 
   /* EN-START — display-only English for records that hold Arabic text.
