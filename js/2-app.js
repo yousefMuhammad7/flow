@@ -1875,7 +1875,6 @@
     viewer: null,
     est: 25,
     appFilter: 'all',
-    appTrack: '',
     draftCat: 'all',
     courseFilter: 'all',
     focusOpen: false,
@@ -2999,9 +2998,7 @@
     const total = all.length;
     const interviews = all.filter(a => a.status === 'Interview').length;
     const last7 = all.filter(a => createdOf(a) >= Date.now() - 7 * 86400000).length;
-    const tsel = S.appTrack || '';
-    const filtered = all.filter(a => (S.appFilter === 'all' || a.status === S.appFilter)
-      && (!tsel || (a.track ? TRACK_NAME(a.track) : trackOf(a.title)) === tsel));
+    const filtered = S.appFilter === 'all' ? all : all.filter(a => a.status === S.appFilter);
 
     const trackNames = ['IT support', 'SOC / Cyber', 'Training'];
     const counts = { Other: 0 };
@@ -3015,11 +3012,11 @@
       const n = counts[name] || 0;
       const pct = total ? Math.round(n / total * 100) : 0;
       const color = i === 0 ? 'var(--brand)' : i === 1 ? 'var(--indigo)' : 'var(--amber)';
-      rows.push(`<button type="button" class="track${tsel === name ? ' on' : ''}" data-track="${esc(name)}"><span class="tname">${name}</span><span class="tbar"><i style="width:${pct}%;background:${color}"></i></span><span class="tpct">${n}</span></button>`);
+      rows.push(`<div class="track"><span class="tname">${name}</span><span class="tbar"><i style="width:${pct}%;background:${color}"></i></span><span class="tpct">${pct}%</span></div>`);
     });
     if (counts.Other) {
       const pct = Math.round(counts.Other / total * 100);
-      rows.push(`<button type="button" class="track${tsel === 'Other' ? ' on' : ''}" data-track="Other"><span class="tname">Other</span><span class="tbar"><i style="width:${pct}%;background:var(--muted)"></i></span><span class="tpct">${counts.Other}</span></button>`);
+      rows.push(`<div class="track"><span class="tname">Other</span><span class="tbar"><i style="width:${pct}%;background:var(--muted)"></i></span><span class="tpct">${pct}%</span></div>`);
     }
 
     const list = filtered.length ? `<div class="list-card"><div class="list-stack">` + filtered.map(a => {
@@ -3045,10 +3042,10 @@
         </div>
         <section class="block">
           <div class="block-head"><h2>Tracks</h2><span class="meta">by role</span></div>
-          <div class="card pad"><div class="tracks${tsel ? ' act' : ''}">${rows.join('')}</div></div>
+          <div class="card pad"><div class="tracks">${rows.join('')}</div></div>
         </section>
         <section class="block">
-          <div class="block-head"><h2>Pipeline</h2><span class="meta">${esc((tsel ? tsel + ' · ' : '') + (S.appFilter !== 'all' ? S.appFilter + ' · ' : '') + filtered.length + ' of ' + total)}${(tsel || S.appFilter !== 'all') ? ' <button type="button" class="tclear" data-track-clear="1">Clear</button>' : ''}</span></div>
+          <div class="block-head"><h2>Pipeline</h2><span class="meta">${filtered.length} of ${total}</span></div>
           ${railChips([{ value: 'all', label: 'All' }, { value: 'Planned', label: 'Planned' }, { value: 'Submitted', label: 'Submitted' }, { value: 'Interview', label: 'Interview' }, { value: 'Offer', label: 'Offer' }, { value: 'Rejected', label: 'Rejected' }], S.appFilter, 'filter')}
           ${list}
         </section>`;
@@ -6942,9 +6939,6 @@
       return;
     }
 
-    const trk = e.target.closest('[data-track]');
-    if (trk) { S.appTrack = (S.appTrack === trk.dataset.track ? '' : trk.dataset.track); render(); return; }
-    if (e.target.closest('[data-track-clear]')) { S.appTrack = ''; S.appFilter = 'all'; render(); return; }
     const filter = e.target.closest('[data-filter]');
     if (filter) { S.appFilter = filter.dataset.filter; render(); return; }
 

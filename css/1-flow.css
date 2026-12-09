@@ -877,14 +877,6 @@ a { color: inherit; }
 .tbar { height: 6px; border-radius: 99px; background: #edf3f0; overflow: hidden; }
 .tbar i { display: block; height: 100%; border-radius: 99px; transition: width .4s var(--ease); }
 .tpct { font-size: 11px; font-weight: 600; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-/* the split is the filter: the whole row is the target, the count is the number */
-.tracks .track { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; padding: 7px 6px; margin: 0 -6px; border-radius: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.tracks.act .track:not(.on) { opacity: .45; }
-.tracks .track.on { background: rgba(15,110,86,.08); }
-.tracks .track.on .tname, .tracks .track.on .tpct { color: var(--brand); font-weight: 700; }
-.tracks .track:active { background: rgba(15,110,86,.05); }
-.tclear { border: 0; background: none; color: var(--brand); font: inherit; font-size: 11px; font-weight: 600; padding: 0 0 0 6px; cursor: pointer; text-decoration: underline; }
-html[data-theme="dark"] .tracks .track.on { background: rgba(110,231,183,.12); }
 
 /* ── pills ───────────────────────────────────────────────── */
 .pills {
