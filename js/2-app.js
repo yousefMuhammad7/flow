@@ -371,6 +371,19 @@
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003;
     return SESSION_CHEER[h % SESSION_CHEER.length];
   }
+  /* the four categories a line can belong to. The page names the category and
+     nothing else: which channel it lands in is the wrapper's call, so a new
+     label or order costs no change here. */
+  const NOTIF_CATS = ['plan', 'learn', 'progress', 'streak'];
+  function alarmCat(kind, sit) {
+    const k = String(kind || '');
+    const x = String(sit || '');
+    if (k === 'card') return 'learn';
+    if (k === 'session') return 'progress';
+    if (x === 'streak_save' || x === 'streak_at_risk' || x === 'streak_milestone') return 'streak';
+    if (x === 'goal_hit' || x === 'overshoot' || x === 'keep_going') return 'progress';
+    return 'plan';
+  }
   /* one task is named once a day, and one line goes out a minute. The record
      lives in this device's storage so a reload, a re-pull or a rebuilt schedule
      cannot name the same task a second time on the same day. */
@@ -411,6 +424,7 @@
       const m = Math.floor(Number(a.at) / 60000);
       if (usedMinute[m]) return;
       usedMinute[m] = 1;
+      if (NOTIF_CATS.indexOf(String(a.cat || '')) < 0) a.cat = alarmCat(a.kind, '');
       const tid = String(a.taskId || '');
       if (tid && a.dayKey !== TODAY) { a.taskId = ''; }   /* a later day cannot name today's task */
       else if (tid) {
@@ -828,6 +842,7 @@
           at: t.ms,
           tag: 'flow:study:' + slot + ':' + t.day,
           kind: 'study',
+          cat: alarmCat('study', sit),
           title: tName || (lateSlot ? NOTIF_TITLE_LATE : notifTitle(sit, kk)),
           _sit: tName ? '' : (lateSlot ? '' : sit),
           _plainT: (lateSlot ? NOTIF_TITLE_LATE : notifTitle(sit, kk)),
@@ -869,6 +884,7 @@
           at: t.ms,
           tag: 'flow:hour:' + t.day + ':' + slot,
           kind: 'hour',
+          cat: alarmCat('hour', sit),
           title: notifTitle(sit, kk),
           _sit: sit,
           _plainT: notifTitle(sit, kk),
@@ -886,6 +902,7 @@
         at: t.ms,
         tag: 'flow:plan:' + planSlot() + ':' + t.day,
         kind: 'plan',
+        cat: 'plan',
         title: [notifTitle('evening_plan', k), notifGoalLine(t.day)].filter(Boolean).join(' · '),
         _sit: '',
         body: notifLine('evening_plan', k),
@@ -947,6 +964,7 @@
       if (state === 'goal_hit') goalSaid = true;
       const occ = Number(used[state]) || 0;
       used[state] = occ + 1;
+      a.cat = alarmCat('hour', state);
       const line = pickLine(state, occ);
       const praise = (state === 'goal_hit' || state === 'keep_going' || state === 'overshoot');
       /* the minutes on a line about a task are that task's own minutes left, not
@@ -985,6 +1003,7 @@
         at: cheerAt,
         tag: 'flow:sess:' + watched.id,
         kind: 'session',
+        cat: 'progress',
         title: sessionCheerLine(watched.id),
         _sit: '',
         body: '',
@@ -1059,6 +1078,7 @@
           at: slotAt,
           tag: 'flow:card:' + pick.id + ':' + slotKey,
           kind: 'card',
+          cat: 'learn',
           title: cl[0].slice(0, 90),
           _sit: '',
           body: cl.slice(1).join('\n'),
@@ -1074,7 +1094,7 @@
     }
     /* the test rides along in every payload until it has fired, so any apply
        in between cannot wipe it out of the wrapper's list */
-    if (testAlarm && Date.now() < testAlarm.at + 8000) alarms.push(testAlarm);
+    if (testAlarm && Date.now() < testAlarm.at + 8000) { testAlarm.cat = 'plan'; alarms.push(testAlarm); }
     alarms.sort((a, b) => a.at - b.at);
     const finalAlarms = spaceNotifTitles(tidyAlarms(alarms).slice(0, 96));
     rememberArmLines(finalAlarms);
