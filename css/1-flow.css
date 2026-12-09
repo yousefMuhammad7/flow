@@ -4025,6 +4025,19 @@ body.locked #liveBar{display:none}
 body[data-tab="settings"] .set-link{gap:8px}
 body[data-tab="settings"] .set-link .f-input{flex:1;min-width:0;font-size:12px}
 body[data-tab="settings"] .set-act.sm{width:auto;flex:0 0 auto;padding:8px 12px;font-size:13px}
+/* the session page's back link and foot line sit on the light end of the focus
+   gradient in both themes, so they take their own readable colours */
+.live-focus .focus-end {
+  height: 44px;
+  margin-top: 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.live-focus .focus-foot { color: #1d2b26; font-weight: 600; }
 @media (min-width:900px){#liveBar{bottom:22px}}
 /* motion off: the bar snaps instead of growing out of the bubble */
 html[data-motion="reduce"] #liveBar, html[data-motion="reduce"] #liveBar .lb-pill, html[data-motion="reduce"] #liveBar .lb-mini{transition:none !important}

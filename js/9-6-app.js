@@ -1,1 +1,1 @@
-document.write('<script src="js/2-app.js?v=65"><\/script>');
+document.write('<script src="js/2-app.js?v=66"><\/script>');

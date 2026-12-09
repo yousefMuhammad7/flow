@@ -3973,7 +3973,7 @@
     const left = liveLeft();
     const pct = livePct();
     return `
-    <div class="focus-shell">
+    <div class="focus-shell live-focus">
       <header class="focus-top">
         <button class="fclose" data-fact="close" aria-label="Close focus">${icon('x')}</button>
         <span class="focus-mode"><i></i>FOCUS MODE</span>
