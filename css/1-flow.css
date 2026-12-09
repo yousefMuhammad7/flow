@@ -3091,8 +3091,10 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .mr-main b { font: 600 14px/1.35 Sora, sans-serif; color: var(--ink); }
 .mr-main small { font: 500 11.5px/1.2 Sora, sans-serif; color: var(--muted); }
 .mr-btn { flex: 0 0 auto; border: 1px solid var(--line-2); background: #fff; color: var(--brand-deep); font: 600 12px/1 Sora, sans-serif; padding: 9px 11px; border-radius: 11px; cursor: pointer; }
-.missed-foot { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); }
-.missed-foot .btn-soft, .missed-foot .btn-ghost { flex: 1; height: 40px; border-radius: 12px; font-size: 13px; }
+.missed-empty { margin: 2px 2px 0; font: 500 13px/1.5 Sora, sans-serif; color: var(--muted); }
+.missed-acts { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 3px 0 0; }
+.miss-act { background: none; border: 0; padding: 10px 6px; font: inherit; font-size: 11.5px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.miss-act.quiet { color: var(--faint); }
 .plan-list { display: grid; gap: 2px; max-height: 46vh; overflow-y: auto; margin: 6px 0 12px; }
 .plan-row { display: flex; align-items: center; gap: 11px; padding: 11px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .plan-row input { width: 20px; height: 20px; accent-color: var(--brand); flex: 0 0 auto; }
@@ -3185,6 +3187,7 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .mv-back { border: 0; background: none; padding: 0; margin-bottom: 6px; color: var(--ink-2); cursor: pointer; }
 .mv-actions { display: grid; gap: 8px; margin: 4px 0 16px; }
 .mv-actions .btn-main, .mv-actions .btn-ghost { width: 100%; }
+.mv-note { margin: -6px 2px 16px; }
 .mv-card { padding: 4px 0; }
 .mv-day { border-bottom: 1px solid var(--line); }
 .mv-day:last-child { border-bottom: 0; }
@@ -4096,6 +4099,7 @@ body[data-tab="settings"] .data-sec .data-row .ic { width: 16px; height: 16px; c
 body[data-tab="settings"] .data-sec .data-row.warm .rt b { color: #96551a; }
 body[data-tab="settings"] .data-sec .data-row.warm .ic { color: #d9b78c; }
 body[data-tab="settings"] .data-sec .data-row .rt b.dang { color: #b4463f; }
+
 body[data-tab="settings"] .data-sec .data-foot { margin: 0; padding: 1px 0 14px; font-size: 11px; font-weight: 600; color: var(--faint); line-height: 1.35; }
 body[data-tab="settings"] .data-sec .data-field { padding: 15px 0 16px; border-top: 1px solid var(--line); }
 body[data-tab="settings"] .data-sec .data-flabel { display: block; margin: 0 0 9px; font-size: 12px; font-weight: 600; color: var(--ink); }

@@ -2657,7 +2657,8 @@
   function missedMarkup() {
     const list = missedTasks();
     const canUndo = !!((store.lastPlan || S.lastPlan || []).length);
-    if (!list.length && !canUndo) return '';
+    /* the section always exists: its heading is the way to the full Missed page,
+       and the batch actions only mean something when there are rows */
     const open = !!store.missedOpen;
     // collapsed shows the first two rows; expanding shows up to five, and anything
     // beyond five is reached through the full Missed page.
@@ -2675,15 +2676,15 @@
           <button type="button" class="mh-toggle" data-act="missed-toggle" aria-expanded="${open ? 'true' : 'false'}" aria-label="${open ? 'Collapse missed tasks' : 'Expand missed tasks'}">${icon('chev')}</button>
         </span>
       </div>
-      <div class="list-card">
+      ${list.length ? `<div class="list-card">
         ${rows}
         ${more}
-        ${open ? `<div class="missed-foot">
-          <button type="button" class="btn-soft" data-act="plan">Plan my day</button>
-          ${canUndo ? `<button type="button" class="btn-ghost" data-act="plan-undo">Undo last plan</button>` : ''}
-        </div>` : ''}
-      </div>
-      ${open ? `<p class="muted-note">Study items that slip move forward a few at a time, so no night gets crushed. Anything else stays on its day until you bring it forward.</p>` : ''}
+      </div>` : ''}
+      ${open && list.length ? `<div class="missed-acts">
+        <button type="button" class="miss-act" data-act="plan">Plan my day</button>
+        ${canUndo ? `<button type="button" class="miss-act quiet" data-act="plan-undo">Undo last plan</button>` : ''}
+      </div>` : ''}
+      ${open && !list.length ? `<p class="missed-empty">Nothing slipped, and everything found its day.</p>` : ''}
     </section>`;
   }
 
@@ -2709,10 +2710,11 @@
         <p class="head-sub">${list.length} waiting · study items move forward on their own</p>
       </div>
     </header>
-    <div class="mv-actions">
-      <button type="button" class="btn-main" data-act="plan">Plan my day</button>
+    ${(list.length || ((store.lastPlan || S.lastPlan) || []).length) ? `<div class="mv-actions">
+      ${list.length ? `<button type="button" class="btn-main" data-act="plan">Plan my day</button>` : ''}
       ${((store.lastPlan || S.lastPlan) || []).length ? `<button type="button" class="btn-ghost" data-act="plan-undo">Undo last plan</button>` : ''}
-    </div>
+    </div>` : ''}
+    <p class="muted-note mv-note">Study items that slip move forward a few at a time, so no night gets crushed. Anything else stays on its day until you bring it forward.</p>
     ${list.length ? `<section class="block"><div class="list-card mv-card">${body}</div></section>`
       : emptyBlock('Nothing missed', 'Every day is clear. Bring a task here only when you want to.', 'Add task', 'task')}`;
   }
