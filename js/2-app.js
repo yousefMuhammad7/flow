@@ -959,6 +959,35 @@
     const el = $('#syncState');
     if (el) el.textContent = syncLabel();
   }
+  // the session bar starts folded into a small bubble so it never covers the list;
+  // it folds itself back a few seconds after it opens or after he last touched it
+  let liveMini = true;
+  let liveFoldTimer = 0;
+  function liveLeft() {
+    const l = store.live;
+    if (!l) return 0;
+    return Math.max(0, (Number(l.totalMs) || 0) - liveElapsed(l));
+  }
+  function livePct() {
+    const l = store.live;
+    const total = l ? Number(l.totalMs) || 0 : 0;
+    if (!total) return 0;
+    return Math.max(0, Math.min(100, (1 - liveLeft() / total) * 100));
+  }
+  function liveFold() {
+    if (liveMini) return;
+    liveMini = true;
+    paintLive();
+  }
+  function liveArmFold() {
+    clearTimeout(liveFoldTimer);
+    liveFoldTimer = setTimeout(liveFold, 6000);
+  }
+  function liveDeviceName() {
+    const d = String((store.live && store.live.device) || '').trim();
+    if (!d) return 'the phone';
+    return /^the\s/i.test(d) ? d : 'the ' + d;
+  }
   function paintLive() {
     let bar = document.getElementById('liveBar');
     const l = store.live;
@@ -967,19 +996,53 @@
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'liveBar';
+      bar.className = liveMini ? 'mini' : '';
       document.body.appendChild(bar);
     }
-    const left = Math.max(0, (Number(l.totalMs) || 0) - liveElapsed(l));
-    bar.innerHTML = '<span class="lb-dot"></span><span class="lb-txt">Running on the '
-      + esc(l.device || 'other device') + ' · <b class="lb-clock">' + clock(left) + '</b> left'
-      + (l.title ? ' · ' + esc(l.title) : '') + '</span>'
-      + '<button class="lb-stop" id="liveStopBtn">Stop</button>';
-    const btn = document.getElementById('liveStopBtn');
-    if (btn) btn.onclick = stopRemoteLive;
+    const dev = liveDeviceName();
+    const sig = dev + '|' + (l.title || '');
+    // only rebuild the markup when the session itself changed: the nodes stay put
+    // so the pill can grow out of the bubble and shrink back into it
+    if (!bar.firstChild || bar.dataset.sig !== sig) {
+      bar.dataset.sig = sig;
+      const clk = clock(liveLeft());
+      bar.innerHTML = '<button class="lb-mini" id="liveMiniBtn" type="button" aria-label="Focus session running on '
+          + esc(dev) + ', ' + clk + ' left. Open the bar">'
+        + '<span class="lb-ring" style="--p:' + livePct().toFixed(1) + '"></span>'
+        + '<span class="lb-mini-t' + (clk.length > 5 ? ' long' : '') + '">' + clk + '</span>'
+        + '<span class="lb-pip"></span></button>'
+        + '<div class="lb-pill">'
+        + '<button class="lb-open" id="liveOpenBtn" type="button">'
+        + '<span class="lb-dot"></span><span class="lb-txt">Running on ' + esc(dev)
+        + ' · <b class="lb-clock">' + clk + '</b> left</span></button>'
+        + '<button class="lb-stop" id="liveStopBtn" type="button">Stop</button>'
+        + '<button class="lb-fold" id="liveFoldBtn" type="button" aria-label="Fold the session bar away">' + icon('chev') + '</button>'
+        + '</div>';
+      const mini = document.getElementById('liveMiniBtn');
+      if (mini) mini.onclick = function (ev) { ev.stopPropagation(); liveMini = false; paintLive(); liveArmFold(); };
+      const open = document.getElementById('liveOpenBtn');
+      if (open) open.onclick = openLiveFocus;
+      const fold = document.getElementById('liveFoldBtn');
+      if (fold) fold.onclick = function (ev) { ev.stopPropagation(); liveFold(); };
+      const btn = document.getElementById('liveStopBtn');
+      if (btn) btn.onclick = stopRemoteLive;
+    }
+    bar.className = liveMini ? 'mini' : '';
+    bar.onclick = liveArmFold;
   }
   setInterval(function () {
+    if (!store.live) return;
+    const clk = clock(liveLeft());
     const c = document.querySelector('#liveBar .lb-clock');
-    if (c && store.live) c.textContent = clock(Math.max(0, (Number(store.live.totalMs) || 0) - liveElapsed(store.live)));
+    if (c) c.textContent = clk;
+    const m = document.querySelector('#liveBar .lb-mini-t');
+    if (m) { m.textContent = clk; m.classList.toggle('long', clk.length > 5); }
+    const r = document.querySelector('#liveBar .lb-ring');
+    if (r) r.style.setProperty('--p', livePct().toFixed(1));
+    const fc = document.getElementById('liveFocusClock');
+    if (fc) fc.textContent = clk;
+    const fb = document.getElementById('liveFocusBar');
+    if (fb) fb.style.width = livePct().toFixed(1) + '%';
   }, 1000);
 
   function save() {
@@ -3902,8 +3965,44 @@
     if (finished) toast('Break over · back to it');
   }
 
+  function liveFocusMarkup() {
+    const l = store.live || {};
+    const device = esc(liveDeviceName());
+    const task = l.taskId ? (store.tasks || []).find(t => t.id === l.taskId) : null;
+    const title = l.title ? esc(l.title) : task ? esc(tTitle(task)) : '';
+    const left = liveLeft();
+    const pct = livePct();
+    return `
+    <div class="focus-shell">
+      <header class="focus-top">
+        <button class="fclose" data-fact="close" aria-label="Close focus">${icon('x')}</button>
+        <span class="focus-mode"><i></i>FOCUS MODE</span>
+        <span class="focus-live live">live</span>
+      </header>
+      <section class="focus-stage">
+        <div class="focus-duck">
+          <span class="duck-media"><img class="focus-poster" src="assets/duck/duck-tired.webp" alt="Duck studying at a desk"></span>
+          <span class="focus-whisper">the duck is studying too.</span>
+        </div>
+      </section>
+      <div class="focus-time">
+        <b class="focus-clock" id="liveFocusClock">${clock(left)}</b>
+        <span class="focus-cap">left on ${device}</span>
+      </div>
+      <div class="focus-progress"><i id="liveFocusBar" style="width:${pct.toFixed(1)}%"></i></div>
+      <div class="focus-task">
+        <span class="focus-kicker">Running on ${device}</span>
+        <h2 class="hand">${title || 'the session is going.'}</h2>
+      </div>
+      <div class="focus-controls"><button class="focus-primary" data-fact="live-stop">${icon('stop')}<span>Stop session</span></button></div>
+      <button class="focus-end" data-fact="close">Back to my tasks</button>
+      <p class="focus-foot">started on the phone. stopping it here stops it there too.</p>
+    </div>`;
+  }
+
   function focusMarkup() {
     if (breakRun) return breakMarkup();
+    if (!running && !S.focusDone && store.live) return liveFocusMarkup();
     const task = focusTaskRecord();
     const done = S.focusDone;
     const total = done ? ((S.focusInfo && S.focusInfo.total) || SESSION_MIN * 60000)
@@ -3985,7 +4084,7 @@
   function renderFocus() {
     const el = $('#focusv');
     if (!el) return;
-    if (!S.focusOpen || (!running && !S.focusDone && !breakRun)) {
+    if (!S.focusOpen || (!running && !S.focusDone && !breakRun && !store.live)) {
       el.hidden = true;
       el.innerHTML = '';
       lockScroll();
@@ -3995,6 +4094,16 @@
     el.innerHTML = focusMarkup();
     el.scrollTop = 0;
     lockScroll();
+  }
+
+  // the bar's pill opens this: the full clock and Stop for a session that is
+  // running on the phone
+  function openLiveFocus() {
+    if (!store.live || running) return;
+    liveMini = true;
+    paintLive();
+    S.focusOpen = true;
+    renderFocus();
   }
 
   function openFocus() {
@@ -6472,6 +6581,7 @@
     else if (fact === 'toggle') togglePause();
     else if (fact === 'plus5') addFive();
     else if (fact === 'end') endFocus();
+    else if (fact === 'live-stop') { stopRemoteLive(); closeFocus(); }
     else if (fact === 'duck') boopDuck(act);
     else if (fact === 'share') { openSheet('share', { mode2: 'duck' }); }
     else if (fact === 'again') {
