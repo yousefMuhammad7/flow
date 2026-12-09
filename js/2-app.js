@@ -356,6 +356,21 @@
       'ربنا يزيدك'
     ]
   };
+  /* one encouragement inside a running session: warm, short, and it never asks
+     for anything or reports a number it cannot keep true */
+  const SESSION_CHEER = [
+    'كمل زي ما انت',
+    'انت في النص، تمام',
+    'قعدتك شغالة، كمل',
+    'دقيقتين كمان وتخلص',
+    'ماشي حالك، متوقفش'
+  ];
+  function sessionCheerLine(id) {
+    const s = String(id || '');
+    let h = 7;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003;
+    return SESSION_CHEER[h % SESSION_CHEER.length];
+  }
   function notifTitleCopy(sit) { const a = NOTIF_TITLE_COPY[sit]; return Array.isArray(a) && a.length ? a : null; }
   function notifCopy(sit) { const a = NOTIF_COPY[sit]; return Array.isArray(a) && a.length ? a : null; }
   function notifAnchor() {
@@ -686,6 +701,55 @@
     else window.addEventListener('load', () => setTimeout(markFlowReady, 0));
   }
 
+  /* one line for right now. The same state the schedule is built from, read at
+     the moment it is asked for, with the wording that would come next. It
+     changes nothing: no timer, no store, no rotation step. This is the hook a
+     wrapper can call just before it fires, so the line is true at fire time
+     instead of at build time. */
+  function flowLineNow() {
+    try {
+    if (!store || typeof store !== 'object' || !Array.isArray(store.tasks)) return null;
+    const ns = nudgeState();
+    const mins = Math.round(minutesOn(TODAY));
+    const goalNum = Math.round(Number((store.settings || {}).dayGoalMin) || 120);
+    const openList = (store.tasks || []).filter(t => t.date === TODAY && !t.done);
+    const task = openList.length ? openList[0] : null;
+    const taskName = task ? notifTaskName(task, TODAY) : '';
+    const left = Math.round(goalNum - mins);
+    const hour = new Date().getHours();
+    const closingHour = guardHour();
+    const lastActive = (store.sessions || []).reduce((a, x) => {
+      if (!x || dayOf(x.date) !== TODAY) return a;
+      const end = (Number(x.start) || 0) + (Number(x.secs) || 0) * 1000;
+      return end > a ? end : a;
+    }, 0);
+    let state;
+    if (goalNum > 0 && mins >= goalNum + 20) state = 'overshoot';
+    else if (goalNum > 0 && mins >= goalNum) state = 'goal_hit';
+    else if (mins <= 0 && streak() > 0 && hour === closingHour) state = 'streak_save';
+    else if (mins > 0 && lastActive > 0 && Date.now() - lastActive > 3 * 3600 * 1000
+             && hour !== HOURLY_FROM && hour !== ((HOURLY_FROM + 1) % 24)) state = 'quiet';
+    else state = 'pull';
+    const pool = SPINE_COPY[state] || SPINE_COPY.pull;
+    const line = pool[(Number(ns.rot[state]) || 0) % pool.length];
+    const praise = state === 'goal_hit' || state === 'keep_going' || state === 'overshoot';
+    const title = praise
+      ? (goalNum > 0 ? line + ' · ' + mins + ' من ' + goalNum + ' دقيقة' : line)
+      : (left > 0 ? line + ' · فاضل ' + arabicMinutes(left) : line);
+    return { title: title, body: praise ? '' : taskName, open: '#/tasks', state: state };
+    } catch (e) { return null; }
+  }
+  if (typeof window !== 'undefined') {
+    window.flowLineNow = flowLineNow;
+    /* a wrapper that loads this page in a hidden WebView must not guess with a
+       timer: the store is read synchronously at boot, so the hook is callable
+       the moment the load event has passed */
+    window.flowReady = false;
+    const markFlowReady = () => { window.flowReady = true; };
+    if (document.readyState === 'complete') setTimeout(markFlowReady, 0);
+    else window.addEventListener('load', () => setTimeout(markFlowReady, 0));
+  }
+
   function nativePayload() {
     /* each situation steps to its next line per occurrence, so no line repeats
        back to back even when two slots share the same situation */
@@ -835,6 +899,27 @@
        device, and its hours are built the next time the page runs */
     for (let i = alarms.length - 1; i >= 0; i--) {
       if (alarms[i].kind === 'hour' && alarms[i].dayKey !== TODAY) alarms.splice(i, 1);
+    }
+
+    /* one encouragement inside a running focus session. It rides as its own
+       alarm, at the halfway point of what is left, keyed by the session id so a
+       rebuild cannot book it twice and a second session gets its own line. It
+       only adds an alarm: the timer, the session and the store are untouched. */
+    const watched = sessWatched();
+    if (watched && !watched.paused && watched.ms > 6 * 60000) {
+      const cheerAt = Date.now() + Math.max(4 * 60000, Math.round(watched.ms / 2));
+      alarms.push({
+        at: cheerAt,
+        tag: 'flow:sess:' + watched.id,
+        kind: 'session',
+        title: sessionCheerLine(watched.id),
+        _sit: '',
+        body: '',
+        open: '#/focus',
+        minutes: 0,
+        taskId: '',
+        dayKey: iso(new Date(cheerAt))
+      });
     }
 
     /* one card per study slot: the newest card in the feed that this device has
