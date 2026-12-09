@@ -2690,7 +2690,7 @@
         <button type="button" class="miss-act" data-act="plan">Plan my day</button>
         ${canUndo ? `<button type="button" class="miss-act quiet" data-act="plan-undo">Undo last plan</button>` : ''}
       </div>` : ''}
-      ${open && !list.length ? `<p class="missed-empty">Nothing slipped, and everything found its day.</p>` : ''}
+      ${open && !list.length ? `<div class="list-card"><p class="missed-empty">Nothing slipped, and everything found its day.</p></div>` : ''}
     </section>`;
   }
 
