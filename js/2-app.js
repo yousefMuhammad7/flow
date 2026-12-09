@@ -1030,7 +1030,7 @@
   }
 
   /* launcher icon faces, owned by the installed app; the page only asks it to switch */
-  const ICON_FACES = ['dark', 'light', 'green'];
+  const ICON_FACES = ['dark', 'green'];
   function iconBridge() {
     const b = nativeBridge();
     return (b && typeof b.setIcon === 'function' && typeof b.iconState === 'function') ? b : null;
@@ -1045,7 +1045,7 @@
     const cur = currentIcon();
     const one = (v, l) => `<button class="s-chip${cur === v ? ' on' : ''}" data-icon="${v}">${l}</button>`;
     return '<div class="set-line"><span class="set-lbl">Launcher icon</span><span class="set-chips">'
-      + one('dark', 'Dark') + one('light', 'Light') + one('green', 'Green') + '</span></div>';
+      + one('dark', 'Dark') + one('green', 'Green') + '</span></div>';
   }
 
   /* ── sync between his devices ─────────────────────────────
