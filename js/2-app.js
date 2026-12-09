@@ -2935,26 +2935,58 @@
 
   // Missed work moves forward a few at a time so no night gets crushed.
   // Study items only: anything else stays on its day until he moves it himself.
+  /* the plan spans two days at most, today and tomorrow. Unfinished work from
+     yesterday may move once, into today; a row that was already carried once
+     does not move again, and anything older is expired rather than rolled
+     forward. Nothing is parked on a future date any more. */
+  const planFrom = () => iso(addDays(parseISO(TODAY), -1));
+  function isCurrentPlan(t) {
+    const m = String((t && t.feedId) || '').match(/^(\d{4}-\d{2}-\d{2})-\d+$/);
+    return !!m && m[1] >= planFrom();
+  }
   function carryMissed(opts) {
     const all = !!(opts && opts.all);
-    const missed = (store.tasks || []).filter(t => t && t.date && t.date < TODAY && !t.done && !t.skipped
-      && !isDayMarker(t) && (all || isStudyTask(t)));
+    const from = planFrom();
+    const missed = (store.tasks || []).filter(t => t && t.date === from && !t.done && !t.skipped
+      && !t.carried && !isDayMarker(t) && (all || isStudyTask(t)));
     if (!missed.length) return [];
-    missed.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : taskMinutes(a) - taskMinutes(b)));
-    const load = openMinutesByDay();
+    missed.sort((a, b) => taskMinutes(a) - taskMinutes(b));
     const moves = [];
-    let day = iso(addDays(parseISO(TODAY), 1));
     missed.forEach(t => {
-      const cost = taskMinutes(t);
-      let hops = 0;
-      while ((load[day] || 0) + cost > NIGHT_BUDGET && hops < 400) { day = iso(addDays(parseISO(day), 1)); hops++; }
-      load[day] = (load[day] || 0) + cost;
       moves.push({ id: t.id, from: t.date });
-      t.date = day;
+      t.date = TODAY;
       t.carried = true;
       t.u = Date.now();
     });
     return moves;
+  }
+  /* rows the plan left behind. A row from the plan feed that is dated before
+     today and is not part of the current plan is removed with a tombstone, so a
+     sync from the other device cannot bring it back. His own rows (no feedId),
+     finished work and anything he skipped are left alone. */
+  function expireOld() {
+    if (!store.tasks) return 0;
+    if (!store.del || typeof store.del !== 'object') store.del = {};
+    const gone = [];
+    store.tasks = store.tasks.filter(t => {
+      if (!t || !t.date) return true;
+      if (t.date >= TODAY) return true;
+      if (t.done || t.skipped) return true;
+      if (isCurrentPlan(t)) return true;
+      if (!t.feedId && !t.carried) return true;
+      gone.push(String(t.id));
+      return false;
+    });
+    if (!gone.length) return 0;
+    const now = Date.now();
+    gone.forEach(id => { store.del[id] = now; });
+    return gone.length;
+  }
+  function housekeepTasks() {
+    const moved = carryMissed().length;
+    const gone = expireOld();
+    if (moved || gone) save();
+    return moved + gone;
   }
 
   const normTitle = s => String(s || '').toLowerCase()
@@ -3031,7 +3063,7 @@
 
   function tidyTasks() {
     store.settings = store.settings || {};
-    if (store.settings[TIDY_FLAG]) { if (carryMissed().length) save(); return; }
+    if (store.settings[TIDY_FLAG]) { housekeepTasks(); return; }
     try { if (!localStorage.getItem(TIDY_COPY_KEY)) localStorage.setItem(TIDY_COPY_KEY, JSON.stringify(store)); } catch (e) {}
     mergeDuplicates();
     mergeLectureTails();
@@ -6794,8 +6826,9 @@
     });
     store.reconDay = TODAY;
     if (moves.length) { store.lastPlan = moves; S.lastPlan = moves; }
+    const gone = expireOld();
     save();
-    return moves.length;
+    return moves.length + gone;
   }
   /* ── a line from his worker becomes today's task ─────────
      the same list already writes the notification cards. A line never seen
@@ -8181,6 +8214,28 @@
         hits.forEach(t => { ids[String(t.id)] = 1; store.del[String(t.id)] = Date.now(); });
         store.tasks = (store.tasks || []).filter(t => !ids[String(t && t.id)]);
         try { localStorage.setItem(CLEAN_ONCE, String(Date.now())); } catch (e) {}
+        save();
+      }
+    }
+  } catch (e) {}
+  /* Dec 10, just after midnight: the rows he found on today's list, all plan
+     leftovers the old carry-over parked on this date. A row that came from the
+     plan feed, carries an old plan tag, and is not part of the current plan goes
+     once, with a tombstone. Rows he made himself have no feedId and are never
+     touched here. */
+  try {
+    const CLEAN2_ONCE = 'wia.v3.clean.20261210';
+    if (storeSource === 'flow' && !localStorage.getItem(CLEAN2_ONCE)) {
+      const norm2 = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const OLD_TAGS = ['ccna', 'english', 'networks', 'windows server', 'sec504', 'study'];
+      const hits2 = (store.tasks || []).filter(t => t && !t.done && !t.skipped && !isDayMarker(t)
+        && !!t.feedId && OLD_TAGS.indexOf(norm2(t.tag)) >= 0 && !isCurrentPlan(t));
+      if (hits2.length) {
+        if (!store.del || typeof store.del !== 'object') store.del = {};
+        const ids2 = {};
+        hits2.forEach(t => { ids2[String(t.id)] = 1; store.del[String(t.id)] = Date.now(); });
+        store.tasks = (store.tasks || []).filter(t => !ids2[String(t && t.id)]);
+        try { localStorage.setItem(CLEAN2_ONCE, String(Date.now())); } catch (e) {}
         save();
       }
     }
