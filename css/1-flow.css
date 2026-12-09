@@ -3094,7 +3094,6 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .day.on { border-radius: 14px; background: var(--ink); }
 .day.on .dow, .day.on .num { color: #fff; }
 .day.on .dot { background: #fff; }
-.day.on .dot.done { background: #fff; }
 .day.on .dot.planned { border-color: rgba(255,255,255,.75); }
 .day .dow, .day .num { display: block; width: 100%; text-align: center; line-height: 1.15; }
 .day .dow { font-size: 11px; }
@@ -4162,3 +4161,46 @@ body[data-tab="settings"] .data-sec .data-err { margin: 9px 0 0; font-size: 11px
 .cal-card-one b { font-size: 28px; line-height: 1.05; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .cal-card-one span { font-size: 11px; line-height: 1.2; color: var(--muted); }
 html[data-theme="dark"] .cal-day.future .cring .tr { stroke: rgba(255,255,255,.08); }
+
+/* ===== functional rules, home screen only (proposal) =====
+   type 11/13/16/20/27 - weights 500/600/700 - radius 18 card, 999 pill, 12 inner
+   one drop shadow, on the floating bar only - one accent family, three neutrals */
+.hero-kicker, .hero-note, .hero-note-btn, .ring-core span, .hero-stats dt,
+.hero-stats dd small, .day .dow, .week-legend, .tmeta, .tsubs, .count, .tab-lbl,
+.days-month small { font-size: 11px; }
+.day .num, #ctaLabel, .ttitle { font-size: 13px; }
+.hero-stats dd { font-size: 16px; }
+.block-head h2 { font-size: 16px; }
+.block-head h2.days-month { font-size: 20px; }
+.ring-core b { font-size: 27px; }
+.ttitle { font-weight: 500; }
+.chip.counter b { font-weight: 700; }
+.hero, .week, .task, .tabbar { border-radius: 18px; }
+.count, .hero-note, .hero-note-btn, .days-today { border-radius: 999px; }
+.hero-cta, .day.on, .add, .add.add-inline, .mh-toggle { border-radius: 12px; }
+.hero { box-shadow: none; }
+.day .num, .day.s-done .num, .day.s-miss .num, .day.s-frozen .num, .day.s-planned .num { color: var(--ink); }
+.count, .chip.counter, .notif, .mh-toggle, .tab { color: var(--muted); }
+.hero-note, .hero-note-btn { color: #8fb0a4; }
+.hero-cta { background: var(--brand-tint); }
+.hero-cta:not(.is-run):not(.is-paused) #ctaLabel { color: var(--brand-deep); }
+
+/* ===== 4px spacing grid, home screen only (proposal 2) =====
+   every gap, padding and margin snaps to 4 / 8 / 12 / 16 / 24 */
+.page-head.day-head { margin: 0 0 8px; }
+.hero-top { gap: 12px; }
+.hero-note, .hero-note-btn { padding: 4px 8px; }
+.hero-stats { margin: 8px 0 0; }
+.hero-stats dd { margin: 4px 0 0; }
+.ring-core { gap: 4px; }
+.hero-cta { gap: 8px; }
+.week { padding: 4px 6px; gap: 0; }
+.day { padding: 4px 0; }
+.week-legend { margin: 4px 0 0; gap: 4px 12px; }
+/* .block rhythm at this screen height is 12px, already a multiple of 4, left as is */
+.block-head { margin: 0 0 8px; }
+.tasklist { gap: 8px; }
+.task-row { padding: 8px 12px; gap: 8px; }
+.tmeta { gap: 8px; }
+/* the selected day keeps its white number on the dark pill */
+.day.on .num, .day.on .dow { color: #fff; }
