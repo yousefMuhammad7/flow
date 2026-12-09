@@ -263,6 +263,23 @@
     day_end_empty: ["اليوم خلص من غير ولا دقيقة، عادي", "مفيش حاجة متسجلة، ومفيش حاجة ضاعت", "نام واقفل اليوم، بكرة صفحة جديدة", "لو تعبان للآخر، النوم راحة مش تقصير", "مش كل يوم شغل، وده طبيعي"],
     encourage: ["انت أقرب ما تكون، كمّل بس", "شغل صغير كل يوم بيجمع لرقم كبير", "الـSOC مش بعيدة، كل صفحة بتقربك", "انا معاك، لو قعدت تقرا بصوت واطي", "اللي بتعمله استثمار، مش مذاكرة وبس"]
   };
+  /* short Arabic headings, two or three per situation, so the line on top
+     changes with the line under it instead of repeating. The plan and the
+     midnight slot keep one fixed heading each. */
+  const NOTIF_TITLE_COPY = {
+    session_start: ['يلا نبدأ', 'وقت القعدة', 'خمس دقايق بس'],
+    mid_session: ['كمّل زي ما انت', 'نص الطريق', 'فاضل شوية'],
+    no_session_today: ['اليوم لسه فاضي', 'عشر دقايق تكفي', 'نبدأ من هنا'],
+    missed_two_days: ['وحشتنا', 'نرجع تاني', 'الخطة مستنياك'],
+    streak_at_risk: ['الاستريك في خطر', 'دقيقة واحدة تكفي', 'متكسرش السلسلة'],
+    streak_milestone: ['الاستريك بيكبر', 'رقم يستاهل', 'شغل نضيف'],
+    task_due: ['تاسك مستنيك', 'مهمة النهارده', 'خد التاسك ده'],
+    evening_plan: ['خطة بكرة'],
+    day_end_empty: ['اليوم خلص', 'عادي، بكرة أحسن', 'اقفل اليوم'],
+    encourage: ['كمّل بس', 'انت قريب', 'خطوة صغيرة']
+  };
+  const NOTIF_TITLE_LATE = 'قبل النوم';
+  function notifTitleCopy(sit) { const a = NOTIF_TITLE_COPY[sit]; return Array.isArray(a) && a.length ? a : null; }
   function notifCopy(sit) { const a = NOTIF_COPY[sit]; return Array.isArray(a) && a.length ? a : null; }
   function notifAnchor() {
     const s = store.settings || (store.settings = {});
@@ -276,14 +293,20 @@
   }
   /* one line per situation, in turn: the stored index moves one step per day,
      and each further occurrence in the same payload steps on from there */
-  function notifLine(sit, k) {
+  /* the heading and the line step together: the same index that picks the line
+     picks its heading, so a heading never lands on a line it does not fit */
+  function notifPick(sit, k) {
     const lines = notifCopy(sit);
-    if (!lines) return '';
+    if (!lines) return null;
     const a = notifAnchor();
     const days = Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(a.day)) / 86400000));
     const base = ((Number(a.idx[sit]) || 0) + days) % lines.length;
-    return lines[(base + (Number(k) || 0)) % lines.length];
+    const i = (base + (Number(k) || 0)) % lines.length;
+    const titles = notifTitleCopy(sit);
+    return { line: lines[i], title: titles ? titles[i % titles.length] : '' };
   }
+  function notifLine(sit, k) { const p = notifPick(sit, k); return p ? p.line : ''; }
+  function notifTitle(sit, k) { const p = notifPick(sit, k); return p ? p.title : ''; }
   function dayShift(key, n) {
     const d = new Date(String(key) + 'T12:00:00');
     d.setDate(d.getDate() + n);
@@ -381,12 +404,15 @@
       nextTimes(slot, 7).forEach((t, k) => {
         const item = items.length ? items[(si * 7 + k) % items.length] : null;
         const task = open.length ? open[k % open.length] : null;
+        const sit = studySituation(slot, t.ms);
+        const kk = nextK(sit);
+        const lateSlot = Number(String(slot).split(':')[0]) === 0;
         alarms.push({
           at: t.ms,
           tag: 'flow:study:' + slot,
           kind: 'study',
-          title: 'Study item',
-          body: feedLine(item) || notifLine(studySituation(slot, t.ms), nextK(studySituation(slot, t.ms))),
+          title: lateSlot ? NOTIF_TITLE_LATE : notifTitle(sit, kk),
+          body: feedLine(item) || notifLine(sit, kk),
           open: '#/tasks',
           minutes: Math.round(sess),
           taskId: String((task && task.id) || ''),
@@ -402,12 +428,13 @@
       nextTimes(slot, 7).forEach((t, k) => {
         const sit = studySituation(slot, t.ms);
         const task = open.length ? open[k % open.length] : null;
+        const kk = nextK(sit);
         alarms.push({
           at: t.ms,
           tag: 'flow:hour:' + t.day + ':' + slot,
           kind: 'hour',
-          title: 'Flow',
-          body: notifLine(sit, nextK(sit)),
+          title: notifTitle(sit, kk),
+          body: notifLine(sit, kk),
           open: '#/tasks',
           minutes: 0,
           taskId: String((task && task.id) || ''),
@@ -420,7 +447,7 @@
         at: t.ms,
         tag: 'flow:plan:' + planSlot(),
         kind: 'plan',
-        title: 'Daily plan',
+        title: notifTitle('evening_plan', k),
         body: notifLine('evening_plan', k),
         open: '#/tasks',
         minutes: 0,
@@ -3564,7 +3591,7 @@
     try {
       const a = (nativePayload().alarms || []).filter(x => x.at > Date.now()).sort((x, y) => x.at - y.at);
       const f = a[0];
-      if (f && f.body) return { title: f.title || 'Flow', body: f.body, at: f.at };
+      if (f && f.body) return { title: f.title || notifTitle('encourage', 0), body: f.body, at: f.at };
     } catch (e) {}
     return null;
   }
@@ -3577,8 +3604,8 @@
       at: Date.now() + 35000,
       tag: 'flow:test:' + Date.now(),
       kind: 'test',
-      title: (real && real.title) || 'Flow',
-      body: (real && real.body) || 'This is what a nudge looks like. You are all set.',
+      title: (real && real.title) || notifTitle('encourage', 0),
+      body: (real && real.body) || notifLine('encourage', 0),
       open: '#/tasks',
       minutes: 0,
       taskId: '',
@@ -3617,7 +3644,7 @@
     if (!('Notification' in window)) { toast('This browser cannot show notifications'); return; }
     if (Notification.permission !== 'granted') { askPush(); return; }
     const real = nextAlarmLine();
-    showNotification((real && real.title) || 'Flow', (real && real.body) || 'This is what a nudge looks like. You are all set.').then(() => toast('Test notification sent'));
+    showNotification((real && real.title) || notifTitle('encourage', 0), (real && real.body) || notifLine('encourage', 0)).then(() => toast('Test notification sent'));
   }
 
   function checkEvening() {
