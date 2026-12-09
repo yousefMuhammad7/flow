@@ -467,6 +467,13 @@ a { color: inherit; }
 }
 .hero-cta.is-run .cta-play { display: none; }
 .hero-cta.is-run .cta-stop { display: block; }
+/* a paused session holds still and goes amber, the same as the session bar */
+.hero-cta.is-paused {
+  background: transparent;
+  color: #e2a760;
+  box-shadow: inset 0 0 0 1.5px rgba(226, 167, 96, .55);
+}
+.ring.paused .ring-fill { stroke: #e2a760; }
 
 /* ── blocks ──────────────────────────────────────────────── */
 .block { margin-top: 22px; }
@@ -3734,6 +3741,7 @@ html[data-theme="dark"] .duck-tap { background: rgba(16, 29, 25, .82) !important
 .tp-go:active { transform: scale(.97); }
 .tp-go.is-run { background: var(--brand-tint); color: var(--brand-deep); }
 .tp-go.is-run:hover { background: var(--brand); color: #06241c; }
+.tp-go.is-paused, .tp-go.is-paused:hover { background: var(--amber-tint); color: var(--amber); }
 .tp-foot {
   display: flex;
   align-items: center;

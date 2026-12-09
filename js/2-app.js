@@ -1050,6 +1050,7 @@
         }
         syncFocusPause();
         updateTimer();
+        render();
       }
       paintLive();
       return;
@@ -1254,10 +1255,17 @@
     const pct = l ? livePct() : (running && running.total ? Math.max(0, Math.min(100, (1 - localMs / running.total) * 100)) : 0);
     const put = (el, txt) => { if (el && el.textContent !== txt) el.textContent = txt; };
     if (running) {
+      const pz = !!running.paused;
       const num = document.getElementById('ringNum');
       if (num) { put(num, localClk); num.classList.add('time'); }
+      const cap = document.getElementById('ringCap');
+      if (cap && /^(paused|remaining)$/.test(String(cap.textContent || '').trim())) put(cap, pz ? 'paused' : 'remaining');
+      const cta = document.getElementById('cta');
+      if (cta) cta.classList.toggle('is-paused', pz);
+      const heroRing = document.querySelector('.hero .ring');
+      if (heroRing) heroRing.classList.toggle('paused', pz);
       const label = document.getElementById('ctaLabel');
-      if (label) put(label, (localMs > 0 ? 'Back to focus · ' : 'Logging · ') + localClk);
+      if (label) put(label, (pz ? 'Paused · ' : localMs > 0 ? 'Back to focus · ' : 'Logging · ') + localClk);
       const fc = document.getElementById('focusClock');
       if (fc) put(fc, localClk);
       const fb = document.getElementById('focusBar');
@@ -2196,6 +2204,7 @@
     const p = g > 0 ? Math.min(1, min / g) : 0;
     const isToday = dateStr === TODAY;
     const showTimer = running && isToday;
+    const isPaused = !!showTimer && !!running.paused;
     const note = !isToday ? 'Viewing ' + shortDate(dateStr)
       : !tasks.length ? 'Nothing planned yet'
       : open === 0 ? 'All tasks done'
@@ -2225,10 +2234,10 @@
         <div><dt>Sessions</dt><dd id="lgSessions">${sessions}</dd></div>
         <div><dt>Tasks</dt><dd>${done}<small>/${tasks.length}</small></dd></div>
       </dl>
-      <button class="hero-cta${showTimer ? ' is-run' : ''}" data-act="start" id="cta">
+      <button class="hero-cta${showTimer ? ' is-run' : ''}${isPaused ? ' is-paused' : ''}" data-act="start" id="cta">
         ${icon('play').replace('class="ic"', 'class="ic cta-play"')}
         ${icon('stop').replace('class="ic"', 'class="ic cta-stop"')}
-        <span id="ctaLabel">${showTimer ? 'Back to focus · ' + clock(remainingMs()) : isToday ? 'Start ' + SESSION_MIN + ' min' : 'Back to today'}</span>
+        <span id="ctaLabel">${showTimer ? (isPaused ? 'Paused · ' : 'Back to focus · ') + clock(remainingMs()) : isToday ? 'Start ' + SESSION_MIN + ' min' : 'Back to today'}</span>
       </button>
     </section>`;
   }
@@ -2809,9 +2818,9 @@
             <b id="ringNum">${running ? clock(remainingMs()) : SESSION_MIN + ':00'}</b>
             <span id="ringCap">${cap}</span>
           </div>
-          <button class="tp-go${running ? ' is-run' : ''}" data-act="desk-start" id="cta">
+          <button class="tp-go${running ? ' is-run' : ''}${running && running.paused ? ' is-paused' : ''}" data-act="desk-start" id="cta">
             ${icon(running ? 'chev' : 'play')}
-            <span id="ctaLabel">${running ? 'Back to focus · ' + clock(remainingMs()) : 'Start ' + SESSION_MIN + ' min'}</span>
+            <span id="ctaLabel">${running ? (running.paused ? 'Paused · ' : 'Back to focus · ') + clock(remainingMs()) : 'Start ' + SESSION_MIN + ' min'}</span>
           </button>
         </div>
         <div class="tp-foot">
@@ -6163,7 +6172,7 @@
     const left = remainingMs();
     if (S.date === TODAY && S.tab === 'tasks') {
       const cap = $('#ringCap');
-      if (cap) cap.textContent = 'remaining';
+      if (cap) cap.textContent = running.paused ? 'paused' : 'remaining';
       const segMin = running.paused ? 0 : Math.max(0, Date.now() - (running.segStart || Date.now())) / 60000;
       const leftMin = Math.max(0, goal() - Math.round(minutesOn(TODAY) + segMin));
       const le = $('#lgLeft');
