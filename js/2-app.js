@@ -1022,6 +1022,7 @@
         const slotKey = String(slotTimes[i]);
         let pick = null;
         const held = bySlot[slotKey];
+        let armed = held;
         if (held) {
           for (let j = 0; j < feed.length; j++) {
             const it = feed[j] || {};
@@ -1035,6 +1036,7 @@
               if (cs.pend[j] && String(cs.pend[j].slot || '') === slotKey) { cs.pend.splice(j, 1); break; }
             }
             delete booked[held.id];
+            armed = null;
           }
         }
         if (!pick) {
@@ -1066,7 +1068,7 @@
           dayKey: TODAY
         });
         booked[pick.id] = 1;
-        if (!held) cs.pend.push({ id: pick.id, at: slotAt, slot: slotKey });
+        if (!armed) cs.pend.push({ id: pick.id, at: slotAt, slot: slotKey });
       }
       cardsSave(cs);
     }
