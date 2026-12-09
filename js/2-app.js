@@ -3865,7 +3865,7 @@
         ${presyncHas() ? `<button class="data-row warm" data-act="sync-undo"><span class="rt"><b>Go back to before the last sync</b><small>Puts this device back the way it was</small></span>${icon('chev')}</button>` : ''}
         ${presyncHas() ? `<button class="data-row" data-act="sync-undo-notes"><span class="rt"><b>Bring back notes from before the sync</b><small>Only the notes that are missing now</small></span>${icon('chev')}</button>` : ''}
         <button class="data-row" data-act="old-sync"><span class="rt"><b>Sync from the old app</b><small>Old app sync: ${esc(oldSyncLabel())}</small></span>${icon('chev')}</button>
-        <button class="data-row" data-act="reset"><span class="rt"><b class="dang">Replace everything</b><small>Clears Flow's copy and re-copies from your live app</small></span>${icon('chev')}</button>
+        <button class="data-row" data-act="reset"><span class="rt"><b class="dang">Replace everything</b><small>Clears this app's copy and re-copies from your live app</small></span>${icon('chev')}</button>
         <p class="data-foot">Replace never deletes anything from your other app.</p>
       </div>
     </div>
@@ -3885,7 +3885,7 @@
       <p class="set-hint">A server copy that has deletions but no rows is ignored instead of clearing this device.</p>
     </div>
 
-    <p class="set-about">Flow · Where I'm At</p>`;
+    <p class="set-about">Where I'm At</p>`;
   }
 
   /* the page build number is whatever the browser actually loaded */
@@ -4376,7 +4376,7 @@
     storeSource = 'derived';
     save();
     render();
-    toast('Flow now holds a fresh copy of the live app: ' + store.tasks.length + ' tasks, ' + (store.sessions || []).length + ' sessions' + (keptApps ? ', and your ' + keptApps + ' applications kept' : ''));
+    toast('Where I\'m At now holds a fresh copy of the live app: ' + store.tasks.length + ' tasks, ' + (store.sessions || []).length + ' sessions' + (keptApps ? ', and your ' + keptApps + ' applications kept' : ''));
   }
 
   function exportStore() {
@@ -6165,7 +6165,7 @@
     if (restoreNeeded() && S.tab !== 'settings') {
       $('#view').insertAdjacentHTML('afterbegin', `<section class="block"><div class="restore-card">
         <b>No data yet</b>
-        <p>Flow has nothing on this device. Restore a backup to bring your tasks, sessions, drafts and courses back.</p>
+        <p>Where I'm At has nothing on this device. Restore a backup to bring your tasks, sessions, drafts and courses back.</p>
         <button type="button" class="btn-main" data-act="restore">Restore a backup</button>
       </div></section>`);
     }
@@ -6269,7 +6269,7 @@
       if (a === 'reset') {
         askConfirm({
           title: 'Replace everything?',
-          body: "Flow clears its own copy on this device and copies it again from your live app. Anything you changed in Flow that the live app does not have will be gone. Nothing is deleted from your other app.",
+          body: "Where I'm At clears its own copy on this device and copies it again from your live app. Anything you changed in Where I'm At that the live app does not have will be gone. Nothing is deleted from your other app.",
           ok: 'Replace everything', cancel: 'Keep it', run: resetFlow
         });
         return;
@@ -6299,7 +6299,7 @@
       if (a === 'sync-undo') {
         askConfirm({
           title: 'Go back to before the last sync?',
-          body: 'This device goes back to the copy Flow kept before its first sync. Anything you added or changed here since then will be gone. Your other device is not touched.',
+          body: 'This device goes back to the copy Where I\'m At kept before its first sync. Anything you added or changed here since then will be gone. Your other device is not touched.',
           ok: 'Go back', cancel: 'Keep it', run: presyncRestore
         });
         return;
@@ -6343,7 +6343,7 @@
       if (dataEl.dataset.act === 'export') { exportStore(); return; }
       askConfirm({
         title: 'Replace everything?',
-        body: "Flow clears its own copy on this device and copies it again from your live app. Anything you changed in Flow that the live app does not have will be gone. Nothing is deleted from your other app.",
+        body: "Where I'm At clears its own copy on this device and copies it again from your live app. Anything you changed in Where I'm At that the live app does not have will be gone. Nothing is deleted from your other app.",
         ok: 'Replace everything', cancel: 'Keep it', run: resetFlow
       });
       return;
