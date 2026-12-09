@@ -256,9 +256,9 @@
     mid_session: ["لسه فاضل شوية، وانت ماشي صح", "نص الطريق خلص، كمّل عادي", "خد نفس وارجع تاني بنفس التركيز", "البطة بتقولك كمّل، وانا كمان", "الشغل اللي بتعمله دلوقتي هو الفرق"],
     no_session_today: ["النهارده لسه مفيهوش ولا دقيقة، نبدأ؟", "اليوم فاضي من المذاكرة، عشر دقايق تكفي", "لو مش قادر تذاكر، افتح بس واقعد", "لسه في وقت، ابدأ بأي فيديو قصير", "يومك لسه أبيض، نلوّنه شوية؟"],
     missed_two_days: ["وحشتنا، يومين عدّوا من غير ما نقعد", "مش مشكلة، ابدأ من غير ما تحاسب نفسك", "الجلسة الجديدة بتمسح اللي فات", "رجوعك أهم من الغيبة، يلا بينا", "الخطة لسه مستنياك زي ما هي"],
-    streak_at_risk: ["الاستريك محتاج دقايق بس النهارده", "خمس دقايق قبل ما اليوم يخلص ونسلم", "بلاش نكسر السلسلة، دقيقة واحدة تكفي", "الاستريك واقف على آخر نفس، الحق أنقذه", "فاضل شوية على نص الليل، الحقها"],
+    streak_at_risk: ["النهارده لسه مفيهوش دقايق، والسلسلة لسه واقفة", "لو ناوي تكمّل السلسلة، لسه فيه وقت النهارده", "دقايق قليلة النهارده تكفي عشان السلسلة تفضل زي ما هي", "السلسلة مش هتقع لوحدها، بس محتاجة دقايق منك النهارده", "لسه فيه وقت قبل ما اليوم يقفل، والسلسلة مستنياك"],
     streak_milestone: ["خمس أيام ورا بعض، شغل نضيف يسطا", "عشرة أيام، الاستريك بقى ليه شخصية", "خمسطاشر يوم ورا بعض، ده مش صدفة", "شهر كامل، الاستريك ده بقى حديد", "الرقم ده مكتوب باسمك، متسيبهوش"],
-    task_due: ["عندك تاسك النهارده، والوقت بيجري", "التاسك بتاع النهارده لسه واقف مستنيك", "خد التاسك ده الأول، وبعدها ريّح", "مهمة واحدة بس النهارده، تقدر عليها", "التاسك ده نص ساعة وخلاص، يلا"],
+    task_due: ["في تاسك مستنيك النهارده، ابدأ بيه لو تحب", "التاسك بتاع النهارده لسه واقف مستنيك", "خد التاسك ده الأول، وبعدها ريّح", "مهمة واحدة بس النهارده، تقدر عليها", "التاسك ده نص ساعة وخلاص، يلا"],
     evening_plan: ["الساعة تسعة، نرتب بكرة سوا؟", "يلا نكتب خطة بكرة قبل ما تنام", "بكرة عايز إيه؟ اكتبه في دقيقة", "خطة الليل هي اللي بتخلي الصبح أسهل", "قعدة التسعة الصغيرة، خمس دقايق وخلصنا"],
     day_end_empty: ["اليوم خلص من غير ولا دقيقة، عادي", "مفيش حاجة متسجلة، ومفيش حاجة ضاعت", "نام واقفل اليوم، بكرة صفحة جديدة", "لو تعبان للآخر، النوم راحة مش تقصير", "مش كل يوم شغل، وده طبيعي"],
     encourage: ["انت أقرب ما تكون، كمّل بس", "شغل صغير كل يوم بيجمع لرقم كبير", "الـSOC مش بعيدة، كل صفحة بتقربك", "انا معاك، لو قعدت تقرا بصوت واطي", "اللي بتعمله استثمار، مش مذاكرة وبس"]
@@ -271,7 +271,7 @@
     mid_session: ['كمّل زي ما انت', 'نص الطريق', 'فاضل شوية'],
     no_session_today: ['اليوم لسه فاضي', 'عشر دقايق تكفي', 'نبدأ من هنا'],
     missed_two_days: ['وحشتنا', 'نرجع تاني', 'الخطة مستنياك'],
-    streak_at_risk: ['الاستريك في خطر', 'دقيقة واحدة تكفي', 'متكسرش السلسلة'],
+    streak_at_risk: ['لسه فيه وقت', 'السلسلة لسه واقفة', 'دقايق بسيطة'],
     streak_milestone: ['الاستريك بيكبر', 'رقم يستاهل', 'شغل نضيف'],
     task_due: ['تاسك مستنيك', 'مهمة النهارده', 'خد التاسك ده'],
     evening_plan: ['خطة بكرة'],
@@ -408,20 +408,26 @@
   /* which line a study nudge carries when there is no card to show; only for
      the next 12 hours, because Flow cannot know how a later day will go */
   function studySituation(slot, ms) {
-    if (ms - Date.now() > 12 * 3600 * 1000) return 'encourage';
     const mins = minutesOn(TODAY);
-    const goalMin = Number((store.settings || {}).dayGoalMin) || 120;
     const open = (store.tasks || []).filter(t => t.date === TODAY && !t.done);
     const lateSlot = Number(String(slot).split(':')[0]) === 0;
-    if (lateSlot) {
-      if (mins <= 0) return 'day_end_empty';
-      return mins < goalMin ? 'streak_at_risk' : 'encourage';
-    }
+    /* a line that talks about today's numbers is only trusted for the next few
+       hours: the payload carries a week of alarms, and a day can change under a
+       line that was written this morning. Anything further out says nothing
+       about his numbers at all. */
+    if (ms - Date.now() > 4 * 3600 * 1000) return 'encourage';
+    if (lateSlot) return mins <= 0 ? 'day_end_empty' : 'encourage';
     if (mins <= 0) {
       const y = minutesOn(dayShift(TODAY, -1));
-      return (y <= 0 && streak() === 0) ? 'missed_two_days' : 'no_session_today';
+      if (y <= 0 && streak() === 0) return 'missed_two_days';
+      /* the streak is only ever at risk while today is still empty, the streak
+         is real, and enough of the day is left to save it */
+      const end = new Date();
+      end.setHours(24 + dayStartHour(), 0, 0, 0);
+      if (streak() > 0 && ms <= end.getTime() - 20 * 60000) return 'streak_at_risk';
+      return 'no_session_today';
     }
-    if (mins < goalMin && streak() > 0) return 'streak_at_risk';
+    /* minutes are already logged today, so nothing is at risk and nothing warns */
     return open.length ? 'task_due' : 'encourage';
   }
   let nativeJson = '';
