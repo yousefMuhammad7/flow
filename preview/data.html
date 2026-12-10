@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ar" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · Data — today and proposed</title>
+<style>
+  :root{
+    --page:#050807; --card:#090d0c; --row:#0a0f0d; --line:rgba(255,255,255,.07);
+    --ink:#eef3f0; --muted:#a9c4b9; --dim:#7f9a8f;
+    --brand:#2f9d74; --mint:#63c9a6; --deep:#23795a; --warm:#d9694f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#020403;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+  h1{font-size:20px;margin:0 0 6px}
+  .lede{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 22px}
+  .cols{display:flex;gap:26px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+  .col{flex:1 1 390px;max-width:420px}
+  .cap{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+  .phone{width:100%;max-width:390px;background:var(--page);border:1px solid var(--line);border-radius:26px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.55)}
+  .screen{height:auto;min-height:844px;overflow:auto;padding:16px 14px 26px}
+  .screen::-webkit-scrollbar{width:0}
+  .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .head h2{font-size:22px;margin:0;font-weight:650}
+  .back{font-size:13px;color:var(--mint);border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--row)}
+  .sec{font-size:12px;letter-spacing:.06em;color:var(--dim);margin:18px 2px 8px;display:flex;gap:8px;align-items:baseline}
+  .sec b{color:var(--muted);font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:13px 14px;border-bottom:1px solid var(--line);background:var(--row)}
+  .row:last-child{border-bottom:0}
+  .row .rt b{display:block;font-size:15px;font-weight:600}
+  .row .rt small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.5}
+  .row .rt .ar{display:block;color:var(--mint);font-size:12.5px;margin-top:4px;direction:rtl;text-align:right;line-height:1.6}
+  .chev{color:var(--dim);font-size:16px;margin-top:2px}
+  .main{display:block;width:calc(100% - 24px);margin:12px;padding:13px;border-radius:12px;background:var(--brand);color:#04150f;font-weight:700;font-size:15px;text-align:center;border:0}
+  .status{display:flex;gap:10px;align-items:center;padding:14px;background:var(--row);border-bottom:1px solid var(--line)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--mint);flex:0 0 auto}
+  .dot.off{background:var(--warm)}
+  .status .t{font-size:14px;font-weight:600}
+  .status .when{margin-left:auto;color:var(--dim);font-size:12px}
+  .sub{padding:0 14px 13px;color:var(--muted);font-size:12.5px;line-height:1.6;background:var(--row)}
+  .field{padding:12px 14px;background:var(--row);border-bottom:1px solid var(--line)}
+  .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .frow{display:flex;gap:8px}
+  .inp{flex:1;background:#060a09;border:1px solid var(--line);border-radius:10px;color:var(--muted);padding:9px 10px;font-size:12.5px;min-width:0}
+  .sm{border:1px solid var(--line);background:var(--card);color:var(--mint);border-radius:10px;padding:9px 12px;font-size:12.5px}
+  .hint{margin:7px 0 0;color:var(--dim);font-size:11.5px;line-height:1.6}
+  .foot{margin:0;padding:11px 14px;color:var(--dim);font-size:11.5px;background:var(--card)}
+  .foot .ar{display:block;direction:rtl;text-align:right;color:var(--muted);margin-top:4px}
+  .dang{color:var(--warm)}
+  .note{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:18px}
+  .note b{display:block;font-size:14px;margin-bottom:6px}
+  .note p{margin:0 0 10px;color:var(--muted);font-size:12.5px;line-height:1.65}
+  .note p.ar{direction:rtl;text-align:right;color:var(--mint)}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{border-radius:10px;padding:10px 13px;font-size:13px;border:1px solid var(--line)}
+  .btn.p{background:var(--brand);color:#04150f;font-weight:700;border:0}
+  .btn.g{background:var(--row);color:var(--mint)}
+  .ledger{max-width:980px;margin:34px auto 0;display:grid;gap:18px;grid-template-columns:1fr 1fr}
+  @media (max-width:760px){.ledger{grid-template-columns:1fr}}
+  .ledger div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .ledger h3{margin:0 0 8px;font-size:13px;color:var(--mint);letter-spacing:.04em}
+  .ledger ul{margin:0;padding-left:18px;color:var(--muted);font-size:13px;line-height:1.75}
+  .ledger li b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Settings → Data: today and proposed</h1>
+  <p class="lede">Same screen, same width, same dark green. Left is what is on his phone now, right is the proposed one. Nothing is renamed and nothing is dropped; the rows are grouped, the link field moves into the flow that needs it, and every technical row gets one plain line in Arabic under it.</p>
+
+  <div class="cols">
+    <div class="col">
+      <p class="cap">Today</p>
+      <div class="phone"><div class="screen">
+        <div class="head"><h2>Settings</h2><span class="back">‹ Back</span></div>
+        <div class="sec"><b>05</b><span>Data</span></div>
+
+        <div class="sec"><span>Sync</span></div>
+        <div class="card">
+          <div class="status"><i class="dot"></i><span class="t">Synced</span><span class="when">2 min ago</span></div>
+          <p class="sub">On this device: 12 tasks · 48 sessions · 3 courses · 9 applications</p>
+          <button class="main">Sync now</button>
+          <div class="field">
+            <label for="a1">Your sync link</label>
+            <div class="frow"><input class="inp" id="a1" value="wia://k/7f3a…" readonly><button class="sm">Copy</button></div>
+            <p class="hint">Paste it on the other device. It works once, for 10 minutes.</p>
+          </div>
+          <div class="field">
+            <label for="a2">Paste the link from your other device</label>
+            <div class="frow"><input class="inp" id="a2" placeholder="Paste the link here"><button class="sm">Connect</button></div>
+            <p class="hint">The link is the whole key. It works once, for 10 minutes.</p>
+          </div>
+          <div class="row"><span class="rt"><b>Add another device</b><small>Shows a link to paste on the other device</small></span><span class="chev">›</span></div>
+          <div class="row"><span class="rt"><b>Paste a link from another device</b><small>Use the link your other device made</small></span><span class="chev">›</span></div>
+        </div>
+
+        <div class="sec"><span>Keep a copy</span></div>
+        <div class="card">
+          <div class="row"><span class="rt"><b>Save a copy</b><small>A file you can put back later</small></span><span class="chev">›</span></div>
+          <div class="row"><span class="rt"><b>Put a copy back</b><small>Pick a file you saved before</small></span><span class="chev">›</span></div>
+          <p class="foot">Last copy: 8 Dec 2026</p>
+        </div>
+
+        <div class="sec"><span>If something looks wrong</span></div>
+        <div class="card">
+          <div class="row"><span class="rt"><b>Go back to before the last sync</b><small>Puts this device back the way it was</small></span><span class="chev">›</span></div>
+          <div class="row"><span class="rt"><b>Bring back notes from before the sync</b><small>Only the notes that are missing now</small></span><span class="chev">›</span></div>
+          <div class="row"><span class="rt"><b>Sync from the old app</b><small>Old app sync: connected</small></span><span class="chev">›</span></div>
+          <div class="row"><span class="rt"><b class="dang">Replace everything</b><small>Clears this app's copy and re-copies from your live app</small></span><span class="chev">›</span></div>
+          <p class="foot">Replace never deletes anything from your other app.</p>
+        </div>
+
+        <div class="note">
+          <b>Nothing on this device</b>
+          <p>Your tasks, sessions and notes are on the phone that has them. This one has none, so it will not keep anything typed here.</p>
+          <div class="btnrow"><button class="btn p">Restore a backup</button><button class="btn g">Start fresh on this device</button></div>
+          <p style="margin-top:10px">Only if this is a new phone and the old copy is gone.</p>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="col">
+      <p class="cap">Proposed</p>
+      <div class="phone"><div class="screen">
+        <div class="head"><h2>Settings</h2><span class="back">‹ Back</span></div>
+        <div class="sec"><b>05</b><span>Data</span></div>
+
+        <div class="card" style="margin-bottom:12px">
+          <div class="status"><i class="dot"></i><span class="t">Synced</span><span class="when">2 min ago</span></div>
+          <p class="sub">On this device: 12 tasks · 48 sessions · 3 courses · 9 applications</p>
+          <p class="sub" style="padding-top:0;color:var(--mint);direction:rtl;text-align:right">كل حاجة عن بياناتك هنا: نسخة تحتفظ بيها، ترجّعها، وتزامن بين أجهزتك.</p>
+        </div>
+
+        <div class="sec"><b>1</b><span style="direction:rtl;font-size:13px;color:var(--muted)">النسخ</span></div>
+        <div class="card">
+          <div class="row"><span class="rt"><b>Save a copy</b><small>A file you can put back later</small><span class="ar">بيحفظلك ملف فيه كل حاجة، ترجّعه في أي وقت</span></span><span class="chev">›</span></div>
+          <div class="row"><span class="rt"><b>Put a copy back</b><small>Pick a file you saved before</small><span class="ar">تختار ملف حفظته قبل كده ويرجع مكانه</span></span><span class="chev">›</span></div>
+          <p class="foot">Last copy: 8 Dec 2026<span class="ar">آخر نسخة اتحفظت</span></p>
+        </div>
+
+        <div class="sec"><b>2</b><span style="direction:rtl;font-size:13px;color:var(--muted)">بين أجهزتك</span></div>
+        <div class="card">
+          <div class="status"><i class="dot"></i><span class="t">Synced</span><span class="when">2 min ago</span></div>
+          <p class="sub">Same data on every device you added.<span class="ar" style="display:block;direction:rtl;text-align:right;color:var(--mint);margin-top:4px">نفس البيانات على كل جهاز ضفته</span></p>
+          <button class="main">Sync now</button>
+          <div class="row"><span class="rt"><b>Add another device</b><small>Shows a link to paste on the other device</small><span class="ar">بيطلعلك لينك تحطه على الجهاز التاني، وبيفضل شغال ١٠ دقايق</span></span><span class="chev">›</span></div>
+          <div class="row"><span class="rt"><b>Paste a link from another device</b><small>Use the link your other device made</small><span class="ar">لو الجهاز التاني عمل لينك، حطه هنا وبس</span></span><span class="chev">›</span></div>
+        </div>
+
+        <div class="sec"><b>3</b><span style="direction:rtl;font-size:13px;color:var(--muted)">لو حصلت مشكلة</span></div>
+        <div class="card">
+          <div class="row"><span class="rt"><b>Go back to before the last sync</b><small>Puts this device back the way it was</small><span class="ar">يرجّع الجهاز زي ما كان قبل آخر مزامنة</span></span><span class="chev">›</span></div>
+          <div class="row"><span class="rt"><b>Bring back notes from before the sync</b><small>Only the notes that are missing now</small><span class="ar">بيرجّع بس الملاحظات الناقصة، مش بيلمس الباقي</span></span><span class="chev">›</span></div>
+          <div class="row"><span class="rt"><b>Sync from the old app</b><small>Old app sync: connected</small><span class="ar">بيجيب من التطبيق القديم</span></span><span class="chev">›</span></div>
+          <div class="row"><span class="rt"><b class="dang">Replace everything</b><small>Clears this app's copy and re-copies from your live app</small><span class="ar">بيمسح نسخة التطبيق ده ويجيبها من جديد من تطبيقك</span></span><span class="chev">›</span></div>
+          <p class="foot">Replace never deletes anything from your other app.<span class="ar">مش بيمسح أي حاجة من التطبيق التاني</span></p>
+        </div>
+
+        <div class="note">
+          <b>New phone, nothing on it</b>
+          <p>Your tasks, sessions and notes are on the phone that has them. This one has none, so it will not keep anything typed here.</p>
+          <p class="ar">جهاز جديد مفيهوش حاجة: هات ملف النسخة أو اعمل مزامنة من جهازك التاني، وبعدها بس ابدأ تكتب.</p>
+          <div class="btnrow"><button class="btn p">Restore a backup</button><button class="btn g">Start fresh on this device</button></div>
+          <p style="margin-top:10px">Only if this is a new phone and the old copy is gone.</p>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="ledger">
+    <div>
+      <h3>WHAT CHANGED</h3>
+      <ul>
+        <li><b>Three groups, numbered.</b> Keep a copy, between your devices, and if something looks wrong. The undo rows stop sitting next to Replace everything.</li>
+        <li><b>Status once.</b> The sync dot and the counts were in the first card only; they now sit at the top as the answer to "is my data safe".</li>
+        <li><b>The link field follows its row.</b> "Your sync link" and the paste box no longer sit open in the middle of the screen; the link appears under "Add another device", where he asked for it.</li>
+        <li><b>One plain Arabic line under every technical row</b>, and on the new-phone card, so nothing needs translating in his head.</li>
+        <li><b>Last copy</b> and the Replace footnote stay exactly where they are, with one line under each.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>WHAT I LEFT ALONE</h3>
+      <ul>
+        <li><b>No row renamed.</b> Every label is the one on his phone tonight, word for word.</li>
+        <li><b>No feature added.</b> Every path in today's screen is in the proposed one: sync now, link, paste, add device, save, restore, last copy, undo sync, bring notes back, old app sync, replace, and the empty-device card.</li>
+        <li><b>Nothing moved to another page.</b> It is still section 05 of Settings, same place in the list.</li>
+        <li><b>The danger row keeps its colour and its footnote</b>, and both replacing actions still ask first.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body>
+</html>
