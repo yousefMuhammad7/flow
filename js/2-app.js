@@ -8441,7 +8441,10 @@
       try { localStorage.setItem(PLAN2_BACKUP, JSON.stringify(store)); } catch (e) {}
       const nrm2 = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
       const PLAN2_TAGS = ['ccna', 'english', 'networks', 'book', 'sec504', 'windows server', 'study', 'course'];
-      const isPlanned2 = t => !!t && (isDayMarker(t)
+      /* a row he wrote after the rebuild shipped is his, never a leftover: the
+         cutoff is the minute this block first went live (11 Dec, 06:38 Cairo). */
+      const PLAN2_CUT = 1796963880000;
+      const isPlanned2 = t => !!t && !(Number(t.u || 0) > PLAN2_CUT) && (isDayMarker(t)
         || (!!t.feedId && PLAN_ID.test(String(t.feedId)))
         || PLAN2_TAGS.indexOf(nrm2(t.tag)) >= 0);
       if (!store.del || typeof store.del !== 'object') store.del = {};
@@ -8456,6 +8459,9 @@
       const park2 = iso(addDays(parseISO(TODAY), -1));
       (store.tasks || []).forEach(t => {
         if (!t || t.done || isPlanned2(t)) return;
+        /* only work that is not part of a plan gets parked: a study row he added
+           himself is his plan, and it stays on the day he put it */
+        if (PLAN2_TAGS.indexOf(nrm2(t.tag)) >= 0) return;
         if (t.date === TODAY) { t.date = park2; t.skipped = park2; t.u = Date.now(); }
       });
       const day2 = iso(addDays(parseISO(TODAY), 1));
@@ -8517,6 +8523,48 @@
         save();
       }
       localStorage.setItem(SEEDED_ONCE, String(Date.now()));
+    }
+  } catch (e) {}
+  /* Dec 11, he put MCSA video 18 on today himself. The plan moves to three on
+     today and two on tomorrow. Before any row is written, the day is checked for
+     the same work already there and skipped if it is, so his own row stays his
+     and nothing appears twice. Only a row this app created is ever removed. */
+  try {
+    const PLAN3_ONCE = 'wia.v3.plan2day3.20261211';
+    if (storeSource === 'flow' && !localStorage.getItem(PLAN3_ONCE)) {
+      const nrm3 = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (!store.del || typeof store.del !== 'object') store.del = {};
+      const appOwn = (store.tasks || []).filter(t => t && String(t.id) === 'v3-p2-3-20261211');
+      if (appOwn.length) {
+        appOwn.forEach(t => { store.del[String(t.id)] = Date.now(); });
+        store.tasks = (store.tasks || []).filter(t => String(t && t.id) !== 'v3-p2-3-20261211');
+      }
+      const tom3 = iso(addDays(parseISO(TODAY), 1));
+      const want3 = [
+        [TODAY, 'CCNA video 21'],
+        [TODAY, 'Book p.216-230'],
+        [TODAY, 'MCSA video 18'],
+        [tom3, 'CCNA video 22'],
+        [tom3, 'Book p.231-245']
+      ];
+      want3.forEach((w, i) => {
+        const key = nrm3(w[1]);
+        const onDay = (store.tasks || []).filter(t => t && t.date === w[0] && !t.skipped);
+        const there = onDay.some(t => {
+          const v = nrm3(t.title);
+          return v === key || (key.length >= 6 && v.indexOf(key) === 0);
+        });
+        if (there) return;
+        store.tasks.push({
+          id: 'v3-p3-' + (i + 1) + '-' + String(TODAY).replace(/-/g, ''),
+          title: w[1], tag: 'Study', date: w[0], notes: '', done: false, subs: [],
+          prio: 'medium', est: estChip(taskMinutes({ title: w[1] })), kind: '', link: '',
+          time: '', remind: 'off', repeat: 'never', repeatDays: [], repeatStart: '',
+          repeatEnd: '', src: 'plan2', feedId: '', u: Date.now()
+        });
+      });
+      save();
+      localStorage.setItem(PLAN3_ONCE, String(Date.now()));
     }
   } catch (e) {}
   try {
