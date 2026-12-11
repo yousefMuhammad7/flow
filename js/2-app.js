@@ -6974,39 +6974,87 @@
     if (t.feedId && PLAN_ID.test(String(t.feedId))) return true;
     return PLAN_TAGS.indexOf(String(t.tag || '').replace(/\s+/g, ' ').trim().toLowerCase()) >= 0;
   }
-  function shiftPlan() {
-    const open = (store.tasks || []).filter(t => t && t.date && !t.done && !t.skipped && isPlanRow(t));
-    if (!open.length) return [];
-    const tom = iso(addDays(parseISO(TODAY), 1));
-    const first = open.map(t => t.date).sort()[0];
-    if (first >= TODAY) {
-      const pulled = [];
-      open.forEach(t => {
-        if (t.date > tom) { pulled.push({ id: t.id, from: t.date }); t.date = tom; t.u = Date.now(); }
-      });
-      return pulled;
-    }
-    const delta = Math.round((parseISO(TODAY) - parseISO(first)) / 86400000);
-    const moves = [];
-    open.forEach(t => {
-      const d = iso(addDays(parseISO(t.date), delta));
-      const s = d > tom ? tom : d;
-      if (s !== t.date) { moves.push({ id: t.id, from: t.date }); t.date = s; t.u = Date.now(); }
+  /* ── three sources, one row each, every day ──────────────
+     His rule, Dec 11: the day always holds three rows, one from the book, one
+     from CCNA and one from MCSA. A source he finished moves on to its next item
+     the following day; a source he did not finish carries to the next day
+     unchanged; a day where nothing was finished carries all three and adds
+     nothing. Tomorrow is built from what he actually finished, never from the
+     calendar, and a source never has two rows on one day. */
+  const SOURCES = [
+    { key: 'ccna', name: 'CCNA', re: /^\s*ccna\s*video\s*(\d+)/i, floor: 21 },
+    { key: 'mcsa', name: 'MCSA', re: /^\s*mcsa\s*video\s*(\d+)/i, floor: 18 },
+    { key: 'book', name: 'Book', re: /^\s*book\s*p\.?\s*(\d+)\s*[-\u2013]\s*(\d+)/i, floor: 216 }
+  ];
+  const BOOK_BLOCK = 15;
+  function srcOf(t) {
+    const s = String((t && t.title) || '');
+    for (let i = 0; i < SOURCES.length; i++) { if (SOURCES[i].re.test(s)) return SOURCES[i].key; }
+    return '';
+  }
+  function srcNext(key) {
+    const def = SOURCES.filter(s => s.key === key)[0];
+    if (!def) return 0;
+    let high = 0;
+    (store.tasks || []).forEach(t => {
+      if (!t || srcOf(t) !== key) return;
+      const m = String(t.title || '').match(def.re);
+      if (!m) return;
+      const v = key === 'book' ? Number(m[2]) : Number(m[1]);
+      if (Number(v) > high) high = Number(v);
     });
-    return moves;
+    const stored = Number((store.src || {})[key]) || 0;
+    const base = key === 'book' ? (high ? high + 1 : 0) : (high ? high + 1 : 0);
+    return Math.max(base, stored, def.floor);
+  }
+  function sourceTitle(key, n) {
+    if (key === 'book') return 'Book p.' + n + '-' + (n + BOOK_BLOCK - 1);
+    if (key === 'ccna') return 'CCNA video ' + n;
+    return 'MCSA video ' + n;
+  }
+  function addSourceRow(key, date) {
+    const n = srcNext(key);
+    if (!store.src || typeof store.src !== 'object') store.src = {};
+    store.src[key] = key === 'book' ? n + BOOK_BLOCK : n + 1;
+    store.tasks = Array.isArray(store.tasks) ? store.tasks : [];
+    store.tasks.push({
+      id: 'v3-src-' + key + '-' + String(date).replace(/-/g, ''),
+      title: sourceTitle(key, n),
+      tag: key === 'book' ? 'Book' : (key === 'ccna' ? 'CCNA' : 'MCSA'),
+      date: date, notes: '', done: false, subs: [], prio: 'medium',
+      est: key === 'book' ? 25 : 60, kind: '', link: '', time: '', remind: 'off',
+      repeat: 'never', repeatDays: [], repeatStart: '', repeatEnd: '',
+      src: 'plan3', feedId: '', u: Date.now()
+    });
+  }
+  function rollSources() {
+    if (String(store.reconDay || '') === TODAY) return 0;
+    const prev = iso(addDays(parseISO(TODAY), -1));
+    if (!store.src || typeof store.src !== 'object') store.src = {};
+    let moved = 0;
+    SOURCES.forEach(def => {
+      const mine = (store.tasks || []).filter(t => t && !t.skipped && srcOf(t) === def.key);
+      if (mine.some(t => t.date === TODAY)) return;   // one row per source per day
+      const onPrev = mine.filter(t => t.date === prev);
+      if (!onPrev.length) { addSourceRow(def.key, TODAY); return; }
+      const done = onPrev.filter(t => t.done)[0];
+      if (done) { addSourceRow(def.key, TODAY); return; }
+      const row = onPrev[0];
+      row.date = TODAY;
+      row.u = Date.now();
+      moved++;
+    });
+    store.reconDay = TODAY;
+    const gone = expireOld();
+    save();
+    return moved + gone;
   }
   function reconcileMorning() {
     if (String(store.reconDay || '') === TODAY) return 0;
-    const moves = shiftPlan();
-    moves.forEach(m => {
-      const t = (store.tasks || []).find(x => x && x.id === m.id);
-      if (t && !Number(t.est)) t.est = estChip(taskMinutes(t));
-    });
-    store.reconDay = TODAY;
-    if (moves.length) { store.lastPlan = moves; S.lastPlan = moves; }
+    const moved = rollSources();
     const gone = expireOld();
     save();
-    return moves.length + gone;
+    return moved + gone;
   }
   /* ── a line from his worker becomes today's task ─────────
      the same list already writes the notification cards. A line never seen
@@ -8565,6 +8613,31 @@
       });
       save();
       localStorage.setItem(PLAN3_ONCE, String(Date.now()));
+    }
+  } catch (e) {}
+  /* Dec 11: the plan becomes three sources, one row each. Today keeps the three
+     rows already there, his own MCSA row included; anything this app had put on
+     a later day is removed, because a later day is now built on the morning it
+     arrives, from what he actually finished. */
+  try {
+    const SRC_ONCE = 'wia.v3.sources.20261211';
+    if (storeSource === 'flow' && !localStorage.getItem(SRC_ONCE)) {
+      if (!store.del || typeof store.del !== 'object') store.del = {};
+      const ahead = (store.tasks || []).filter(t => t && t.date > TODAY
+        && /^v3-p[23]-/.test(String(t.id)));
+      if (ahead.length) {
+        const ids = {};
+        ahead.forEach(t => { ids[String(t.id)] = 1; store.del[String(t.id)] = Date.now(); });
+        store.tasks = (store.tasks || []).filter(t => !ids[String(t && t.id)]);
+      }
+      SOURCES.forEach(def => {
+        const mine = (store.tasks || []).filter(t => t && !t.skipped && srcOf(t) === def.key);
+        if (mine.some(t => t.date === TODAY)) return;
+        addSourceRow(def.key, TODAY);
+      });
+      store.reconDay = TODAY;
+      save();
+      localStorage.setItem(SRC_ONCE, String(Date.now()));
     }
   } catch (e) {}
   try {
