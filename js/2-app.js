@@ -321,40 +321,94 @@
      scolding. The picker walks each pool, so the same sentence never lands twice
      running even when the state repeats. */
   const SPINE_COPY = {
-    pull: [
-      'يلا شوية مذاكرة؟',
-      'يلا يا معلم MCSA عشان نشتغل',
-      'نبدأ باللي قدامك؟',
-      'شوية كمان ونخلصها',
-      'يلا ناخد خطوة صغيرة'
+    task_due: [
+      { t: 'يلا نبدأ باللي قدامك', b: ['{task}', '{est} دقيقة'] },
+      { t: 'أول سطر في القايمة', b: ['{task}', '{est} دقيقة'] },
+      { t: 'ده اللي مستنيك', b: ['{task}', '{est} دقيقة'] },
+      { t: 'أسهل حاجة تبدأ بيها', b: ['{task}', '{est} دقيقة'] },
+      { t: 'السطر الأول أهو', b: ['{task}', '{est} دقيقة'] },
+      { t: 'خد أول خطوة', b: ['{task}', '{est} دقيقة'] },
+      { t: 'الحاجة اللي في دماغك', b: ['{task}', '{est} دقيقة'] },
+      { t: 'قدامك حاجة واحدة', b: ['{task}', '{est} دقيقة'] },
+      { t: 'نبدأ بيها؟', b: ['{task}', '{est} دقيقة'] },
     ],
-    quiet: [
-      'الموبايل ساكت من شوية',
-      'ساعة هادية، ولو حبيت نبدأ',
-      'لسه فيه وقت في النهارده',
-      'قعدة قصيرة بتكفي'
+    encourage: [
+      { t: 'مش لازم تبدأ من أول السطر', b: ['من أي حتة، والباقي هيمشي'] },
+      { t: 'خمس دقايق وهتلاقي نفسك ماشي', b: ['مفيش مذاكرة بتبدأ بحماس، الحماس بييجي بعدها'] },
+      { t: 'النهاردة لسه طويل', b: ['فيه وقت تعمل حاجة صغيرة'] },
+      { t: 'يلا نكسر السكون', b: ['أول خمس دقايق هما الوحش'] },
+      { t: 'الكتاب مش هيعضّك', b: ['افتح صفحة واحدة وشوف'] },
+      { t: 'مفيش حد شايفك', b: ['ابدأ زي ما انت'] },
+      { t: 'اقرا صفحة واحدة', b: ['مش محتاج تبدأ من الأول'] },
+      { t: 'لو مش قادر، افتح الكتاب', b: ['صفحة واحدة كفاية'] },
+      { t: 'اقعد عشر دقايق بس', b: ['لو مليت، تقوم. مفيش خسارة'] },
     ],
-    streak_save: [
-      'السلسلة لسه ماشية',
-      'لسه فيه وقت قبل ما اليوم يقفل',
-      'دقايق بسيطة والسلسلة زي ما هي',
-      'النهارده لسه مفتوح لحد آخره'
+    catchup: [
+      { t: 'فاضل {left} دقيقة للهدف', b: ['الوقت لسه في إيدك'] },
+      { t: 'النهاردة {done} من {goal}', b: ['الباقي بيتلم ببلوك واحد'] },
+      { t: '{left} دقيقة تفصلك عن هدف النهاردة', b: ['بلوك واحد بيقفل الفرق'] },
+      { t: 'باقي {left} دقيقة', b: ['بلوك واحد بيقفلها'] },
+      { t: 'لسه فيه {left} دقيقة في النهاردة', b: ['ابدأ ببلوك واحد'] },
+      { t: 'بدأت متأخر مش مشكلة', b: ['{left} دقيقة وتبقى في نص الطريق'] },
+      { t: '{done} دقيقة خلصتها، والباقي {left}', b: ['مش كتير خالص'] },
+      { t: 'الوقت اللي فاضل كفاية', b: ['{left} دقيقة وتبقى تمام'] },
+      { t: 'الهدف {goal} دقيقة، وانت على {done}', b: ['الفرق بيتقفل ببلوك'] },
+    ],
+    progress: [
+      { t: '{done} دقيقة النهاردة', b: ['كمّل على نفس النَفَس'] },
+      { t: 'بدأت، وده أهم حاجة', b: ['{done} دقيقة في الحساب'] },
+      { t: '{done} دقيقة وانت لسه قادر', b: ['بلوك كمان وتبقى أحسن'] },
+      { t: 'الحاجة بتمشي', b: ['{done} دقيقة لحد دلوقتي'] },
+      { t: 'مش محتاج تقفل كل حاجة', b: ['{done} دقيقة كفاية للنهاردة'] },
+      { t: '{done} دقيقة وانت في النص', b: ['مفيش استعجال'] },
+      { t: 'سجلت {done} دقيقة', b: ['ده مش قليل'] },
+      { t: 'خطوة كمان بس', b: ['{done} دقيقة في الجيب'] },
+      { t: 'الشغل بيكبر لوحده', b: ['{done} دقيقة وانت ماشي صح'] },
     ],
     goal_hit: [
-      'خلصت هدف النهارده',
-      'الهدف اتم، ماشاء الله',
-      'كملت اللي وراك النهارده'
-    ],
-    keep_going: [
-      'لو لسه فيك حيل، انا معاك',
-      'تحب تكمل شوية؟',
-      'الباب مفتوح لو حابب تكمل'
+      { t: 'هدف النهاردة خلص', b: ['{done} من {goal} دقيقة'] },
+      { t: 'وصلت {goal} دقيقة', b: ['خلاص، الباقي زيادة'] },
+      { t: 'اليوم تم', b: ['{done} دقيقة، والهدف كان {goal}'] },
+      { t: 'كفاية كده', b: ['{goal} دقيقة خلصوا'] },
+      { t: 'الهدف اتحقق', b: ['{done} من {goal}، والباقي وقتك'] },
+      { t: 'قفلت النهاردة', b: ['{goal} دقيقة في الحساب'] },
+      { t: 'تمام كده', b: ['{done} دقيقة، والهدف {goal}'] },
+      { t: 'مفيش مطلوب منك تاني', b: ['{goal} دقيقة خلصوا'] },
+      { t: 'وصلت للهدف', b: ['{done} من {goal}، ولو عايز تقف اقف'] },
     ],
     overshoot: [
-      'ماشاء الله',
-      'ماشاء الله، عديت الهدف',
-      'ربنا يزيدك'
-    ]
+      { t: 'عديت الهدف', b: ['{done} دقيقة، والهدف كان {goal}'] },
+      { t: 'زيادة عن المطلوب', b: ['{done} من {goal}'] },
+      { t: '{done} دقيقة، وده فوق الهدف', b: ['خدها زيادة، مش التزام'] },
+      { t: 'خلصت وزيادة', b: ['{done} دقيقة النهاردة'] },
+      { t: 'الهدف وراك', b: ['{done} من {goal} دقيقة'] },
+      { t: 'عديت {goal} دقيقة', b: ['الباقي مش مطلوب'] },
+      { t: 'شغل زيادة', b: ['{done} دقيقة، والهدف {goal}'] },
+      { t: 'أكتر من اللي خططت', b: ['{done} من {goal}'] },
+      { t: 'تقدر تقف هنا', b: ['{done} دقيقة خلصت، والباقي راحة'] },
+    ],
+    streak_save: [
+      { t: 'فاضل {left} دقيقة تحفظ السلسلة', b: ['مش كتير'] },
+      { t: '{left} دقيقة والسلسلة في أمان', b: ['بلوك واحد'] },
+      { t: 'لو قعدت {left} دقيقة', b: ['السلسلة تفضل زي ما هي'] },
+      { t: 'محتاج {left} دقيقة بس', b: ['بعدها اريح'] },
+      { t: '{left} دقيقة تفصل بينك وبين السلسلة', b: ['وانت قادر عليها'] },
+      { t: 'السلسلة محتاجة {left} دقيقة', b: ['مش أكتر'] },
+      { t: '{left} دقيقة النهاردة وتحافظ عليها', b: ['اختار أي حاجة'] },
+      { t: 'لو مش قادر على كتير', b: ['{left} دقيقة كفاية'] },
+      { t: '{left} دقيقة وتبقى محفوظة', b: ['بعدها نام مرتاح'] },
+    ],
+    missed: [
+      { t: 'يومين عدّوا', b: ['النهاردة يوم جديد، مش لازم نفتكرهم'] },
+      { t: 'رجعنا', b: ['ابدأ بالحاجة الأسهل'] },
+      { t: 'مش لازم تعوّض', b: ['ابدأ من النهاردة بس'] },
+      { t: 'الحاجة لسه مكانها', b: ['افتحها واقرا سطر'] },
+      { t: 'مفيش حساب مفتوح', b: ['ابدأ زي أول مرة'] },
+      { t: 'الكتاب مستني', b: ['صفحة واحدة النهاردة'] },
+      { t: 'ابدأ صغير', b: ['عشر دقايق وخلاص'] },
+      { t: 'مفيش حد بيعد', b: ['ابدأ من أي حتة'] },
+      { t: 'النهاردة مش امتحان', b: ['اقرا حاجة واحدة بس'] },
+    ],
   };
   /* one encouragement inside a running session: warm, short, and it never asks
      for anything or reports a number it cannot keep true */
@@ -803,13 +857,18 @@
     else if (mins > 0 && lastActive > 0 && Date.now() - lastActive > 3 * 3600 * 1000
              && hour !== HOURLY_FROM && hour !== ((HOURLY_FROM + 1) % 24)) state = 'quiet';
     else state = 'pull';
-    const pool = SPINE_COPY[state] || SPINE_COPY.pull;
-    const line = pool[(Number(ns.rot[state]) || 0) % pool.length];
-    const praise = state === 'goal_hit' || state === 'keep_going' || state === 'overshoot';
-    const title = praise
-      ? (goalNum > 0 ? line + ' · ' + mins + ' من ' + goalNum + ' دقيقة' : line)
-      : (left > 0 ? line + ' · فاضل ' + arabicMinutes(left) : line);
-    return { title: title, body: praise ? '' : taskName, open: '#/tasks', state: state };
+    const st2 = state === 'pull' ? (openList.length ? 'task_due' : 'encourage')
+      : state === 'quiet' ? 'encourage'
+      : state === 'keep_going' ? 'progress'
+      : state;
+    const pickNow = poolPick(st2, {
+      task: taskName,
+      est: task ? String(Math.round(Number(task.est) || 0)) : '',
+      left: String(Math.max(0, left)),
+      done: String(Math.max(0, mins)),
+      goal: String(Math.max(0, goalNum))
+    }, false);
+    return { title: pickNow.title, body: pickNow.body, open: '#/tasks', state: st2 };
     } catch (e) { return null; }
   }
   if (typeof window !== 'undefined') {
@@ -823,6 +882,63 @@
     else window.addEventListener('load', () => setTimeout(markFlowReady, 0));
   }
 
+
+
+  /* the pool: eight states, one line each fire, and no line that has been used
+     in the last seven days. The log lives on the device, so a reload does not
+     forget it. A line whose body needs a number or a task name that this fire
+     does not have is skipped, never shown half filled. */
+  const POOL_KEY = 'wia.v3.poolUsed';
+  const POOL_DAYS = 7;
+  function poolUsed() {
+    try { const o = JSON.parse(localStorage.getItem(POOL_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+  }
+  function poolSave(o) { try { localStorage.setItem(POOL_KEY, JSON.stringify(o)); } catch (e) {} }
+  function poolFill(parts, vars) {
+    const out = [];
+    for (let i = 0; i < parts.length; i++) {
+      const p = String(parts[i]);
+      const need = p.match(/\{([a-z]+)\}/g) || [];
+      let ok = true;
+      let line = p;
+      need.forEach(tag => {
+        const k = tag.slice(1, -1);
+        const v = vars[k];
+        if (v === '' || v === null || v === undefined) { ok = false; return; }
+        line = line.split(tag).join(String(v));
+      });
+      if (!ok) return null;
+      if (String(line).trim()) out.push(line);
+    }
+    return out.length ? out : null;
+  }
+  function poolPick(state, vars, record) {
+    const rows = SPINE_COPY[state] || SPINE_COPY.encourage;
+    const used = poolUsed();
+    const now = Date.now();
+    const limit = POOL_DAYS * 24 * 3600 * 1000;
+    const fresh = [];
+    for (let i = 0; i < rows.length; i++) {
+      const at = Number(used[state + '#' + i]) || 0;
+      if (at && now - at < limit) continue;
+      if (!poolFill(rows[i].b, vars)) continue;
+      fresh.push(i);
+    }
+    let idx = fresh.length ? fresh[Math.floor(Math.random() * fresh.length)] : -1;
+    if (idx < 0) {
+      /* every line for this state is inside the seven days: the oldest one comes
+         back rather than nothing being said */
+      let oldest = 0, oldestAt = Infinity;
+      for (let i = 0; i < rows.length; i++) {
+        const at = Number(used[state + '#' + i]) || 0;
+        if (at < oldestAt) { oldestAt = at; oldest = i; }
+      }
+      idx = oldest;
+    }
+    if (record) { used[state + '#' + idx] = now; poolSave(used); }
+    const body = poolFill(rows[idx].b, vars) || rows[idx].b;
+    return { title: String(rows[idx].t || '').trim(), body: body.join('\n') };
+  }
 
   function nativePayload() {
     /* each situation steps to its next line per occurrence, so no line repeats
@@ -906,7 +1022,7 @@
         tag: 'flow:plan:' + planSlot() + ':' + t.day,
         kind: 'plan',
         cat: 'plan',
-        title: notifTitle('evening_plan', k) || SPINE_COPY.pull[0],
+        title: notifTitle('evening_plan', k) || SPINE_COPY.encourage[0].t,
         _sit: '',
         body: (open.length ? open.map(x => String(x.title || '').trim()).filter(Boolean).join('\n') : notifLine('evening_plan', k)),
         open: '#/tasks',
@@ -944,7 +1060,7 @@
     const quietGap = 3 * 3600 * 1000;
     const used = {};
     const pickLine = (state, occ) => {
-      const pool = SPINE_COPY[state] || SPINE_COPY.pull;
+      const pool = SPINE_COPY[state] || SPINE_COPY.encourage;
       return pool[((Number(ns.rot[state]) || 0) + occ) % pool.length];
     };
     const spineTitle = (state, line) => {
@@ -988,10 +1104,40 @@
       if (praise) a.body = dayMin + ' \u0645\u0646 ' + goalNum + ' \u062f\u0642\u064a\u0642\u0629';
       else if (state === 'streak_save') a.body = '\u0641\u0627\u0636\u0644 ' + leftNum + ' \u062f\u0642\u064a\u0642\u0629 \u062a\u062d\u0641\u0638 \u0627\u0644\u0633\u0644\u0633\u0644\u0629';
       else if (oName) a.body = (tLeft > 0 ? oName + '\n' + tLeft + ' \u062f\u0642\u064a\u0642\u0629' : oName);
-      else a.body = (SPINE_COPY[state] || SPINE_COPY.pull)[(occ + 1) % ((SPINE_COPY[state] || SPINE_COPY.pull).length)];
+      else a.body = (SPINE_COPY[state] || SPINE_COPY.encourage)[(occ + 1) % ((SPINE_COPY[state] || SPINE_COPY.encourage).length)];
       a.taskId = String((oTask && oTask.id) || '');
     });
     Object.keys(used).forEach(k => { ns.rot[k] = (Number(ns.rot[k]) || 0) + used[k]; });
+    /* the pool speaks: one line per hour, chosen by the state of the day, and no
+       line that has been used in the last seven days */
+    const yEmpty = minutesOn(iso(addDays(parseISO(TODAY), -1))) <= 0 && streak() === 0;
+    let taskTurn2 = 0;
+    alarms.filter(a => a.kind === 'hour' && a.dayKey === TODAY).sort((x, y) => x.at - y.at).forEach(a => {
+      const hnum2 = new Date(a.at).getHours();
+      let st;
+      if (goalNum > 0 && dayMin >= goalNum + 20) st = 'overshoot';
+      else if (goalNum > 0 && dayMin >= goalNum) st = 'goal_hit';
+      else if (dayMin <= 0 && streak() > 0 && hnum2 === closingHour) st = 'streak_save';
+      else if (dayMin <= 0 && !open.length) st = yEmpty ? 'missed' : 'encourage';
+      else if (dayMin <= 0) st = 'task_due';
+      else if (goalNum > 0 && dayMin < goalNum * 0.7) st = 'catchup';
+      else st = 'progress';
+      let oTask2 = st === 'task_due' && open.length ? open[taskTurn2++ % open.length] : null;
+      if (st === 'task_due' && (!oTask2 || !notifTaskName(oTask2, TODAY))) { st = 'encourage'; oTask2 = null; }
+      const pick = poolPick(st, {
+        task: oTask2 ? notifTaskName(oTask2, TODAY) : '',
+        est: oTask2 ? String(Math.round(Number(oTask2.est) || 0)) : '',
+        left: String(Math.max(0, goalNum - dayMin)),
+        done: String(dayMin),
+        goal: String(goalNum)
+      }, true);
+      a.cat = alarmCat('hour', st);
+      a.title = pick.title;
+      a.body = pick.body;
+      a._plainT = pick.title;
+      a._plainB = pick.body;
+      a.taskId = String((oTask2 && oTask2.id) || '');
+    });
     nudgeSave(ns);
     /* the spine speaks about today only: another day has no state on this
        device, and its hours are built the next time the page runs */
@@ -1086,7 +1232,7 @@
           tag: 'flow:card:' + pick.id + ':' + slotKey,
           kind: 'card',
           cat: 'learn',
-          title: SPINE_COPY.pull[hourIndex(slotAt) % SPINE_COPY.pull.length],
+          title: SPINE_COPY.encourage[hourIndex(slotAt) % SPINE_COPY.encourage.length].t,
           _sit: '',
           body: cl.join('\n'),
           open: '#/tasks',
@@ -1122,7 +1268,7 @@
       if (!String(a.title || '').trim()) {
         const alt = String(a._plainT || '').trim()
           || String(a.body || '').split('\n').map(x => x.trim()).filter(Boolean)[0]
-          || SPINE_COPY.pull[0];
+          || SPINE_COPY.encourage[0].t;
         a.title = String(alt || '').slice(0, 90);
       }
       if (!String(a.body || '').trim()) {
@@ -1136,7 +1282,7 @@
         } else {
           b = String(a._plainB || '').trim();
         }
-        a.body = String(b || SPINE_COPY.quiet[0] || SPINE_COPY.pull[0]).slice(0, 400);
+        a.body = String(b || SPINE_COPY.encourage[0].b[0] || SPINE_COPY.encourage[0].t).slice(0, 400);
       }
     });
     rememberArmLines(finalAlarms);
