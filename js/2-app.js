@@ -777,7 +777,10 @@
     /* the alarm that is firing brings its own words */
     const armedTag = typeof arg === 'string' ? arg : (arg && typeof arg === 'object' ? String(arg.tag || '') : '');
     const armed = armLineFor(armedTag);
-    if (armed) return armed;
+    if (armed) {
+      const head = String(armed.title || '').trim() || String(armed.body || '').trim();
+      if (head) return { title: head, body: armed.body || '', open: '#/tasks', state: 'line' };
+    }
     if (!store || typeof store !== 'object' || !Array.isArray(store.tasks)) return null;
     const ns = nudgeState();
     const mins = Math.round(minutesOn(TODAY));
@@ -1106,6 +1109,17 @@
     if (testAlarm && Date.now() < testAlarm.at + 8000) { testAlarm.cat = 'plan'; alarms.push(testAlarm); }
     alarms.sort((a, b) => a.at - b.at);
     const finalAlarms = spaceNotifTitles(tidyAlarms(alarms).slice(0, 96));
+    /* no alarm ever reaches the phone without a headline: an empty title is what
+       makes the wrapper print the app's own name, which is not a line he should
+       ever see. The alarm's own line stands in, and a plain pull line stands in
+       for an alarm that has neither. */
+    finalAlarms.forEach(a => {
+      if (!a || String(a.title || '').trim()) return;
+      const alt = String(a._plainT || '').trim()
+        || String(a.body || '').split('\n').map(x => x.trim()).filter(Boolean)[0]
+        || SPINE_COPY.pull[0];
+      a.title = String(alt || '').slice(0, 90);
+    });
     rememberArmLines(finalAlarms);
     return {
       v: 2,
