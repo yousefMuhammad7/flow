@@ -846,11 +846,11 @@
           tag: 'flow:study:' + slot + ':' + t.day,
           kind: 'study',
           cat: alarmCat('study', sit),
-          title: tName || (lateSlot ? NOTIF_TITLE_LATE : notifTitle(sit, kk)),
-          _sit: tName ? '' : (lateSlot ? '' : sit),
+          title: (lateSlot ? NOTIF_TITLE_LATE : notifTitle(sit, kk)),
+          _sit: lateSlot ? '' : sit,
           _plainT: (lateSlot ? NOTIF_TITLE_LATE : notifTitle(sit, kk)),
           _plainB: notifLine(sit, kk),
-          body: tName ? notifTaskBody(task) : notifLine(sit, kk),
+          body: tName ? (Math.round(Number(task && task.est) || 0) > 0 ? tName + '\n' + Math.round(Number(task.est)) + ' \u062f\u0642\u064a\u0642\u0629' : tName) : notifLine(sit, kk),
           open: '#/tasks',
           minutes: Math.round(sess),
           taskId: String((task && task.id) || ''),
@@ -906,9 +906,9 @@
         tag: 'flow:plan:' + planSlot() + ':' + t.day,
         kind: 'plan',
         cat: 'plan',
-        title: [notifTitle('evening_plan', k), notifGoalLine(t.day)].filter(Boolean).join(' · '),
+        title: notifTitle('evening_plan', k) || SPINE_COPY.pull[0],
         _sit: '',
-        body: notifLine('evening_plan', k),
+        body: (open.length ? open.map(x => String(x.title || '').trim()).filter(Boolean).join('\n') : notifLine('evening_plan', k)),
         open: '#/tasks',
         minutes: 0,
         taskId: '',
@@ -984,7 +984,11 @@
       a._sit = '';
       /* praise and the optional invitation carry no task name: it would read as
          a push to add more */
-      a.body = praise ? '' : oName;
+      const leftNum = Math.max(0, goalNum - dayMin);
+      if (praise) a.body = dayMin + ' \u0645\u0646 ' + goalNum + ' \u062f\u0642\u064a\u0642\u0629';
+      else if (state === 'streak_save') a.body = '\u0641\u0627\u0636\u0644 ' + leftNum + ' \u062f\u0642\u064a\u0642\u0629 \u062a\u062d\u0641\u0638 \u0627\u0644\u0633\u0644\u0633\u0644\u0629';
+      else if (oName) a.body = (tLeft > 0 ? oName + '\n' + tLeft + ' \u062f\u0642\u064a\u0642\u0629' : oName);
+      else a.body = (SPINE_COPY[state] || SPINE_COPY.pull)[(occ + 1) % ((SPINE_COPY[state] || SPINE_COPY.pull).length)];
       a.taskId = String((oTask && oTask.id) || '');
     });
     Object.keys(used).forEach(k => { ns.rot[k] = (Number(ns.rot[k]) || 0) + used[k]; });
@@ -1082,9 +1086,9 @@
           tag: 'flow:card:' + pick.id + ':' + slotKey,
           kind: 'card',
           cat: 'learn',
-          title: cl[0].slice(0, 90),
+          title: SPINE_COPY.pull[hourIndex(slotAt) % SPINE_COPY.pull.length],
           _sit: '',
-          body: cl.slice(1).join('\n'),
+          body: cl.join('\n'),
           open: '#/tasks',
           minutes: 0,
           taskId: '',
@@ -1114,11 +1118,26 @@
        ever see. The alarm's own line stands in, and a plain pull line stands in
        for an alarm that has neither. */
     finalAlarms.forEach(a => {
-      if (!a || String(a.title || '').trim()) return;
-      const alt = String(a._plainT || '').trim()
-        || String(a.body || '').split('\n').map(x => x.trim()).filter(Boolean)[0]
-        || SPINE_COPY.pull[0];
-      a.title = String(alt || '').slice(0, 90);
+      if (!a) return;
+      if (!String(a.title || '').trim()) {
+        const alt = String(a._plainT || '').trim()
+          || String(a.body || '').split('\n').map(x => x.trim()).filter(Boolean)[0]
+          || SPINE_COPY.pull[0];
+        a.title = String(alt || '').slice(0, 90);
+      }
+      if (!String(a.body || '').trim()) {
+        let b = '';
+        if (a.kind === 'plan') {
+          const rows = (store.tasks || []).filter(t => t && t.date === TODAY && !t.done).map(t => String(t.title || '').trim()).filter(Boolean);
+          b = rows.length ? rows.join('\n') : String(a._plainB || '').trim();
+        } else if (a.kind === 'study') {
+          const tt = (store.tasks || []).filter(x => x && String(x.id) === String(a.taskId))[0];
+          b = tt ? String(tt.title || '').trim() : String(a._plainB || '').trim();
+        } else {
+          b = String(a._plainB || '').trim();
+        }
+        a.body = String(b || SPINE_COPY.quiet[0] || SPINE_COPY.pull[0]).slice(0, 400);
+      }
     });
     rememberArmLines(finalAlarms);
     return {
