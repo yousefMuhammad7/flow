@@ -2469,7 +2469,15 @@
     const tasks = tasksOn(dateStr);
     const min = minutesOn(dateStr);
     const g = goal();
-    if (dateStr > TODAY) return ['Still blank.', 'Plan a small step.'];
+    if (dateStr > TODAY) {
+      if (tasks.length) return tagPick([
+        ['Tomorrow has a plan.', 'Nothing due yet.'],
+        ['Already set.', 'Nothing due today.'],
+        ['Planned ahead.', 'Tomorrow can wait.'],
+        ['Tomorrow is set.', 'Nothing due today.']
+      ], 'planned');
+      return ['Still blank.', 'Plan a small step.'];
+    }
     if (dateStr < TODAY) {
       if (!min && !tasks.length) return ['A quiet day.', 'Leave it there.'];
       if (min >= g) return ['Goal met.', 'Take the win.'];
@@ -2530,6 +2538,13 @@
       ['A blank day.', 'Start with what you have.'],
       ['Nothing set down.', 'Choose the lightest thing.']
     ], 'noplan');
+
+    if (!picked && !min && !sess && tasks.length) picked = tagPick([
+      ['Nothing done yet.', 'The first row is waiting.'],
+      ['Day just opened.', 'Take the first row.'],
+      ['All still ahead.', 'Start with the top one.'],
+      ['Nothing started.', 'First row, then the next.']
+    ], 'start');
 
     if (!picked && min < expected * 0.7) picked = tagPick([
       ['Behind the hour.', 'A short block fixes it.'],
@@ -8467,6 +8482,23 @@
       store.lastPlan = [];
       localStorage.setItem(PLAN2_ONCE, String(Date.now()));
       save();
+    }
+  } catch (e) {}
+  /* Dec 11, he asked what this row was, then said he does not need it: one row
+     out, with a tombstone, once. The other four of his own rows are untouched. */
+  try {
+    const SHEIN_ONCE = 'wia.v3.del.shein.20261211';
+    if (storeSource === 'flow' && !localStorage.getItem(SHEIN_ONCE)) {
+      if (!store.del || typeof store.del !== 'object') store.del = {};
+      const hit = (store.tasks || []).filter(t => t && (String(t.id) === 't6'
+        || /^\s*pack\s+shein\s+order/i.test(String(t.title || ''))));
+      if (hit.length) {
+        const ids = {};
+        hit.forEach(t => { ids[String(t.id)] = 1; store.del[String(t.id)] = Date.now(); });
+        store.tasks = (store.tasks || []).filter(t => !ids[String(t && t.id)]);
+        save();
+      }
+      localStorage.setItem(SHEIN_ONCE, String(Date.now()));
     }
   } catch (e) {}
   try {
