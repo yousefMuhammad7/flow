@@ -3104,7 +3104,7 @@
       if (t.date >= TODAY) return true;
       if (t.done || t.skipped) return true;
       if (isCurrentPlan(t)) return true;
-      if (!t.feedId && !t.carried) return true;
+      if (!t.feedId) return true;
       gone.push(String(t.id));
       return false;
     });
@@ -6947,10 +6947,42 @@
     chips.forEach(c => { const g = Math.abs(c - Number(n || 0)); if (g < bestGap) { bestGap = g; best = c; } });
     return best;
   }
+  /* his rule, Dec 11: if he does not study today, the whole plan moves one day
+     forward. Two days, always: the oldest unfinished plan day becomes today and
+     the newer one becomes tomorrow, the same rows in the same order. Nothing is
+     ever added to a day, two days are never merged into one, and no third day
+     ever appears. Rows he typed himself are never moved by this. */
+  const PLAN_TAGS = ['ccna', 'english', 'networks', 'book', 'sec504', 'windows server', 'study', 'course'];
+  function isPlanRow(t) {
+    if (!t) return false;
+    if (isDayMarker(t)) return true;
+    if (t.feedId && PLAN_ID.test(String(t.feedId))) return true;
+    return PLAN_TAGS.indexOf(String(t.tag || '').replace(/\s+/g, ' ').trim().toLowerCase()) >= 0;
+  }
+  function shiftPlan() {
+    const open = (store.tasks || []).filter(t => t && t.date && !t.done && !t.skipped && isPlanRow(t));
+    if (!open.length) return [];
+    const tom = iso(addDays(parseISO(TODAY), 1));
+    const first = open.map(t => t.date).sort()[0];
+    if (first >= TODAY) {
+      const pulled = [];
+      open.forEach(t => {
+        if (t.date > tom) { pulled.push({ id: t.id, from: t.date }); t.date = tom; t.u = Date.now(); }
+      });
+      return pulled;
+    }
+    const delta = Math.round((parseISO(TODAY) - parseISO(first)) / 86400000);
+    const moves = [];
+    open.forEach(t => {
+      const d = iso(addDays(parseISO(t.date), delta));
+      const s = d > tom ? tom : d;
+      if (s !== t.date) { moves.push({ id: t.id, from: t.date }); t.date = s; t.u = Date.now(); }
+    });
+    return moves;
+  }
   function reconcileMorning() {
-    if (new Date().getHours() < RECONCILE_FROM) return 0;
     if (String(store.reconDay || '') === TODAY) return 0;
-    const moves = carryMissed({ all: true });
+    const moves = shiftPlan();
     moves.forEach(m => {
       const t = (store.tasks || []).find(x => x && x.id === m.id);
       if (t && !Number(t.est)) t.est = estChip(taskMinutes(t));
@@ -8381,6 +8413,60 @@
         try { localStorage.setItem(CLEAN2_ONCE, String(Date.now())); } catch (e) {}
         save();
       }
+    }
+  } catch (e) {}
+  /* Dec 11, he asked for a fresh two-day plan: every planned-day row leaves,
+     his own rows stay. A full copy of the store goes into localStorage first,
+     every removed row leaves a tombstone so a sync cannot bring it back, his own
+     open rows move one tap away onto yesterday, and this runs exactly once. */
+  try {
+    const PLAN2_ONCE = 'wia.v3.plan2day.20261211';
+    const PLAN2_BACKUP = 'wia.v3.flow.before-plan2-2026-12-11';
+    if (storeSource === 'flow' && !localStorage.getItem(PLAN2_ONCE)) {
+      try { localStorage.setItem(PLAN2_BACKUP, JSON.stringify(store)); } catch (e) {}
+      const nrm2 = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const PLAN2_TAGS = ['ccna', 'english', 'networks', 'book', 'sec504', 'windows server', 'study', 'course'];
+      const isPlanned2 = t => !!t && (isDayMarker(t)
+        || (!!t.feedId && PLAN_ID.test(String(t.feedId)))
+        || PLAN2_TAGS.indexOf(nrm2(t.tag)) >= 0);
+      if (!store.del || typeof store.del !== 'object') store.del = {};
+      const drop2 = {};
+      store.tasks = (store.tasks || []).filter(t => {
+        if (!t || t.done) return true;
+        if (!isPlanned2(t)) return true;
+        drop2[String(t.id)] = 1;
+        store.del[String(t.id)] = Date.now();
+        return false;
+      });
+      const park2 = iso(addDays(parseISO(TODAY), -1));
+      (store.tasks || []).forEach(t => {
+        if (!t || t.done || isPlanned2(t)) return;
+        if (t.date === TODAY) { t.date = park2; t.skipped = park2; t.u = Date.now(); }
+      });
+      const day2 = iso(addDays(parseISO(TODAY), 1));
+      const want2 = [
+        [TODAY, 'CCNA video 21'],
+        [TODAY, 'Book p.216-230'],
+        [day2, 'MCSA video 18'],
+        [day2, 'CCNA video 22'],
+        [day2, 'Book p.231-245']
+      ];
+      const have2 = {};
+      (store.tasks || []).forEach(t => { have2[nrm2(t.title)] = 1; });
+      want2.forEach((w, i) => {
+        if (have2[nrm2(w[1])]) return;
+        have2[nrm2(w[1])] = 1;
+        store.tasks.push({
+          id: 'v3-p2-' + (i + 1) + '-' + String(TODAY).replace(/-/g, ''),
+          title: w[1], tag: 'Study', date: w[0], notes: '', done: false, subs: [],
+          prio: 'medium', est: estChip(taskMinutes({ title: w[1] })), kind: '', link: '',
+          time: '', remind: 'off', repeat: 'never', repeatDays: [], repeatStart: '',
+          repeatEnd: '', src: 'plan2', feedId: '', u: Date.now()
+        });
+      });
+      store.lastPlan = [];
+      localStorage.setItem(PLAN2_ONCE, String(Date.now()));
+      save();
     }
   } catch (e) {}
   try {
