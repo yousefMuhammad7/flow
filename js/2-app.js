@@ -8501,6 +8501,24 @@
       localStorage.setItem(SHEIN_ONCE, String(Date.now()));
     }
   } catch (e) {}
+  /* Dec 11: three more test rows that were seeded into his store before he ever
+     saw them, and that he says he never wrote. Out with a tombstone, once. The
+     GPO row he says is his stays, and nothing else is touched. */
+  try {
+    const SEEDED_ONCE = 'wia.v3.del.seeded.20261211';
+    if (storeSource === 'flow' && !localStorage.getItem(SEEDED_ONCE)) {
+      if (!store.del || typeof store.del !== 'object') store.del = {};
+      const GONE = { t3: 1, t5: 1, t7: 1 };
+      const hit = (store.tasks || []).filter(t => t && GONE[String(t.id)]);
+      if (hit.length) {
+        const ids = {};
+        hit.forEach(t => { ids[String(t.id)] = 1; store.del[String(t.id)] = Date.now(); });
+        store.tasks = (store.tasks || []).filter(t => !ids[String(t && t.id)]);
+        save();
+      }
+      localStorage.setItem(SEEDED_ONCE, String(Date.now()));
+    }
+  } catch (e) {}
   try {
     history.replaceState({ flow: S.tab, depth: 0, scroll: 0 }, '', '#/' + S.tab);
     history.pushState({ flow: S.tab, depth: 1, scroll: 0 }, '', '#/' + S.tab);
