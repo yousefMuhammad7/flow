@@ -1958,7 +1958,12 @@
   }
 
   /* ── derives ───────────────────────────────────────────── */
-  const tasksOn = d => store.tasks.filter(t => t.date === d);
+  const tasksOn = d => {
+    if (d && d > TODAY) {
+      try { if (d === iso(addDays(parseISO(TODAY), 1))) return projectedFor(d); } catch (e) { return []; }
+    }
+    return store.tasks.filter(t => t.date === d);
+  };
   const dayOf = v => String(v == null ? '' : v).slice(0, 10);
   const sessionSecs = s => {
     if (!s) return 0;
@@ -2971,23 +2976,24 @@
       const subs = t.subs || [];
       const sdone = subs.filter(s => s.done).length;
       const open = S.openSubs === t.id;
+      const proj = !!(t && t.proj);
       return `
       <li class="task${t.done ? ' done' : ''}" data-id="${esc(t.id)}">
         <div class="task-row">
-          <button class="tcheck" data-act="toggle" aria-pressed="${t.done}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}">
+          <button class="tcheck" data-act="toggle"${proj ? ' disabled' : ''} aria-pressed="${t.done}" aria-label="${proj ? 'Planned for tomorrow' : (t.done ? 'Mark not done' : 'Mark done')}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg>
           </button>
           <div class="tmain">
             <span class="ttitle" dir="auto">${esc(tTitle(t))}</span>
             <div class="tmeta">
-              ${t.tag && t.tag !== 'General' ? `<span class="ttag${t.prio === 'high' ? ' hi' : ''}" dir="auto">${esc(t.tag)}</span><i class="tdot" aria-hidden="true"></i>` : (t.prio === 'high' ? '<span class="ttag hi">High</span><i class="tdot" aria-hidden="true"></i>' : '')}
-              ${t.est ? `<span class="test">${t.est}m</span><i class="tdot" aria-hidden="true"></i>` : ''}
-              <button class="tsubs${subs.length ? ' has' : ''}${open ? ' open' : ''}" data-act="subs" aria-expanded="${open}" aria-label="${subs.length ? sdone + ' of ' + subs.length + ' subtasks' : 'Add a subtask'}">
+              ${proj ? '<span class="ttag">Projected</span><i class="tdot" aria-hidden="true"></i>' : (t.tag && t.tag !== 'General' ? `<span class="ttag${t.prio === 'high' ? ' hi' : ''}" dir="auto">${esc(t.tag)}</span><i class="tdot" aria-hidden="true"></i>` : (t.prio === 'high' ? '<span class="ttag hi">High</span><i class="tdot" aria-hidden="true"></i>' : ''))}
+              ${t.est ? `<span class="test">${t.est}m</span>${proj ? '' : '<i class="tdot" aria-hidden="true"></i>'}` : ''}
+              ${proj ? '' : `<button class="tsubs${subs.length ? ' has' : ''}${open ? ' open' : ''}" data-act="subs" aria-expanded="${open}" aria-label="${subs.length ? sdone + ' of ' + subs.length + ' subtasks' : 'Add a subtask'}">
                 ${subs.length ? `<span>${sdone}/${subs.length} subtask${subs.length === 1 ? '' : 's'}</span>${icon('chev')}` : `${icon('plus')}<span>Add subtask</span>`}
-              </button>
+              </button>`}
             </div>
           </div>
-          <button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="${S.openMenu === t.id}">${icon('more')}</button>
+          ${proj ? '' : `<button class="tmore" data-act="menu" aria-label="Task options" aria-expanded="${S.openMenu === t.id}">${icon('more')}</button>`}
         </div>
         ${open ? `<div class="subs">
           ${subs.map(s => `<div class="sub-row${s.done ? ' done' : ''}" data-sub="${esc(s.id)}">
@@ -6403,12 +6409,54 @@
     }
   }
 
+  /* his rule, Dec 11: a tick made in Tasks writes to Courses. The other way
+     round is deliberately not wired, so a tick made in Courses leaves his task
+     alone. A book task moves the book's page count by the pages its own title
+     names, never by a fixed block. */
+  function mirrorToCourse(t) {
+    if (!t) return;
+    const list = Array.isArray(store.courses) ? store.courses : [];
+    if (!list.length) return;
+    const nm = x => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const rg = String(t.title || '').match(/^\s*book\s*p\.?\s*(\d+)\s*[-\u2013]\s*(\d+)/i);
+    if (rg) {
+      const a = Number(rg[1]), b = Number(rg[2]);
+      if (b >= a) {
+        const pages = b - a + 1;
+        const book = list.filter(c => c && Number(c.pagesTotal) > 0)[0]
+          || list.filter(c => c && /^book\b/i.test(String(c.title || '')))[0];
+        if (book) {
+          const total = Number(book.pagesTotal) || 0;
+          const cur = Number(book.pagesDone) || 0;
+          let next = t.done ? cur + pages : cur - pages;
+          next = Math.max(0, total > 0 ? Math.min(total, next) : next);
+          if (next !== cur) { book.pagesDone = next; book.u = Date.now(); }
+        }
+        return;
+      }
+    }
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      const items = Array.isArray(c && c.items) ? c.items : [];
+      for (let j = 0; j < items.length; j++) {
+        const it = items[j];
+        if (!it) continue;
+        const linked = !!it.taskId && String(it.taskId) === String(t.id);
+        const same = nm(it.title) === nm(t.title) && nm(t.title).length > 2;
+        if (linked || same) {
+          if (!!it.done !== !!t.done) { it.done = !!t.done; c.u = Date.now(); }
+          return;
+        }
+      }
+    }
+  }
   function toggleTask(id) {
     const t = store.tasks.find(x => x.id === id);
     if (!t) return;
     t.done = !t.done;
     t.doneDate = t.done ? TODAY : null;
     t.u = Date.now();
+    mirrorToCourse(t);
     save(); render();
     if (t.done) pingPush();
   }
@@ -7025,6 +7073,26 @@
       est: key === 'book' ? 25 : 60, kind: '', link: '', time: '', remind: 'off',
       repeat: 'never', repeatDays: [], repeatStart: '', repeatEnd: '',
       src: 'plan3', feedId: '', u: Date.now()
+    });
+  }
+  /* tomorrow, as a projection: what the next day will hold given what is ticked
+     today. Never a stored row, so it can never become a third day or a second
+     row for the same source, and it is rebuilt on every render, so ticking the
+     book today moves tomorrow's book block at once. */
+  function projectedFor(d) {
+    const prev = iso(addDays(parseISO(d), -1));
+    return SOURCES.map(def => {
+      const mine = (store.tasks || []).filter(t => t && !t.skipped && srcOf(t) === def.key);
+      const open = mine.filter(t => t.date === prev && !t.done)[0];
+      if (open) {
+        return Object.assign({}, open, { id: 'proj-' + def.key, date: d, done: false, proj: true, subs: open.subs || [] });
+      }
+      const n = srcNext(def.key);
+      return {
+        id: 'proj-' + def.key, title: sourceTitle(def.key, n), tag: def.name, date: d,
+        notes: '', done: false, subs: [], prio: 'medium', est: def.key === 'book' ? 25 : 60,
+        kind: '', link: '', proj: true
+      };
     });
   }
   function rollSources() {
