@@ -1393,11 +1393,39 @@
       })
       .catch(() => {});
   }
+  /* one payload for every studyStart the page makes. The wrapper keeps the
+     session's own words so the shade and the end alarm do not invent their own,
+     and the id is the session's own, so a second announce for a session the
+     wrapper already holds refreshes it instead of starting another. The time
+     sent is what is left of the block: at the start that is the whole block, on
+     a restore or a resume it is the part that is actually still to come. */
+  function sessionPayload(task) {
+    const title = task ? String(task.title || '')
+      : String((store.live && store.live.title) || '');
+    const left = running ? Math.max(1000, Math.round(remainingMs())) : 0;
+    return {
+      sessionId: String((running && running.sid) || (store.live && store.live.id) || ''),
+      durationMs: left,
+      subject: title,
+      taskId: (running && running.taskId) || '',
+      doneTitle: 'الجلسة خلصت',
+      doneBody: 'الوقت اللي قعدته اتسجل',
+      runText: 'جلسة تركيز',
+      pausedText: 'متوقفة'
+    };
+  }
+
   function nativeSession(fn, arg) {
     const b = nativeBridge();
     if (!b || typeof b[fn] !== 'function') return;
-    try { arg === undefined ? b[fn]() : b[fn](arg); }
-    catch (e) { try { if (arg !== undefined) b[fn](JSON.stringify(arg)); } catch (e2) {} }
+    /* an @JavascriptInterface method takes a String, and a bare object does not
+       throw across the bridge: Android turns it into "[object Object]". So an
+       object is stringified before the call, never after a failure. */
+    try {
+      if (arg === undefined) b[fn]();
+      else if (typeof arg === 'string') b[fn](arg);
+      else b[fn](JSON.stringify(arg));
+    } catch (e) {}
   }
 
   /* launcher icon faces, owned by the installed app; the page only asks it to switch */
@@ -1891,6 +1919,7 @@
     const total = Math.max(60000, Number(l.totalMs) || SESSION_MIN * 60000);
     const startedAt = Number(l.startedAt) || Date.now();
     running = {
+      sid: String(l.id || ''),
       taskId: l.taskId || null,
       startedAt: startedAt,
       endsAt: startedAt + total + (Number(l.pausedAccum) || 0),
@@ -1905,6 +1934,10 @@
     ticker = setInterval(updateTimer, 250);
     paintLive();
     updateTimer();
+    /* the wrapper hears about a restored session exactly as it hears about a new
+       one, so a session that survived a reload still has its countdown in the
+       shade. The id is the record's own, so this refreshes rather than restarts. */
+    nativeSession('studyStart', sessionPayload(l.taskId ? store.tasks.find(x => x.id === l.taskId) : null));
     return true;
   }
   /* the bar carries the action the session is actually in: pause while it runs,
@@ -1952,7 +1985,7 @@
     const b = nativeBridge();
     if (b && typeof b.notify === 'function') {
       try { b.notify(title, body); }
-      catch (e) { try { b.notify({ title: title, body: body }); } catch (e2) {} }
+      catch (e) { try { b.notify(JSON.stringify({ title: title, body: body })); } catch (e2) {} }
     } else if (local) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
       showNotification(title, body);
@@ -2010,7 +2043,7 @@
     const l = store.live;
     if (l) settleLive(l);
     const show = !!l && !(running && running.liveId === l.id);
-    if (!show) { if (bar) bar.remove(); return; }
+    if (!show) { if (bar) bar.remove(); document.body.classList.remove('has-live'); return; }
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'liveBar';
@@ -2055,6 +2088,9 @@
     }
     bar.className = ((liveMini ? 'mini' : '') + (paused ? ' paused' : '')).trim();
     bar.onclick = liveArmFold;
+    /* the page keeps a lane clear for the bar, so no card's own buttons can end
+       up underneath it whatever the last block on the page is */
+    document.body.classList.toggle('has-live', true);
   }
   /* every clock on the page is written from one value in one pass: the bubble,
      the bar, the ring, the button and the focus page never disagree, and a pause
@@ -5529,6 +5565,7 @@
       syncFocusPause();
       updateTimer();
       nativeSession('studyResume');
+      nativeSession('studyStart', sessionPayload(running.taskId ? store.tasks.find(x => x.id === running.taskId) : null));
       livePauseState(false);
     } else {
       running.pauseLeft = Math.max(0, running.endsAt - Date.now());
@@ -7064,6 +7101,7 @@
     if (running) { openFocus(); return; }
     askSessionNotif();
     running = {
+      sid: 'ss' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       taskId: taskId || null,
       startedAt: Date.now(),
       endsAt: Date.now() + SESSION_MIN * 60000,
@@ -7083,7 +7121,7 @@
     ticker = setInterval(updateTimer, 250);
     updateTimer();
     const t = running.taskId ? store.tasks.find(x => x.id === running.taskId) : null;
-    nativeSession('studyStart', { durationMs: Math.round(running.total), subject: t ? String(t.title || '') : '', taskId: running.taskId || '' });
+    nativeSession('studyStart', sessionPayload(t));
     liveStart();
   }
 
