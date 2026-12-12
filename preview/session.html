@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="ar" dir="ltr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today card · logging a session by hand — preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/1-flow.css">
+<style>
+  html[data-theme="dark"], html[data-theme="dark"] body { background:#050807 !important; }
+  body { margin:0; font-family:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .wrap { max-width:520px; margin:0 auto; padding:26px 14px 60px; }
+  .ptitle { font-size:19px; font-weight:700; margin:0 0 6px; color:#eef3f0; }
+  .plede { font-size:13px; line-height:1.6; color:#9aa2a0; margin:0 0 26px; }
+  .state { margin:0 0 34px; }
+  .cap { font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:#7d8583; margin:0 0 9px; }
+  .note { font-size:12.5px; line-height:1.55; color:#9aa2a0; margin:9px 2px 0; }
+  .phone { position:relative; width:390px; height:844px; margin:0 auto; overflow:hidden;
+    background:#000; border:1px solid #16241f; border-radius:26px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+  .phone .app { max-width:390px; padding-left:16px; padding-right:16px; }
+  .scrim2 { position:absolute; inset:0; background:rgba(0,0,0,.6); }
+  .msheet { position:absolute; left:0; right:0; bottom:0; background:var(--surface);
+    border-top:1px solid var(--line-2); border-radius:26px 26px 0 0; padding:18px 16px 22px; }
+  .ms-grip { width:38px; height:4px; border-radius:99px; background:#22352d; margin:0 auto 14px; }
+  .ms-title { margin:0; font-size:16px; font-weight:700; color:var(--ink); text-align:center; }
+  .ms-sub { margin:3px 0 0; font-size:11.5px; font-weight:600; color:var(--muted); text-align:center; letter-spacing:.01em; }
+  .ms-chips { display:flex; gap:7px; margin:15px 0 0; }
+  .mchip { flex:1 1 0; height:46px; border-radius:13px; border:1px solid var(--line-2);
+    background:var(--soft); color:var(--ink); font:inherit; font-size:15px; font-weight:700;
+    font-variant-numeric:tabular-nums; cursor:pointer; }
+  .mchip.on { background:var(--brand-tint); border-color:var(--brand); color:var(--brand-deep); }
+  .ms-step { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:10px 0 0;
+    background:var(--soft); border:1px solid var(--line); border-radius:14px; padding:5px; }
+  .mstep { width:52px; height:40px; border-radius:10px; border:1px solid var(--line-2);
+    background:#0b1512; color:var(--ink); font:inherit; font-size:20px; font-weight:600; line-height:1; cursor:pointer; }
+  .ms-val { font-size:14px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .ms-val small { font-size:11px; font-weight:600; color:var(--muted); margin-inline-start:4px; }
+  .ms-go { width:100%; margin:13px 0 0; min-height:54px; border:0; border-radius:15px; background:#d9f8ed;
+    color:#0b4a3a; font:inherit; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:1px; cursor:pointer; }
+  .ms-go b { font-size:13.5px; font-weight:700; }
+  .ms-go span { font-size:10.5px; font-weight:600; opacity:.72; letter-spacing:.02em; }
+  .ms-del { display:flex; flex-direction:column; align-items:center; gap:1px; width:100%; margin:11px 0 0;
+    background:none; border:0; font:inherit; color:var(--coral); cursor:pointer; }
+  .ms-del b { font-size:12.5px; font-weight:600; }
+  .ms-del span { font-size:10.5px; font-weight:600; opacity:.75; }
+  /* the new control, the only new UI on the card */
+  .hlog { margin:11px 0 0; padding-top:11px; border-top:1px solid rgba(255,255,255,.07);
+    display:flex; flex-direction:column; align-items:center; gap:9px; }
+  .hlog-chips { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+  .schip { display:inline-flex; align-items:baseline; gap:5px; padding:5px 11px; border-radius:999px;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1); color:#e6f4ef;
+    font:inherit; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; cursor:pointer; }
+  .schip em { font-style:normal; font-size:10.5px; font-weight:600; color:#8fb0a4; }
+  .schip.manual { border-color:rgba(99,230,190,.42); }
+  .schip.manual em { color:#9fe6cd; }
+  .hlog-btn { display:flex; flex-direction:column; align-items:center; gap:0; background:none; border:0;
+    padding:2px 10px 0; font:inherit; cursor:pointer; }
+  .hlog-ar { font-size:12.5px; font-weight:700; color:#cfe6dc; direction:rtl; }
+  .hlog-ar i { font-style:normal; color:var(--mint); margin-inline-end:4px; }
+  .hlog-en { font-size:10.5px; font-weight:600; color:#8fb0a4; letter-spacing:.02em; margin-top:1px; }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.4 5.8l9.6 6.2-9.6 6.2z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3.5c.4 2.8-1.9 3.8-1.9 6.2 0 .9.5 1.7 1.4 2.1-.2-1.4.5-2.4 1.5-3.4 2 1.3 3.5 3.4 3.5 5.9a5 5 0 0 1-10 0c0-3.4 2.4-7.2 5.5-10.8z"/></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 3.2v17.6M4.4 7.6l15.2 8.8M19.6 7.6L4.4 16.4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
+</svg>
+
+<div class="wrap">
+  <h1 class="ptitle">Logging a session by hand</h1>
+  <p class="plede">The Today card, dark theme, phone width. Nothing here is wired into the app: this is the shape only. The control is a quiet line under Start, so it never competes with the timer.</p>
+
+  <!-- 1 · the card with the control in place -->
+  <section class="state" id="s1">
+    <p class="cap">1 · where it sits</p>
+    <div class="phone">
+      <div class="app">
+        <header class="topbar">
+          <a class="wordmark" href="#s1">where i'm at<span aria-hidden="true">.</span></a>
+          <div class="topbar-r">
+            <span class="chip counter" aria-label="Freezes left"><svg class="ic" aria-hidden="true"><use href="#i-snow"/></svg><b>3</b></span>
+            <span class="chip counter warm" aria-label="Day streak"><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg><b>6</b></span>
+          </div>
+        </header>
+        <main class="view">
+          <header class="page-head day-head">
+            <div class="day-left">
+              <p class="day-top"><span class="dt-greet">Good morning</span> <b class="dt-name">Yousef</b></p>
+            </div>
+            <p class="day-line" dir="rtl">أحب الأعمال إلى الله أَدْوَمُهَا وَإِنْ قَلَّ</p>
+          </header>
+
+          <section class="hero">
+            <div class="hero-top">
+              <div>
+                <span class="hero-kicker">Today's focus</span>
+                <p class="hero-say">Nothing done yet.<br><span>The first row is waiting<i>.</i></span></p>
+                <span class="hero-note">3 open tasks</span>
+              </div>
+              <button type="button" class="ring" aria-label="0 of 120 minutes">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="ring-track" cx="60" cy="60" r="52"/>
+                  <circle class="ring-fill" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+                </svg>
+                <span class="ring-core"><b>0</b><span>of 120 min</span></span>
+              </button>
+            </div>
+            <dl class="hero-stats">
+              <div><dt>Left</dt><dd>120<small>m</small></dd></div>
+              <div><dt>Tasks</dt><dd>0<small>/3</small></dd></div>
+              <div><dt>Studied</dt><dd>0<small>m</small></dd></div>
+            </dl>
+            <button class="hero-cta" data-act="start">
+              <svg class="ic cta-play" aria-hidden="true"><use href="#i-play"/></svg>
+              <span>Start 25 min</span>
+            </button>
+            <div class="hlog">
+              <button class="hlog-btn" type="button">
+                <span class="hlog-ar" dir="rtl"><i>+</i>سجّل جلسة</span>
+                <span class="hlog-en">Log a session</span>
+              </button>
+            </div>
+          </section>
+          <section class="block">
+            <div class="block-head">
+              <h2>Tasks</h2>
+              <span class="bh-right"><span class="count">0 / 3</span></span>
+            </div>
+            <ul class="tasklist">
+        <li class="task">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">CCNA video 21</span>
+              <div class="tmeta">
+                <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+                <span class="test">60m</span><i class="tdot" aria-hidden="true"></i>
+                <button class="tsubs" aria-expanded="false" aria-label="Add a subtask"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add subtask</span></button>
+              </div>
+            </div>
+            <button class="tmore" aria-label="Task options"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>
+        <li class="task">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">Book p.216-230</span>
+              <div class="tmeta">
+                <span class="ttag" dir="auto">Book</span><i class="tdot" aria-hidden="true"></i>
+                <span class="test">25m</span><i class="tdot" aria-hidden="true"></i>
+                <button class="tsubs" aria-expanded="false" aria-label="Add a subtask"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add subtask</span></button>
+              </div>
+            </div>
+            <button class="tmore" aria-label="Task options"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>
+        <li class="task">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">MCSA video 18</span>
+              <div class="tmeta">
+                <span class="ttag" dir="auto">MCSA</span><i class="tdot" aria-hidden="true"></i>
+                <span class="test">60m</span><i class="tdot" aria-hidden="true"></i>
+                <button class="tsubs" aria-expanded="false" aria-label="Add a subtask"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add subtask</span></button>
+              </div>
+            </div>
+            <button class="tmore" aria-label="Task options"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>
+            </ul>
+          </section>
+        </main>
+      </div>
+    </div>
+    <p class="note">One quiet line under Start. It reads as an aside, not a second action, so the timer stays the main thing.</p>
+  </section>
+
+  <!-- 2 · picking the minutes -->
+  <section class="state" id="s2">
+    <p class="cap">2 · picking the minutes</p>
+    <div class="phone">
+      <div class="app">
+        <header class="topbar">
+          <a class="wordmark" href="#s2">where i'm at<span aria-hidden="true">.</span></a>
+          <div class="topbar-r">
+            <span class="chip counter" aria-label="Freezes left"><svg class="ic" aria-hidden="true"><use href="#i-snow"/></svg><b>3</b></span>
+            <span class="chip counter warm" aria-label="Day streak"><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg><b>6</b></span>
+          </div>
+        </header>
+        <main class="view">
+          <header class="page-head day-head">
+            <div class="day-left">
+              <p class="day-top"><span class="dt-greet">Good morning</span> <b class="dt-name">Yousef</b></p>
+            </div>
+            <p class="day-line" dir="rtl">أحب الأعمال إلى الله أَدْوَمُهَا وَإِنْ قَلَّ</p>
+          </header>
+          <section class="hero">
+            <div class="hero-top">
+              <div>
+                <span class="hero-kicker">Today's focus</span>
+                <p class="hero-say">Nothing done yet.<br><span>The first row is waiting<i>.</i></span></p>
+                <span class="hero-note">3 open tasks</span>
+              </div>
+              <button type="button" class="ring" aria-label="0 of 120 minutes">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="ring-track" cx="60" cy="60" r="52"/>
+                  <circle class="ring-fill" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+                </svg>
+                <span class="ring-core"><b>0</b><span>of 120 min</span></span>
+              </button>
+            </div>
+            <dl class="hero-stats">
+              <div><dt>Left</dt><dd>120<small>m</small></dd></div>
+              <div><dt>Tasks</dt><dd>0<small>/3</small></dd></div>
+              <div><dt>Studied</dt><dd>0<small>m</small></dd></div>
+            </dl>
+            <button class="hero-cta" data-act="start">
+              <svg class="ic cta-play" aria-hidden="true"><use href="#i-play"/></svg>
+              <span>Start 25 min</span>
+            </button>
+            <div class="hlog">
+              <button class="hlog-btn" type="button">
+                <span class="hlog-ar" dir="rtl"><i>+</i>سجّل جلسة</span>
+                <span class="hlog-en">Log a session</span>
+              </button>
+            </div>
+          </section>
+          <section class="block">
+            <div class="block-head">
+              <h2>Tasks</h2>
+              <span class="bh-right"><span class="count">0 / 3</span></span>
+            </div>
+            <ul class="tasklist">
+        <li class="task">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">CCNA video 21</span>
+              <div class="tmeta">
+                <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+                <span class="test">60m</span><i class="tdot" aria-hidden="true"></i>
+                <button class="tsubs" aria-expanded="false" aria-label="Add a subtask"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add subtask</span></button>
+              </div>
+            </div>
+            <button class="tmore" aria-label="Task options"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>
+        <li class="task">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">Book p.216-230</span>
+              <div class="tmeta">
+                <span class="ttag" dir="auto">Book</span><i class="tdot" aria-hidden="true"></i>
+                <span class="test">25m</span><i class="tdot" aria-hidden="true"></i>
+                <button class="tsubs" aria-expanded="false" aria-label="Add a subtask"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add subtask</span></button>
+              </div>
+            </div>
+            <button class="tmore" aria-label="Task options"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>
+        <li class="task">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">MCSA video 18</span>
+              <div class="tmeta">
+                <span class="ttag" dir="auto">MCSA</span><i class="tdot" aria-hidden="true"></i>
+                <span class="test">60m</span><i class="tdot" aria-hidden="true"></i>
+                <button class="tsubs" aria-expanded="false" aria-label="Add a subtask"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add subtask</span></button>
+              </div>
+            </div>
+            <button class="tmore" aria-label="Task options"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>
+            </ul>
+          </section>
+        </main>
+      </div>
+      <div class="scrim2"></div>
+      <div class="msheet" role="dialog" aria-label="Log a session">
+        <div class="ms-grip"></div>
+        <p class="ms-title" dir="rtl">قد إيه درست؟</p>
+        <p class="ms-sub">How long did you study?</p>
+        <div class="ms-chips">
+          <button class="mchip" type="button">15</button>
+          <button class="mchip on" type="button">25</button>
+          <button class="mchip" type="button">45</button>
+          <button class="mchip" type="button">60</button>
+          <button class="mchip" type="button">90</button>
+        </div>
+        <div class="ms-step">
+          <button class="mstep" type="button" aria-label="Five minutes less">−</button>
+          <span class="ms-val">25 <small>دقيقة</small></span>
+          <button class="mstep" type="button" aria-label="Five minutes more">+</button>
+        </div>
+        <button class="ms-go" type="button">
+          <b dir="rtl">سجّل الجلسة</b>
+          <span>Log session</span>
+        </button>
+      </div>
+    </div>
+    <p class="note">One tap for the usual lengths, and a stepper for anything in between. Everything reachable with a thumb; nothing to scroll.</p>
+  </section>
+
+  <!-- 3 · after logging, next to a timer session -->
+  <section class="state" id="s3">
+    <p class="cap">3 · after a session is logged</p>
+    <div class="phone">
+      <div class="app">
+        <header class="topbar">
+          <a class="wordmark" href="#s3">where i'm at<span aria-hidden="true">.</span></a>
+          <div class="topbar-r">
+            <span class="chip counter" aria-label="Freezes left"><svg class="ic" aria-hidden="true"><use href="#i-snow"/></svg><b>3</b></span>
+            <span class="chip counter warm" aria-label="Day streak"><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg><b>6</b></span>
+          </div>
+        </header>
+        <main class="view">
+          <header class="page-head day-head">
+            <div class="day-left">
+              <p class="day-top"><span class="dt-greet">Good morning</span> <b class="dt-name">Yousef</b></p>
+            </div>
+            <p class="day-line" dir="rtl">أحب الأعمال إلى الله أَدْوَمُهَا وَإِنْ قَلَّ</p>
+          </header>
+          <section class="hero">
+            <div class="hero-top">
+              <div>
+                <span class="hero-kicker">Today's focus</span>
+                <p class="hero-say">One row at a time.<br><span>The rest can wait<i>.</i></span></p>
+                <span class="hero-note">3 open tasks</span>
+              </div>
+              <button type="button" class="ring" aria-label="70 of 120 minutes">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="ring-track" cx="60" cy="60" r="52"/>
+                  <circle class="ring-fill" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="136.1"/>
+                </svg>
+                <span class="ring-core"><b>70</b><span>of 120 min</span></span>
+              </button>
+            </div>
+            <dl class="hero-stats">
+              <div><dt>Left</dt><dd>50<small>m</small></dd></div>
+              <div><dt>Tasks</dt><dd>0<small>/3</small></dd></div>
+              <div><dt>Studied</dt><dd>1<small>h</small> 10<small>m</small></dd></div>
+            </dl>
+            <button class="hero-cta" data-act="start">
+              <svg class="ic cta-play" aria-hidden="true"><use href="#i-play"/></svg>
+              <span>Start 25 min</span>
+            </button>
+            <div class="hlog">
+              <div class="hlog-chips">
+                <button class="schip" type="button">25 د <em>مؤقت</em></button>
+                <button class="schip manual" type="button">45 د <em>يدوي</em></button>
+              </div>
+              <button class="hlog-btn" type="button">
+                <span class="hlog-ar" dir="rtl"><i>+</i>سجّل جلسة</span>
+                <span class="hlog-en">Log a session</span>
+              </button>
+            </div>
+          </section>
+          <section class="block">
+            <div class="block-head">
+              <h2>Tasks</h2>
+              <span class="bh-right"><span class="count">0 / 3</span></span>
+            </div>
+            <ul class="tasklist">
+        <li class="task">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">CCNA video 21</span>
+              <div class="tmeta">
+                <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+                <span class="test">60m</span><i class="tdot" aria-hidden="true"></i>
+                <button class="tsubs" aria-expanded="false" aria-label="Add a subtask"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add subtask</span></button>
+              </div>
+            </div>
+            <button class="tmore" aria-label="Task options"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>
+        <li class="task">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">Book p.216-230</span>
+              <div class="tmeta">
+                <span class="ttag" dir="auto">Book</span><i class="tdot" aria-hidden="true"></i>
+                <span class="test">25m</span><i class="tdot" aria-hidden="true"></i>
+                <button class="tsubs" aria-expanded="false" aria-label="Add a subtask"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add subtask</span></button>
+              </div>
+            </div>
+            <button class="tmore" aria-label="Task options"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>
+        <li class="task">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">MCSA video 18</span>
+              <div class="tmeta">
+                <span class="ttag" dir="auto">MCSA</span><i class="tdot" aria-hidden="true"></i>
+                <span class="test">60m</span><i class="tdot" aria-hidden="true"></i>
+                <button class="tsubs" aria-expanded="false" aria-label="Add a subtask"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add subtask</span></button>
+              </div>
+            </div>
+            <button class="tmore" aria-label="Task options"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>
+            </ul>
+          </section>
+        </main>
+      </div>
+    </div>
+    <p class="note">A logged session counts exactly like a timed one: Left, the ring and Studied all move the same way. The chips say which is which.</p>
+  </section>
+
+  <!-- 4 · correcting one -->
+  <section class="state" id="s4">
+    <p class="cap">4 · correcting or removing one</p>
+    <div class="phone">
+      <div class="app">
+        <header class="topbar">
+          <a class="wordmark" href="#s4">where i'm at<span aria-hidden="true">.</span></a>
+          <div class="topbar-r">
+            <span class="chip counter" aria-label="Freezes left"><svg class="ic" aria-hidden="true"><use href="#i-snow"/></svg><b>3</b></span>
+            <span class="chip counter warm" aria-label="Day streak"><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg><b>6</b></span>
+          </div>
+        </header>
+        <main class="view">
+          <header class="page-head day-head">
+            <div class="day-left">
+              <p class="day-top"><span class="dt-greet">Good morning</span> <b class="dt-name">Yousef</b></p>
+            </div>
+            <p class="day-line" dir="rtl">أحب الأعمال إلى الله أَدْوَمُهَا وَإِنْ قَلَّ</p>
+          </header>
+          <section class="hero">
+            <div class="hero-top">
+              <div>
+                <span class="hero-kicker">Today's focus</span>
+                <p class="hero-say">One row at a time.<br><span>The rest can wait<i>.</i></span></p>
+                <span class="hero-note">3 open tasks</span>
+              </div>
+              <button type="button" class="ring" aria-label="70 of 120 minutes">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="ring-track" cx="60" cy="60" r="52"/>
+                  <circle class="ring-fill" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="136.1"/>
+                </svg>
+                <span class="ring-core"><b>70</b><span>of 120 min</span></span>
+              </button>
+            </div>
+            <dl class="hero-stats">
+              <div><dt>Left</dt><dd>50<small>m</small></dd></div>
+              <div><dt>Tasks</dt><dd>0<small>/3</small></dd></div>
+              <div><dt>Studied</dt><dd>1<small>h</small> 10<small>m</small></dd></div>
+            </dl>
+            <button class="hero-cta" data-act="start">
+              <svg class="ic cta-play" aria-hidden="true"><use href="#i-play"/></svg>
+              <span>Start 25 min</span>
+            </button>
+            <div class="hlog">
+              <div class="hlog-chips">
+                <button class="schip" type="button">25 د <em>مؤقت</em></button>
+                <button class="schip manual" type="button">45 د <em>يدوي</em></button>
+              </div>
+              <button class="hlog-btn" type="button">
+                <span class="hlog-ar" dir="rtl"><i>+</i>سجّل جلسة</span>
+                <span class="hlog-en">Log a session</span>
+              </button>
+            </div>
+          </section>
+          <section class="block">
+            <div class="block-head">
+              <h2>Tasks</h2>
+              <span class="bh-right"><span class="count">0 / 3</span></span>
+            </div>
+            <ul class="tasklist">
+        <li class="task">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">CCNA video 21</span>
+              <div class="tmeta">
+                <span class="ttag" dir="auto">Study</span><i class="tdot" aria-hidden="true"></i>
+                <span class="test">60m</span><i class="tdot" aria-hidden="true"></i>
+                <button class="tsubs" aria-expanded="false" aria-label="Add a subtask"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add subtask</span></button>
+              </div>
+            </div>
+            <button class="tmore" aria-label="Task options"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>
+        <li class="task">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">Book p.216-230</span>
+              <div class="tmeta">
+                <span class="ttag" dir="auto">Book</span><i class="tdot" aria-hidden="true"></i>
+                <span class="test">25m</span><i class="tdot" aria-hidden="true"></i>
+                <button class="tsubs" aria-expanded="false" aria-label="Add a subtask"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add subtask</span></button>
+              </div>
+            </div>
+            <button class="tmore" aria-label="Task options"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>
+        <li class="task">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">MCSA video 18</span>
+              <div class="tmeta">
+                <span class="ttag" dir="auto">MCSA</span><i class="tdot" aria-hidden="true"></i>
+                <span class="test">60m</span><i class="tdot" aria-hidden="true"></i>
+                <button class="tsubs" aria-expanded="false" aria-label="Add a subtask"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add subtask</span></button>
+              </div>
+            </div>
+            <button class="tmore" aria-label="Task options"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>
+            </ul>
+          </section>
+        </main>
+      </div>
+      <div class="scrim2"></div>
+      <div class="msheet" role="dialog" aria-label="Logged session">
+        <div class="ms-grip"></div>
+        <p class="ms-title" dir="rtl">جلسة مسجّلة</p>
+        <p class="ms-sub">Logged session</p>
+        <div class="ms-step" style="margin-top:16px">
+          <button class="mstep" type="button" aria-label="Five minutes less">−</button>
+          <span class="ms-val">45 <small>دقيقة</small></span>
+          <button class="mstep" type="button" aria-label="Five minutes more">+</button>
+        </div>
+        <button class="ms-go" type="button">
+          <b dir="rtl">احفظ</b>
+          <span>Save</span>
+        </button>
+        <button class="ms-del" type="button">
+          <b dir="rtl">امسح الجلسة</b>
+          <span>Remove session</span>
+        </button>
+      </div>
+    </div>
+    <p class="note">Tapping a logged chip opens it again: change the minutes, or take it out. A mistyped number is never stuck.</p>
+  </section>
+</div>
+</body>
+</html>
