@@ -1408,6 +1408,7 @@
       durationMs: left,
       subject: title,
       taskId: (running && running.taskId) || '',
+      paused: !!(running && running.paused),
       doneTitle: 'الجلسة خلصت',
       doneBody: 'الوقت اللي قعدته اتسجل',
       runText: 'جلسة تركيز',
