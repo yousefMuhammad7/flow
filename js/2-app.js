@@ -4988,6 +4988,7 @@
     const lastBackup = prefs.lastBackup ? shortDate(prefs.lastBackup) : 'never';
     const lastCopy = prefs.lastBackup ? new Date(prefs.lastBackup).toLocaleDateString([], { day: 'numeric', month: 'short' }) : 'never';
     const wrap = inWrapper();
+    const nlog = notifLogText();
     const allowBtn = wrap ? '' : '<button class="btn-ghost" data-act="push">' + ((('Notification' in window) && Notification.permission === 'granted') ? 'Notifications on' : 'Allow notifications') + '</button>';
     const nst = wrap ? nativeNotif() : { known: false, allowed: null };
     const askBtn = (wrap && nst.known && !nst.allowed && bridgeHas('askNotif')) ? '<button class="btn-ghost" data-act="ask-notif">Allow notifications</button>' : '';
@@ -5122,6 +5123,8 @@
       <div class="set-line"><span class="set-lbl">Store</span><span class="set-val">${real ? (storeSource === 'derived' ? 'copied from your live app' : 'on this device') : (storeSource === 'empty' ? 'nothing on this device' : 'preview data')}</span></div>
       <button class="set-act" data-act="copy-version">Copy the version line</button>
       <p class="set-hint">${esc(versionLine())}</p>
+      ${nlog ? `<button class="set-act" data-act="copy-notif-log">Copy the notification log</button>
+      <p class="set-hint">${esc(nlog.slice(0, 600))}${nlog.length > 600 ? '\u2026' : ''}</p>` : ''}
       <div class="set-line"><span class="set-lbl">What's new</span></div>
       <p class="set-hint">Data in Settings is rebuilt: three groups, more room between the rows, and both sync fields sit above the keyboard.</p>
       <p class="set-hint">Tapping anything in Settings no longer throws the page to the top, and the two actions that replace your data ask first.</p>
@@ -5146,6 +5149,14 @@
     const d = (typeof window !== 'undefined' && window.FLOW_VERSION && window.FLOW_VERSION.date) || '';
     if (!d) return '';
     try { return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return d; }
+  }
+  /* what the wrapper has recorded about the notifications it posted and what he
+     did with them. Empty on a build that cannot answer, so the row never shows
+     up as a dead button. */
+  function notifLogText() {
+    const b = nativeBridge();
+    if (!b || typeof b.notifLog !== 'function') return '';
+    try { const v = b.notifLog(); return (typeof v === 'string' ? v : '').slice(0, 4000); } catch (e) { return ''; }
   }
   function appVersion() {
     const b = nativeBridge();
@@ -5426,8 +5437,12 @@
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const sparks = [[9, 42, 5, '0s'], [17, 62, 4, '1.6s'], [27, 30, 6, '3.1s'], [72, 36, 5, '.8s'], [81, 58, 4, '2.4s'], [64, 24, 4, '4.2s'], [46, 18, 5, '2.9s']]
       .map(([l, t, s, d]) => `<span class="focus-spark" style="left:${l}%;top:${t}%;width:${s}px;height:${s}px;animation-delay:${d}"></span>`).join('');
-    const duck = (reduce || done)
-      ? `<img class="focus-poster" src="assets/duck/duck-tired.webp" alt="Duck ${done ? 'done for today' : 'studying at a desk'}">`
+    /* the loop's background is baked into its frames, so on the dark theme the
+       card shows the transparent still instead: the duck keeps its own surface
+       instead of painting a pale box on a dark card. Light keeps the loop. */
+    const darkCard = document.documentElement.dataset.theme === 'dark';
+    const duck = (reduce || done || darkCard)
+      ? `<img class="focus-poster" src="assets/duck/duck-tired-alpha.webp" alt="Duck ${done ? 'done for today' : 'studying at a desk'}">`
       : `<video class="focus-video" autoplay muted loop playsinline preload="metadata" poster="assets/duck/duck-tired.webp" aria-label="Duck studying at a desk">
           <source src="assets/duck/duck-loop-light.webm" type="video/webm">
           <source src="assets/duck/duck-loop-light.mp4" type="video/mp4">
@@ -7874,6 +7889,13 @@
         const line = versionLine();
         if (legacyCopy(line)) toast('Version line copied');
         else toast('Select and copy: ' + line);
+        return;
+      }
+      if (a === 'copy-notif-log') {
+        const log = notifLogText();
+        if (log && legacyCopy(log)) toast('Notification log copied');
+        else if (log) toast('Select and copy: ' + log.slice(0, 90));
+        else toast('No notification log on this build');
         return;
       }
       if (a === 'sync-copy') {
