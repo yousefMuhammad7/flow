@@ -7274,15 +7274,45 @@
       };
     });
   }
+  const ROLL_V = 2;   // bump this when the roll's rules change, so it runs once more
   function rollSources() {
-    if (String(store.reconDay || '') === TODAY) return 0;
+    if (String(store.reconDay || '') === TODAY && Number(store.rollV || 0) === ROLL_V) return 0;
     const prev = iso(addDays(parseISO(TODAY), -1));
     if (!store.src || typeof store.src !== 'object') store.src = {};
+    if (!store.del || typeof store.del !== 'object') store.del = {};
     let moved = 0;
+    /* a projection is never a stored row. Anything this app wrote onto a day
+       before that day arrived is dropped here, with a tombstone, so it cannot
+       pass for today's plan. A row he typed himself is never in this set. */
+    const early = (store.tasks || []).filter(t => t && t.date > TODAY && srcOf(t)
+      && (String(t.src) === 'plan2' || String(t.src) === 'plan3'));
+    if (early.length) {
+      const goneEarly = {};
+      early.forEach(t => { goneEarly[String(t.id)] = 1; store.del[String(t.id)] = Date.now(); });
+      store.tasks = (store.tasks || []).filter(t => !goneEarly[String(t && t.id)]);
+      moved += early.length;
+    }
     SOURCES.forEach(def => {
       const mine = (store.tasks || []).filter(t => t && !t.skipped && srcOf(t) === def.key);
-      if (mine.some(t => t.date === TODAY)) return;   // one row per source per day
       const onPrev = mine.filter(t => t.date === prev);
+      const onToday = mine.filter(t => t.date === TODAY);
+      const openPrev = onPrev.filter(t => !t.done)[0];
+      /* he finished nothing, so yesterday's row carries. A row this app wrote
+         onto today ahead of time is the advance that should not have happened:
+         it goes, and the carried row takes its place. A row he typed himself
+         wins: nothing of his is moved or removed, and yesterday's row stays. */
+      if (openPrev && onToday.length) {
+        const ahead = onToday.filter(t => String(t.src) === 'plan2' || String(t.src) === 'plan3');
+        if (!ahead.length || ahead.length !== onToday.length) return;
+        const goneAhead = {};
+        ahead.forEach(t => { goneAhead[String(t.id)] = 1; store.del[String(t.id)] = Date.now(); });
+        store.tasks = (store.tasks || []).filter(t => !goneAhead[String(t && t.id)]);
+        openPrev.date = TODAY;
+        openPrev.u = Date.now();
+        moved++;
+        return;
+      }
+      if (onToday.length) return;   // one row per source per day
       if (!onPrev.length) { addSourceRow(def.key, TODAY); return; }
       const done = onPrev.filter(t => t.done)[0];
       if (done) { addSourceRow(def.key, TODAY); return; }
@@ -7292,12 +7322,13 @@
       moved++;
     });
     store.reconDay = TODAY;
+    store.rollV = ROLL_V;
     const gone = expireOld();
     save();
     return moved + gone;
   }
   function reconcileMorning() {
-    if (String(store.reconDay || '') === TODAY) return 0;
+    if (String(store.reconDay || '') === TODAY && Number(store.rollV || 0) === ROLL_V) return 0;
     const moved = rollSources();
     const gone = expireOld();
     save();
