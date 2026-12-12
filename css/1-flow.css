@@ -2056,6 +2056,33 @@ body.menu-open { overflow: hidden; }
 .focus-share:hover { background: var(--brand); color: #fff; }
 .focus-share:active { transform: scale(.97); }
 
+/* ── the focus screen on dark ────────────────────────────
+   The screen used to paint a light gradient whatever the theme, so on Dark its
+   own type - which takes its colour from the theme - sat pale on pale. It now
+   paints a dark ground in the same family as the rest of the app, and the few
+   colours that were fixed for a light screen are set for this one. The duck
+   card keeps its own light surface, so the illustration is untouched. */
+html[data-theme="dark"] .focusv {
+  background:
+    radial-gradient(90% 42% at 50% 0%, #0e211b 0%, rgba(14, 33, 27, 0) 62%),
+    linear-gradient(180deg, #050a08 0%, var(--bg) 55%, #06100c 100%);
+}
+html[data-theme="dark"] .focus-clock { color: var(--ink); }
+html[data-theme="dark"] .focus-clock small { color: #b6cfc5; }
+html[data-theme="dark"] .focus-cap,
+html[data-theme="dark"] .focus-kicker { color: #b6cfc5; }
+html[data-theme="dark"] .focus-end { color: #b6cfc5; }
+html[data-theme="dark"] .focus-end:hover { color: var(--coral); }
+html[data-theme="dark"] .focus-foot { color: #c6ded4; }
+html[data-theme="dark"] .focus-progress { background: rgba(255, 255, 255, .14); }
+html[data-theme="dark"] .fclose,
+html[data-theme="dark"] .fshare { background: var(--surface); border-color: var(--line-2); color: var(--ink); }
+html[data-theme="dark"] .focus-mode { background: var(--surface); border-color: var(--line-2); color: var(--ink-2); }
+html[data-theme="dark"] .focus-primary { background: var(--brand-tint); color: #63c9a6; }
+html[data-theme="dark"] .focus-secondary { background: var(--surface); border-color: var(--line-2); color: var(--ink); }
+html[data-theme="dark"] .focus-share { background: var(--brand-tint); border-color: var(--line-2); color: var(--brand-deep); }
+html[data-theme="dark"] .fsubs { background: var(--surface); border-color: var(--line-2); }
+
 /* ── toast ───────────────────────────────────────────────── */
 .toast {
   position: fixed;
@@ -3545,7 +3572,14 @@ html[data-theme="dark"] .name-row input:focus { background: #101d19 !important; 
 html[data-theme="dark"] .src-tab.on { background: #16261f !important; color: var(--brand-deep) !important; box-shadow: none !important; }
 html[data-theme="dark"] .sh-bubble { background: #10201a !important; border-color: var(--line-2) !important; color: var(--brand-deep) !important; }
 html[data-theme="dark"] .sh-bubble:after { background: #10201a !important; border-color: var(--line-2) !important; }
-html[data-theme="dark"] .duck-tap { background: rgba(16, 29, 25, .82) !important; }
+html[data-theme="dark"] .duck-tap { background: #33453e !important; }
+
+/* the duck card on dark: the artwork's flat background is gone from the image,
+   so the card's own surface shows through, and the two lines on it take a colour
+   that reads on that surface */
+html[data-theme="dark"] .focus-stage { background: var(--surface); border-color: var(--line-2); }
+html[data-theme="dark"] .focus-whisper { color: #c6ded4; }
+html[data-theme="dark"] .duck-tap { color: #dff3ea; }
 
 /* ── wide screens (laptop): nav moves to the top of the column ──
    Same screens, same content. Only where the navigation sits changes. */
@@ -4039,7 +4073,7 @@ body[data-tab="settings"] .set-num.set-time { width: 128px; }
 body[data-tab="settings"] .set-num.set-time input { flex: 1; min-width: 0; text-align: center; }
 
 /* the other device's running session */
-#liveBar{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);z-index:60;display:flex;align-items:center;gap:8px;width:min(560px,calc(100vw - 24px));height:48px;padding:0 10px 0 14px;border-radius:14px;background:#151a17;color:#f4f6f3;box-shadow:0 10px 28px rgba(0,0,0,.28);font-size:13px;line-height:1.25;overflow:hidden;transform-origin:100% 50%;transition:width .34s cubic-bezier(.22,.9,.3,1),height .34s cubic-bezier(.22,.9,.3,1),border-radius .34s cubic-bezier(.22,.9,.3,1),padding .34s cubic-bezier(.22,.9,.3,1)}
+#liveBar{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);z-index:80;display:flex;align-items:center;gap:8px;width:min(560px,calc(100vw - 24px));height:48px;padding:0 10px 0 14px;border-radius:14px;background:#151a17;color:#f4f6f3;box-shadow:0 10px 28px rgba(0,0,0,.28);font-size:13px;line-height:1.25;overflow:hidden;transform-origin:100% 50%;transition:width .34s cubic-bezier(.22,.9,.3,1),height .34s cubic-bezier(.22,.9,.3,1),border-radius .34s cubic-bezier(.22,.9,.3,1),padding .34s cubic-bezier(.22,.9,.3,1)}
 #liveBar .lb-dot{width:8px;height:8px;border-radius:50%;background:#7ee2a8;flex:0 0 auto;animation:lbPulse 1.8s ease-in-out infinite}
 #liveBar .lb-txt{display:flex;align-items:baseline;flex:1;min-width:0;overflow:hidden;white-space:nowrap}
 #liveBar .lb-verb{flex:0 0 auto}
@@ -4065,6 +4099,10 @@ body[data-tab="settings"] .set-num.set-time input { flex: 1; min-width: 0; text-
 #liveBar .lb-pause{flex:0 0 auto;border:0;border-radius:10px;padding:7px 11px;background:rgba(255,255,255,.14);color:#f4f6f3;font:inherit;font-weight:700;cursor:pointer}
 #liveBar.paused .lb-pause{background:#e2a760;color:#151a17}
 #liveBar.mini{width:56px;height:56px;padding:0;border-radius:50%}
+/* the page keeps a lane clear under the bar, so the last card's own controls are
+   never underneath it, and the bar itself sits above the tab bar and the toast */
+body.has-live .view { padding-bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
+body.has-live .missed-block { margin-bottom: 10px; }
 #liveBar.mini .lb-pill{opacity:0;pointer-events:none;transition:opacity .1s ease}
 #liveBar.mini .lb-mini{opacity:1;pointer-events:auto;transition:opacity .18s ease .13s}
 body.locked #liveBar{display:none}
