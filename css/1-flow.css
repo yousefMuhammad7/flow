@@ -3370,7 +3370,11 @@ html[data-theme="dark"] .fz-use { background: #101d19 !important; color: var(--b
 #view.enter > *:nth-child(2) { animation-delay: .02s; }
 #view.enter > *:nth-child(3) { animation-delay: .04s; }
 #view.enter > *:nth-child(n+4) { animation-delay: .06s; }
-#sheet:not([hidden]) { animation: flowSheetIn .28s var(--ease) both; }
+/* the entry animation is for the bottom sheets. A centred dialog carries its own
+   translate(-50%,-50%), and an animation with a fill mode wins over it, which
+   left the goal card starting at the middle of the screen and running off the
+   right edge. So the dialog is left alone. */
+#sheet:not([hidden]):not(.dialog) { animation: flowSheetIn .28s var(--ease) both; }
 #scrim:not([hidden]) { animation: flowScrimIn .18s ease both; }
 .tab { transition: color .15s, background .15s, transform .12s ease; }
 .tab:active { transform: scale(.95); }
