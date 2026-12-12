@@ -922,6 +922,7 @@
       const at = Number(used[state + '#' + i]) || 0;
       if (at && now - at < limit) continue;
       if (!poolFill(rows[i].b, vars)) continue;
+      if (!poolFill([rows[i].t], vars)) continue;   // a title we cannot fill is not a candidate
       fresh.push(i);
     }
     let idx = fresh.length ? fresh[Math.floor(Math.random() * fresh.length)] : -1;
@@ -936,8 +937,18 @@
       idx = oldest;
     }
     if (record) { used[state + '#' + idx] = now; poolSave(used); }
-    const body = poolFill(rows[idx].b, vars) || rows[idx].b;
-    return { title: String(rows[idx].t || '').trim(), body: body.join('\n') };
+    /* both halves leave here filled: a {left} that reaches the phone is worse
+       than a plain line, so a row that cannot be filled is passed over */
+    let head = poolFill([rows[idx].t], vars);
+    let body = poolFill(rows[idx].b, vars);
+    if (!head || !body) {
+      for (let i = 0; i < rows.length; i++) {
+        const h = poolFill([rows[i].t], vars);
+        const bd = poolFill(rows[i].b, vars);
+        if (h && bd) { head = h; body = bd; break; }
+      }
+    }
+    return { title: String((head && head[0]) || '').trim(), body: (body || []).join('\n') };
   }
 
   function nativePayload() {
@@ -1084,8 +1095,17 @@
       const occ = Number(used[state]) || 0;
       used[state] = occ + 1;
       a.cat = alarmCat('hour', state);
-      const line = pickLine(state, occ);
       const praise = (state === 'goal_hit' || state === 'keep_going' || state === 'overshoot');
+      /* spineTitle takes a finished line, never the row object */
+      const lineVars = {
+        left: String(Math.max(0, goalNum - dayMin)),
+        done: String(dayMin),
+        goal: String(goalNum),
+        task: '', est: ''
+      };
+      const lineRow = pickLine(state, occ) || {};
+      const lineFill = poolFill([lineRow.t], lineVars);
+      const line = lineFill ? lineFill[0] : '';
       /* the minutes on a line about a task are that task's own minutes left, not
          the day's number, and a line that names no task carries no number */
       /* the open tasks take turns, one line each, so the day speaks about the
@@ -1104,7 +1124,12 @@
       if (praise) a.body = dayMin + ' \u0645\u0646 ' + goalNum + ' \u062f\u0642\u064a\u0642\u0629';
       else if (state === 'streak_save') a.body = '\u0641\u0627\u0636\u0644 ' + leftNum + ' \u062f\u0642\u064a\u0642\u0629 \u062a\u062d\u0641\u0638 \u0627\u0644\u0633\u0644\u0633\u0644\u0629';
       else if (oName) a.body = (tLeft > 0 ? oName + '\n' + tLeft + ' \u062f\u0642\u064a\u0642\u0629' : oName);
-      else a.body = (SPINE_COPY[state] || SPINE_COPY.encourage)[(occ + 1) % ((SPINE_COPY[state] || SPINE_COPY.encourage).length)];
+      else {
+        const rowsB = SPINE_COPY[state] || SPINE_COPY.encourage;
+        const nextB = rowsB[(occ + 1) % rowsB.length] || {};
+        const bodyFill = poolFill(nextB.b, lineVars);
+        a.body = bodyFill ? bodyFill.join('\n') : '';
+      }
       a.taskId = String((oTask && oTask.id) || '');
     });
     Object.keys(used).forEach(k => { ns.rot[k] = (Number(ns.rot[k]) || 0) + used[k]; });
@@ -1232,7 +1257,8 @@
           tag: 'flow:card:' + pick.id + ':' + slotKey,
           kind: 'card',
           cat: 'learn',
-          title: SPINE_COPY.encourage[hourIndex(slotAt) % SPINE_COPY.encourage.length].t,
+          title: (poolFill([(SPINE_COPY.encourage[hourIndex(slotAt) % SPINE_COPY.encourage.length] || {}).t],
+            { left: String(Math.max(0, goalMin - mins)), done: String(mins), goal: String(goalMin), task: '', est: '' }) || [''])[0],
           _sit: '',
           body: cl.join('\n'),
           open: '#/tasks',
@@ -1285,6 +1311,41 @@
         a.body = String(b || SPINE_COPY.encourage[0].b[0] || SPINE_COPY.encourage[0].t).slice(0, 400);
       }
     });
+    /* no line leaves this device with an unfilled token in it. A title or a body
+       still holding {left} or {task} is swapped for a finished line from the same
+       state; if nothing there can be filled, the alarm is dropped rather than
+       shown with a hole in it. */
+    const safeVars = {
+      left: String(Math.max(0, goalMin - mins)),
+      done: String(mins),
+      goal: String(goalMin),
+      task: '', est: ''
+    };
+    const hasToken = v => String(v || '').indexOf('{') >= 0 && /\{[a-z]+\}/.test(String(v || ''));
+    for (let i = finalAlarms.length - 1; i >= 0; i--) {
+      const a = finalAlarms[i];
+      if (!a) { finalAlarms.splice(i, 1); continue; }
+      if (!hasToken(a.title) && !hasToken(a.body)) continue;
+      const rowsT = SPINE_COPY[String(a._sit || '')] || SPINE_COPY.encourage;
+      let fixedT = '', fixedB = '';
+      for (let j = 0; j < rowsT.length && !fixedT; j++) {
+        const h = poolFill([rowsT[j].t], safeVars);
+        if (!h) continue;
+        fixedT = h[0];
+        const bd = poolFill(rowsT[j].b, safeVars);
+        fixedB = bd ? bd.join('\n') : '';
+      }
+      for (let j = 0; j < SPINE_COPY.encourage.length && !fixedT; j++) {
+        const h = poolFill([SPINE_COPY.encourage[j].t], safeVars);
+        if (!h) continue;
+        fixedT = h[0];
+        const bd = poolFill(SPINE_COPY.encourage[j].b, safeVars);
+        fixedB = bd ? bd.join('\n') : '';
+      }
+      if (!fixedT) { finalAlarms.splice(i, 1); continue; }
+      if (hasToken(a.title) || !String(a.title || '').trim()) a.title = fixedT;
+      if (hasToken(a.body) || !String(a.body || '').trim()) a.body = fixedB || fixedT;
+    }
     rememberArmLines(finalAlarms);
     return {
       v: 2,
