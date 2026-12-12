@@ -873,6 +873,27 @@
   }
   if (typeof window !== 'undefined') {
     window.flowLineNow = flowLineNow;
+    /* the notification's own buttons. The wrapper calls this with 'pause',
+       'resume' or 'stop' and logs what comes back. It runs the same functions the
+       buttons on the screen run, so the wrapper hears the same studyPause,
+       studyResume and studyStop it hears when he taps them. It never draws a
+       state the page has not taken: it reads the answer back out of the page and
+       says whether it acted, and it holds nothing that depends on the focus
+       screen being on show. */
+    window.WiaAction = function (a) {
+      const what = String(a == null ? '' : a).trim().toLowerCase();
+      if (!running) return false;
+      const was = !!running.paused;
+      try {
+        if (what === 'pause' && !was) togglePause();
+        else if (what === 'resume' && was) togglePause();
+        else if (what === 'stop') endFocus();
+        else return false;
+      } catch (e) {}
+      if (what === 'pause') return !!(running && running.paused);
+      if (what === 'resume') return !!(running && !running.paused);
+      return !running;
+    };
     /* a wrapper that loads this page in a hidden WebView must not guess with a
        timer: the store is read synchronously at boot, so the hook is callable
        the moment the load event has passed */
@@ -1412,7 +1433,10 @@
       doneTitle: 'الجلسة خلصت',
       doneBody: 'الوقت اللي قعدته اتسجل',
       runText: 'جلسة تركيز',
-      pausedText: 'متوقفة'
+      pausedText: 'متوقفة',
+      actPause: 'Pause',
+      actResume: 'Resume',
+      actEnd: 'End session'
     };
   }
 
@@ -2120,7 +2144,12 @@
       if (fc) put(fc, localClk);
       const fb = document.getElementById('focusBar');
       if (fb && running.total) fb.style.width = (100 * (running.total - localMs) / running.total).toFixed(1) + '%';
-      if (S.date === TODAY && S.tab === 'tasks' && running.total) paintRing(localMs / running.total);
+      /* the hero ring is the day against the goal, so it takes the live day
+         figure, not the block's own countdown */
+      if (S.date === TODAY && S.tab === 'tasks') {
+        const gg = goal();
+        paintRing(gg > 0 ? Math.min(1, studiedMin() / gg) : 0);
+      }
     }
     if (l) {
       if (!running && S.date === TODAY && S.tab === 'tasks') {
@@ -2256,8 +2285,18 @@
      of a session that is running right now, which the card's Left column already
      counts down against. Same figure the ring's arc is drawn from. */
   function liveSegMin() {
-    if (!running || running.paused || !running.segStart) return 0;
-    return Math.max(0, (Date.now() - running.segStart) / 60000);
+    if (!running) return 0;
+    /* what is already written down for this session is the floor: a pause writes
+       the stretch it ends, so the live part falls back to zero there and nothing
+       is ever counted twice. A paused block reads the frozen remaining time, not
+       the wall clock, so it cannot keep climbing while he is away. */
+    const logged = Math.max(0, Number(running.loggedSecs) || 0);
+    let secs;
+    if (running.paused) secs = Math.max(0, (running.total - Math.max(0, remainingMs())) / 1000);
+    else if (running.segStart) secs = logged + Math.max(0, (Date.now() - running.segStart) / 1000);
+    else return 0;
+    if (running.total) secs = Math.min(secs, running.total / 1000);
+    return Math.max(0, secs - logged) / 60;
   }
   const studiedMin = () => Math.max(0, Math.round(minutesOn(TODAY) + liveSegMin()));
   function fmtStudied(m) {
@@ -2717,6 +2756,7 @@
   };
   let prefs = loadPrefs();
   let running = null;
+  let lastCardMin = -1;   /* the minute the card last wrote, so it moves once a minute */
   let breakRun = null;
   let ticker = 0;
   let notifOpen = false;
@@ -3190,16 +3230,19 @@
   }
 
   function heroMarkup(dateStr) {
+    const isToday = dateStr === TODAY;
     const min = minutesOn(dateStr);
+    /* today's figure is the live one: what is written down plus the stretch of a
+       block that is running right now, so the card climbs in front of him */
+    const studied = isToday ? studiedMin() : min;
     const g = goal();
     const tasks = tasksOn(dateStr);
     const done = tasks.filter(t => t.done).length;
     const sessions = sessionsOn(dateStr).length;
     const open = tasks.length - done;
-    const left = Math.max(0, g - min);
+    const left = Math.max(0, g - studied);
     const [l1, l2] = statusFor(dateStr);
-    const p = g > 0 ? Math.min(1, min / g) : 0;
-    const isToday = dateStr === TODAY;
+    const p = g > 0 ? Math.min(1, studied / g) : 0;
     const showTimer = running && isToday;
     /* a session this device is not running still has to be reachable from the
        button: a pause must never be answered with an offer of a new session */
@@ -3211,7 +3254,7 @@
       : !tasks.length ? 'Nothing planned yet'
       : open === 0 ? 'All tasks done'
       : open + ' open task' + (open === 1 ? '' : 's');
-    const num = showTimer ? clock(remainingMs()) : min;
+    const num = showTimer ? clock(remainingMs()) : studied;
     const cap = showTimer ? (running.paused ? 'paused' : 'remaining') : 'of ' + g + ' min';
     const kicker = isToday ? "Today's focus" : dateStr > TODAY ? 'Looking ahead' : 'A day in review';
 
@@ -3223,7 +3266,7 @@
           <p class="hero-say">${esc(l1)}<br><span>${esc(l2.replace(/\.$/, ''))}<i>.</i></span></p>
           ${isToday && open > 0 ? `<button type="button" class="hero-note hero-note-btn" data-act="open-tasks">${esc(note)}</button>` : `<span class="hero-note">${esc(note)}</span>`}
         </div>
-        <button type="button" class="ring" data-act="goal-edit" aria-label="${min} of ${g} minutes. Edit the daily goal">
+        <button type="button" class="ring" data-act="goal-edit" aria-label="${studied} of ${g} minutes. Edit the daily goal">
           ${ringMarkup()}
           <span class="ring-core">
             <b id="ringNum"${showTimer ? ' class="time"' : ''}>${num}</b>
@@ -7526,12 +7569,20 @@
     if (S.date === TODAY && S.tab === 'tasks') {
       const cap = $('#ringCap');
       if (cap) cap.textContent = running.paused ? 'paused' : 'remaining';
-      const segMin = running.paused ? 0 : Math.max(0, Date.now() - (running.segStart || Date.now())) / 60000;
-      const leftMin = Math.max(0, goal() - Math.round(minutesOn(TODAY) + segMin));
-      const le = $('#lgLeft');
-      if (le) le.innerHTML = leftMin + '<small>m</small>';
-      const sd = $('#lgStudied');
-      if (sd) sd.innerHTML = fmtStudied(Math.round(minutesOn(TODAY) + segMin));
+      /* the card writes once a minute, not on every frame: the studied figure is
+         whole minutes, so a new minute is the only thing that can change it. Left,
+         Studied and the ring are one number against the goal, so they move
+         together or not at all. */
+      const nowMin = studiedMin();
+      if (nowMin !== lastCardMin) {
+        lastCardMin = nowMin;
+        const le = $('#lgLeft');
+        if (le) le.innerHTML = Math.max(0, goal() - nowMin) + '<small>m</small>';
+        const sd = $('#lgStudied');
+        if (sd) sd.innerHTML = fmtStudied(nowMin);
+        const gg = goal();
+        paintRing(gg > 0 ? Math.min(1, nowMin / gg) : 0);
+      }
     }
     if (left <= 0) completeTimer();
   }
@@ -7750,9 +7801,11 @@
     }
     if (S.tab === 'tasks' && !isDesk()) {
       const g = goal();
-      paintRing(running && S.date === TODAY
-        ? Math.max(0, remainingMs() / running.total)
-        : g > 0 ? Math.min(1, minutesOn(S.date) / g) : 0);
+      /* the ring is the day against the goal, running or not: a block that is
+         running adds its unwritten stretch, so the arc climbs instead of waiting
+         for the session to be collected */
+      const dayMin = S.date === TODAY ? studiedMin() : minutesOn(S.date);
+      paintRing(g > 0 ? Math.min(1, dayMin / g) : 0);
       requestAnimationFrame(() => { centerWeek(); syncWeekHead(); });
       wireWeekSwipe();
     }
