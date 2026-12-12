@@ -2284,19 +2284,40 @@
   /* the minutes he has actually sat today: what is written down, plus the stretch
      of a session that is running right now, which the card's Left column already
      counts down against. Same figure the ring's arc is drawn from. */
+  /* the first moment of the day a timestamp falls in, at the hour the Day starts
+     setting draws */
+  function dayStartOf(ms) {
+    const h = dayStartHour();
+    const d = new Date(ms);
+    d.setHours(h, 0, 0, 0);
+    let t = d.getTime();
+    if (t > ms) { const p = new Date(t); p.setDate(p.getDate() - 1); t = p.getTime(); }
+    return t;
+  }
   function liveSegMin() {
     if (!running) return 0;
-    /* what is already written down for this session is the floor: a pause writes
-       the stretch it ends, so the live part falls back to zero there and nothing
-       is ever counted twice. A paused block reads the frozen remaining time, not
-       the wall clock, so it cannot keep climbing while he is away. */
+    /* the unwritten stretch, placed on the wall clock: a running block ends now,
+       a paused one ends at the moment it was paused, so it cannot keep climbing.
+       What is already written is the floor, so nothing is counted twice. */
     const logged = Math.max(0, Number(running.loggedSecs) || 0);
-    let secs;
-    if (running.paused) secs = Math.max(0, (running.total - Math.max(0, remainingMs())) / 1000);
-    else if (running.segStart) secs = logged + Math.max(0, (Date.now() - running.segStart) / 1000);
-    else return 0;
-    if (running.total) secs = Math.min(secs, running.total / 1000);
-    return Math.max(0, secs - logged) / 60;
+    let from, to;
+    if (running.paused) {
+      const rem = Math.max(0, remainingMs());
+      const elapsed = Math.max(0, (running.total - rem) / 1000);
+      to = (Number(running.endsAt) || Date.now()) - rem;
+      from = to - Math.max(0, elapsed - logged) * 1000;
+    } else {
+      if (!running.segStart) return 0;
+      from = running.segStart;
+      to = Date.now();
+    }
+    if (to <= from) return 0;
+    /* only the stretch inside today belongs on today's card: a block that started
+       before the day boundary already gave the day before its minutes */
+    const liveFrom = Math.max(from, dayStartOf(to));
+    const secs = Math.max(0, (to - liveFrom) / 1000);
+    const cap = running.total ? running.total / 1000 : secs;
+    return Math.min(secs, cap) / 60;
   }
   const studiedMin = () => Math.max(0, Math.round(minutesOn(TODAY) + liveSegMin()));
   function fmtStudied(m) {
@@ -3277,7 +3298,7 @@
       <dl class="hero-stats">
         <div><dt>Left</dt><dd id="lgLeft">${left}<small>m</small></dd></div>
         <div><dt>Tasks</dt><dd>${done}<small>/${tasks.length}</small></dd></div>
-        <div><dt>Studied</dt><dd id="lgStudied">${fmtStudied(studiedMin())}</dd></div>
+        <div><dt>Studied</dt><dd id="lgStudied">${fmtStudied(studied)}</dd></div>
       </dl>
       <button class="hero-cta${ctaRun ? ' is-run' : ''}${isPaused ? ' is-paused' : ''}" data-act="start" id="cta">
         ${icon('play').replace('class="ic"', 'class="ic cta-play"')}
@@ -7119,23 +7140,62 @@
   /* one record per sitting: a live session keeps the same id and its seconds
      grow as each stretch ends, so the day total is what he really sat and a
      sync can never count the same minutes twice. */
+  /* every day boundary strictly inside a span, at the hour the Day starts
+     setting draws. Midnight when it is off, 6 AM when he switches it. */
+  function dayBoundsBetween(fromMs, toMs) {
+    const h = dayStartHour();
+    const out = [];
+    const d = new Date(fromMs);
+    d.setHours(h, 0, 0, 0);
+    let t = d.getTime();
+    if (t <= fromMs) { const nx = new Date(t); nx.setDate(nx.getDate() + 1); t = nx.getTime(); }
+    let guard = 0;
+    while (t < toMs && guard++ < 400) {
+      out.push(t);
+      const nx = new Date(t);
+      nx.setDate(nx.getDate() + 1);
+      t = nx.getTime();
+    }
+    return out;
+  }
+  /* a session is written as one row per day it touches. The minutes before a
+     boundary go to the earlier day and the minutes after it to the later one, so
+     a block from 23:50 to 00:20 is ten minutes yesterday and twenty today
+     instead of thirty minutes on the day it started. The split is counted in
+     seconds and every boundary is rounded once, so the parts always add up to
+     the whole and no minute is lost between them. Each part keeps its own id
+     taken from the live id, so a later write updates that part and never the
+     other side. */
   function logSession(taskId, secs, liveId, startedAt) {
-    if (!secs || secs < 60) return;
-    const t = new Date(startedAt || (Date.now() - secs * 1000));
+    const total = Math.round(Number(secs) || 0);
+    if (!total || total < 60) return;
+    const startMs = Number(startedAt) || (Date.now() - total * 1000);
+    const endMs = startMs + total * 1000;
+    const edges = [startMs].concat(dayBoundsBetween(startMs, endMs), [endMs]);
+    const base = liveId ? 's-' + liveId : 'v3-' + Date.now().toString(36);
+    const h = dayStartHour();
     store.sessions = store.sessions || [];
-    const id = liveId ? 's-' + liveId : 'v3-' + Date.now().toString(36);
-    const row = {
-      id: id,
-      date: iso(t),
-      start: t.getTime(),
-      secs: Math.round(secs),
-      taskId: taskId || '',
-      manual: true,
-      u: Date.now()
-    };
-    const at = store.sessions.findIndex(x => x && x.id === id);
-    if (at >= 0) store.sessions[at] = Object.assign({}, store.sessions[at], row);
-    else store.sessions.push(row);
+    let cum = 0;
+    for (let i = 0; i < edges.length - 1; i++) {
+      const a = edges[i], b = edges[i + 1];
+      const upto = Math.round((b - startMs) / 1000);   // rounded once, at this edge
+      const part = upto - cum;
+      cum = upto;
+      if (part <= 0) continue;
+      const id = i === 0 ? base : base + '-' + i;
+      const row = {
+        id: id,
+        date: iso(new Date(a - h * 3600000)),
+        start: a,
+        secs: part,
+        taskId: taskId || '',
+        manual: true,
+        u: Date.now()
+      };
+      const at = store.sessions.findIndex(x => x && x.id === id);
+      if (at >= 0) store.sessions[at] = Object.assign({}, store.sessions[at], row);
+      else store.sessions.push(row);
+    }
     save();
     queueSync();          // a written row is pushed to the shared document, not just kept here
     pingPush();
@@ -7143,7 +7203,13 @@
   /* seconds already written down for this live session, from any device */
   function loggedSecsFor(liveId) {
     if (!liveId) return 0;
-    return (store.sessions || []).reduce((n, x) => (x && x.id === 's-' + liveId ? n + (Number(x.secs) || 0) : n), 0);
+    const base = 's-' + liveId;
+    /* a session that crossed a boundary is several rows, so every part counts */
+    return (store.sessions || []).reduce((n, x) => {
+      if (!x) return n;
+      const id = String(x.id || '');
+      return (id === base || id.indexOf(base + '-') === 0) ? n + (Number(x.secs) || 0) : n;
+    }, 0);
   }
   /* the stretch that just ended counts from the moment he pauses or stops, not
      only when the whole session completes */
@@ -8807,6 +8873,9 @@
   migrateBookPages();
   SESSION_MIN = Math.max(5, Math.min(120, Math.round(Number((store.settings || {}).sessionMin) || 25)));
   recomputeToday();
+  /* the day the app opens on is the day the Day starts setting draws, which is
+     not the calendar date once that setting is on */
+  S.date = TODAY;
   tidyTasks();
   reconcileMorning();
   // index.html unregisters every other worker on load; register just after it settles
