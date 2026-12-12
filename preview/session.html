@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="ltr" data-theme="dark">
+<html lang="en" dir="ltr" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,7 +25,6 @@
     border-top:1px solid var(--line-2); border-radius:26px 26px 0 0; padding:18px 16px 22px; }
   .ms-grip { width:38px; height:4px; border-radius:99px; background:#22352d; margin:0 auto 14px; }
   .ms-title { margin:0; font-size:16px; font-weight:700; color:var(--ink); text-align:center; }
-  .ms-sub { margin:3px 0 0; font-size:11.5px; font-weight:600; color:var(--muted); text-align:center; letter-spacing:.01em; }
   .ms-chips { display:flex; gap:7px; margin:15px 0 0; }
   .mchip { flex:1 1 0; height:46px; border-radius:13px; border:1px solid var(--line-2);
     background:var(--soft); color:var(--ink); font:inherit; font-size:15px; font-weight:700;
@@ -37,44 +36,45 @@
     background:#0b1512; color:var(--ink); font:inherit; font-size:20px; font-weight:600; line-height:1; cursor:pointer; }
   .ms-val { font-size:14px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
   .ms-val small { font-size:11px; font-weight:600; color:var(--muted); margin-inline-start:4px; }
-  .ms-go { width:100%; margin:13px 0 0; min-height:54px; border:0; border-radius:15px; background:#d9f8ed;
-    color:#0b4a3a; font:inherit; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:1px; cursor:pointer; }
-  .ms-go b { font-size:13.5px; font-weight:700; }
-  .ms-go span { font-size:10.5px; font-weight:600; opacity:.72; letter-spacing:.02em; }
-  .ms-del { display:flex; flex-direction:column; align-items:center; gap:1px; width:100%; margin:11px 0 0;
+  .ms-day { position:relative; display:flex; align-items:center; gap:8px; margin:10px 0 0;
+    padding:11px 12px; border:1px solid var(--line); border-radius:13px; background:var(--soft); }
+  .ms-day-l { font-size:12px; font-weight:600; color:var(--muted); }
+  .ms-day-v { margin-left:auto; font-size:12.5px; font-weight:700; color:var(--ink); }
+  .ms-day .ic { width:14px; height:14px; color:var(--faint); flex:none; }
+  .ms-date { position:absolute; inset:0; width:100%; height:100%; opacity:0; border:0;
+    background:none; padding:0; margin:0; -webkit-appearance:none; appearance:none; }
+  .ms-go { width:100%; margin:13px 0 0; min-height:48px; border:0; border-radius:15px; background:#d9f8ed;
+    color:#0b4a3a; font:inherit; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .ms-go b { font-size:14px; font-weight:700; }
+  .ms-del { display:flex; align-items:center; justify-content:center; width:100%; margin:12px 0 0;
     background:none; border:0; font:inherit; color:var(--coral); cursor:pointer; }
-  .ms-del b { font-size:12.5px; font-weight:600; }
-  .ms-del span { font-size:10.5px; font-weight:600; opacity:.75; }
+  .ms-del b { font-size:13px; font-weight:600; }
   .ms-today { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
-    margin:12px 0 0; padding:11px 12px; border:1px solid var(--line); border-radius:13px;
+    margin:10px 0 0; padding:11px 12px; border:1px solid var(--line); border-radius:13px;
     background:var(--soft); font:inherit; color:var(--ink); cursor:pointer; }
   .ms-today .l { display:flex; flex-direction:column; gap:1px; text-align:left; }
   .ms-today b { font-size:12px; font-weight:700; }
-  .ms-today span { font-size:10.5px; font-weight:600; color:var(--muted); }
   .ms-today .r { font-size:12px; font-weight:700; color:var(--brand-deep); font-variant-numeric:tabular-nums; }
-  /* the new row, the only new thing on this screen */
+  /* the new row, the only new thing on the Settings screen */
   .slog-row { display:flex; align-items:center; gap:10px; width:100%; margin:0 0 10px; padding:0 0 12px;
     border:0; border-bottom:1px solid var(--line); background:none; font:inherit; text-align:left; cursor:pointer; }
   .slog-row .rt { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px; }
   .slog-row .rt b { font-size:13px; font-weight:700; color:var(--ink); }
-  .slog-row .rt small { font-size:11px; font-weight:600; color:var(--muted); }
   .slog-row .sv { font-size:11.5px; font-weight:700; color:var(--brand-deep); font-variant-numeric:tabular-nums; }
   .slog-row .ic { width:16px; height:16px; color:var(--faint); flex:none; }
 </style>
 </head>
 <body data-tab="settings">
 <svg class="sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
-  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.4 5.8l9.6 6.2-9.6 6.2z" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5.5l7 6.5-7 6.5"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5.5l-7 6.5 7 6.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
 </svg>
 
 <div class="wrap">
   <h1 class="ptitle">Logging a session by hand, in Settings</h1>
-  <p class="plede">Nothing on the Today card, nothing new on the Today screen. One row in Settings, its own line in the Focus group, opening the same sheet: picker, stepper, save, and remove. Dark theme, phone width. Not wired into the app.</p>
+  <p class="plede">Nothing on the Today card, nothing new on the Today screen. One row in Settings, its own line in the Focus group, opening a sheet with the length, the day, and the log. Dark theme, phone width. Every label is an existing app string. Not wired into the app.</p>
 
-  <!-- 1 · the row in Settings -->
   <section class="state" id="s1">
     <p class="cap">1 · the row, in Settings › Focus</p>
     <div class="phone">
@@ -95,7 +95,8 @@
         <div class="sec"><span class="sec-n">02</span>Focus</div>
         <div class="set-card">
           <button class="slog-row" type="button">
-            <span class="rt"><b dir="rtl">سجّل جلسة</b><small>Log a session</small></span>
+            <span class="rt"><b>Log a session by hand</b></span>
+            
             <svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg>
           </button>
           <div class="set-line"><span class="set-lbl">Session length</span><span class="set-num"><input type="number" value="25" readonly><i>min</i></span></div>
@@ -113,73 +114,17 @@
         </div>
       </div>
     </div>
-    <p class="note">First line of the Focus group, so it is the first thing he meets there. It sits above the settings it belongs with, the way Add another device sits at the top of the Sync card.</p>
+    <p class="note">First line of the Focus group, so it is the first thing he meets there, above the settings it belongs with.</p>
   </section>
-
-  <!-- 2 · the sheet, opened from that row -->
   <section class="state" id="s2">
-    <p class="cap">2 · the sheet it opens</p>
+    <p class="cap">2 · the sheet, defaulting to today</p>
     <div class="phone">
       <div class="app">
         <header class="page-head">
           <div><h1>Settings</h1></div>
           <button class="back-btn" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>Back</span></button>
         </header>
-        <div class="sec"><span class="sec-n">01</span>Appearance</div>
-        <div class="set-card">
-          <div class="set-line"><span class="set-lbl">Theme</span><span class="set-chips"><button class="s-chip">Light</button><button class="s-chip on">Dark</button><button class="s-chip">Auto</button></span></div>
-          <div class="set-line"><span class="set-lbl">Font</span><span class="set-chips"><button class="s-chip on">Hand</button><button class="s-chip">Clean</button><button class="s-chip">Plain</button></span></div>
-          <div class="set-line"><span class="set-lbl">Text size</span><span class="set-chips"><button class="s-chip">S</button><button class="s-chip on">M</button><button class="s-chip">L</button></span></div>
-          <div class="set-toggle"><span class="set-txt"><b>Reduce motion</b><small>Off · duck moves</small></span><span class="switch" aria-hidden="true"><i></i></span></div>
-        </div>
-        <div class="sec"><span class="sec-n">02</span>Focus</div>
-        <div class="set-card">
-          <button class="slog-row" type="button">
-            <span class="rt"><b dir="rtl">سجّل جلسة</b><small>Log a session</small></span>
-            <svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg>
-          </button>
-          <div class="set-line"><span class="set-lbl">Session length</span><span class="set-num"><input type="number" value="25" readonly><i>min</i></span></div>
-          <div class="set-line"><span class="set-lbl">Daily goal</span><span class="set-num"><input type="number" value="120" readonly><i>min</i></span></div>
-          <div class="set-line"><span class="set-lbl">Short break</span><span class="set-num"><input type="number" value="5" readonly><i>min</i></span></div>
-          <div class="set-line"><span class="set-lbl">Long break</span><span class="set-num"><input type="number" value="15" readonly><i>min</i></span></div>
-          <div class="set-toggle"><span class="set-txt"><b>Session alarm</b><small>On · a ping when the block ends</small></span><span class="switch on" aria-hidden="true"><i></i></span></div>
-        </div>
-      </div>
-      <div class="scrim2"></div>
-      <div class="msheet" role="dialog" aria-label="Log a session">
-        <div class="ms-grip"></div>
-        <p class="ms-title" dir="rtl">قد إيه درست؟</p>
-        <p class="ms-sub">How long did you study?</p>
-        <div class="ms-chips">
-          <button class="mchip" type="button">15</button>
-          <button class="mchip on" type="button">25</button>
-          <button class="mchip" type="button">45</button>
-          <button class="mchip" type="button">60</button>
-          <button class="mchip" type="button">90</button>
-        </div>
-        <div class="ms-step">
-          <button class="mstep" type="button" aria-label="Five minutes less">−</button>
-          <span class="ms-val">25 <small>دقيقة</small></span>
-          <button class="mstep" type="button" aria-label="Five minutes more">+</button>
-        </div>
-        <button class="ms-go" type="button">
-          <b dir="rtl">سجّل الجلسة</b>
-          <span>Log session</span>
-        </button>
-      </div>
-    </div>
-    <p class="note">The same sheet as before: one tap for a usual length, a stepper for anything in between, one button to save.</p>
-  </section>
 
-  <!-- 3 · correcting one already logged today -->
-  <section class="state" id="s3">
-    <p class="cap">3 · correcting one logged today</p>
-    <div class="phone">
-      <div class="app">
-        <header class="page-head">
-          <div><h1>Settings</h1></div>
-          <button class="back-btn" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>Back</span></button>
-        </header>
         <div class="sec"><span class="sec-n">01</span>Appearance</div>
         <div class="set-card">
           <div class="set-line"><span class="set-lbl">Theme</span><span class="set-chips"><button class="s-chip">Light</button><button class="s-chip on">Dark</button><button class="s-chip">Auto</button></span></div>
@@ -187,10 +132,11 @@
           <div class="set-line"><span class="set-lbl">Text size</span><span class="set-chips"><button class="s-chip">S</button><button class="s-chip on">M</button><button class="s-chip">L</button></span></div>
           <div class="set-toggle"><span class="set-txt"><b>Reduce motion</b><small>Off · duck moves</small></span><span class="switch" aria-hidden="true"><i></i></span></div>
         </div>
+
         <div class="sec"><span class="sec-n">02</span>Focus</div>
         <div class="set-card">
           <button class="slog-row" type="button">
-            <span class="rt"><b dir="rtl">سجّل جلسة</b><small>Log a session</small></span>
+            <span class="rt"><b>Log a session by hand</b></span>
             <span class="sv">45m</span>
             <svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg>
           </button>
@@ -199,46 +145,61 @@
           <div class="set-line"><span class="set-lbl">Short break</span><span class="set-num"><input type="number" value="5" readonly><i>min</i></span></div>
           <div class="set-line"><span class="set-lbl">Long break</span><span class="set-num"><input type="number" value="15" readonly><i>min</i></span></div>
           <div class="set-toggle"><span class="set-txt"><b>Session alarm</b><small>On · a ping when the block ends</small></span><span class="switch on" aria-hidden="true"><i></i></span></div>
+          <p class="set-hint">A long break is offered after every fourth session of the day.</p>
+        </div>
+
+        <div class="sec"><span class="sec-n">03</span>Day &amp; streak</div>
+        <div class="set-card">
+          <div class="set-line"><span class="set-lbl">Day starts</span><span class="set-chips"><button class="s-chip on">Midnight</button><button class="s-chip">6 AM</button></span></div>
+          <p class="set-hint">When the new day begins for minutes, sessions and streak.</p>
         </div>
       </div>
       <div class="scrim2"></div>
       <div class="msheet" role="dialog" aria-label="Log a session">
         <div class="ms-grip"></div>
-        <p class="ms-title" dir="rtl">قد إيه درست؟</p>
-        <p class="ms-sub">How long did you study?</p>
-        <div class="ms-chips">
-          <button class="mchip" type="button">15</button>
-          <button class="mchip" type="button">25</button>
-          <button class="mchip on" type="button">45</button>
-          <button class="mchip" type="button">60</button>
-          <button class="mchip" type="button">90</button>
+        <div class="sheet-head">
+          <h2 class="sheet-title">Log a session</h2>
+          <button type="button" class="sheet-x" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
-        <div class="ms-step">
-          <button class="mstep" type="button" aria-label="Five minutes less">−</button>
-          <span class="ms-val">45 <small>دقيقة</small></span>
-          <button class="mstep" type="button" aria-label="Five minutes more">+</button>
+        <label class="f-field">
+          <span class="f-label">How long</span>
+          <div class="f-chips" style="margin-bottom:9px"><button class="f-chip" type="button">15</button><button class="f-chip on" type="button">25</button><button class="f-chip" type="button">45</button><button class="f-chip" type="button">60</button><button class="f-chip" type="button">90</button></div>
+          <div class="ms-step">
+            <button class="mstep" type="button" aria-label="Five minutes less">−</button>
+            <span class="ms-val">25 <small>min</small></span>
+            <button class="mstep" type="button" aria-label="Five minutes more">+</button>
+          </div>
+        </label>
+        <div class="f-field">
+          <span class="f-label">Day</span>
+          <div class="f-chips">
+            <button type="button" class="f-chip on">Today</button>
+            <button type="button" class="f-chip">Yesterday</button>
+            <input class="f-date" type="date" value="2026-12-12" max="2026-12-12" aria-label="Pick a day">
+          </div>
         </div>
+        <label class="f-field">
+          <span class="f-label">What was it</span>
+          <input class="f-input" type="text" dir="auto" maxlength="80" placeholder="Optional · what you worked on">
+        </label>
         <button class="ms-today" type="button">
-          <span class="l"><b dir="rtl">النهارده · يدوي</b><span>Logged by hand today</span></span>
+          <span class="l"><b>Logged by hand today</b></span>
           <span class="r">45m ›</span>
         </button>
-        <button class="ms-go" type="button">
-          <b dir="rtl">سجّل الجلسة</b>
-          <span>Log session</span>
-        </button>
+        <button class="btn-main" type="button">Log it</button>
       </div>
     </div>
-    <p class="note">When something is already logged today, one quiet line in the sheet says so and opens it: change the minutes, or remove it. A mistyped number is never stuck, and the row itself shows 45m so the day is visible from Settings.</p>
+    <p class="note">Same sheet, with the day it will land on above the button: Today by default. Tapping that row opens the phone's own date picker.</p>
   </section>
-  <!-- 3 · correcting one already logged today -->
-  <section class="state" id="s4">
-    <p class="cap">4 · the change sheet, from that line</p>
+  <section class="state" id="s3">
+    <p class="cap">3 · a past day picked</p>
     <div class="phone">
       <div class="app">
         <header class="page-head">
           <div><h1>Settings</h1></div>
           <button class="back-btn" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>Back</span></button>
         </header>
+
         <div class="sec"><span class="sec-n">01</span>Appearance</div>
         <div class="set-card">
           <div class="set-line"><span class="set-lbl">Theme</span><span class="set-chips"><button class="s-chip">Light</button><button class="s-chip on">Dark</button><button class="s-chip">Auto</button></span></div>
@@ -246,10 +207,11 @@
           <div class="set-line"><span class="set-lbl">Text size</span><span class="set-chips"><button class="s-chip">S</button><button class="s-chip on">M</button><button class="s-chip">L</button></span></div>
           <div class="set-toggle"><span class="set-txt"><b>Reduce motion</b><small>Off · duck moves</small></span><span class="switch" aria-hidden="true"><i></i></span></div>
         </div>
+
         <div class="sec"><span class="sec-n">02</span>Focus</div>
         <div class="set-card">
           <button class="slog-row" type="button">
-            <span class="rt"><b dir="rtl">سجّل جلسة</b><small>Log a session</small></span>
+            <span class="rt"><b>Log a session by hand</b></span>
             <span class="sv">45m</span>
             <svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg>
           </button>
@@ -258,29 +220,110 @@
           <div class="set-line"><span class="set-lbl">Short break</span><span class="set-num"><input type="number" value="5" readonly><i>min</i></span></div>
           <div class="set-line"><span class="set-lbl">Long break</span><span class="set-num"><input type="number" value="15" readonly><i>min</i></span></div>
           <div class="set-toggle"><span class="set-txt"><b>Session alarm</b><small>On · a ping when the block ends</small></span><span class="switch on" aria-hidden="true"><i></i></span></div>
+          <p class="set-hint">A long break is offered after every fourth session of the day.</p>
+        </div>
+
+        <div class="sec"><span class="sec-n">03</span>Day &amp; streak</div>
+        <div class="set-card">
+          <div class="set-line"><span class="set-lbl">Day starts</span><span class="set-chips"><button class="s-chip on">Midnight</button><button class="s-chip">6 AM</button></span></div>
+          <p class="set-hint">When the new day begins for minutes, sessions and streak.</p>
         </div>
       </div>
       <div class="scrim2"></div>
       <div class="msheet" role="dialog" aria-label="Log a session">
         <div class="ms-grip"></div>
-        <p class="ms-title" dir="rtl">جلسة مسجّلة</p>
-        <p class="ms-sub">Logged session</p>
-        <div class="ms-step" style="margin-top:16px">
-          <button class="mstep" type="button" aria-label="Five minutes less">−</button>
-          <span class="ms-val">45 <small>دقيقة</small></span>
-          <button class="mstep" type="button" aria-label="Five minutes more">+</button>
+        <div class="sheet-head">
+          <h2 class="sheet-title">Log a session</h2>
+          <button type="button" class="sheet-x" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
-        <button class="ms-go" type="button">
-          <b dir="rtl">احفظ</b>
-          <span>Save</span>
+        <label class="f-field">
+          <span class="f-label">How long</span>
+          <div class="f-chips" style="margin-bottom:9px"><button class="f-chip" type="button">15</button><button class="f-chip on" type="button">25</button><button class="f-chip" type="button">45</button><button class="f-chip" type="button">60</button><button class="f-chip" type="button">90</button></div>
+          <div class="ms-step">
+            <button class="mstep" type="button" aria-label="Five minutes less">−</button>
+            <span class="ms-val">25 <small>min</small></span>
+            <button class="mstep" type="button" aria-label="Five minutes more">+</button>
+          </div>
+        </label>
+        <div class="f-field">
+          <span class="f-label">Day</span>
+          <div class="f-chips">
+            <button type="button" class="f-chip">Today</button>
+            <button type="button" class="f-chip">Yesterday</button>
+            <input class="f-date" type="date" value="2026-12-11" max="2026-12-12" aria-label="Pick a day">
+          </div>
+        </div>
+        <label class="f-field">
+          <span class="f-label">What was it</span>
+          <input class="f-input" type="text" dir="auto" maxlength="80" placeholder="Optional · what you worked on">
+        </label>
+        <button class="ms-today" type="button">
+          <span class="l"><b>Logged by hand on Fri 11 Dec</b></span>
+          <span class="r">30m ›</span>
         </button>
-        <button class="ms-del" type="button">
-          <b dir="rtl">امسح الجلسة</b>
-          <span>Remove session</span>
-        </button>
+        <button class="btn-main" type="button">Log it</button>
       </div>
     </div>
-    <p class="note">The line opens this: the minutes he logged by hand, a stepper to correct them, Save, and Remove. A mistyped number is never stuck.</p>
+    <p class="note">A past day reads short on the right, and the line under it follows: what is already logged by hand on that day, and how much.</p>
+  </section>
+  <section class="state" id="s4">
+    <p class="cap">4 · changing or removing one</p>
+    <div class="phone">
+      <div class="app">
+        <header class="page-head">
+          <div><h1>Settings</h1></div>
+          <button class="back-btn" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>Back</span></button>
+        </header>
+
+        <div class="sec"><span class="sec-n">01</span>Appearance</div>
+        <div class="set-card">
+          <div class="set-line"><span class="set-lbl">Theme</span><span class="set-chips"><button class="s-chip">Light</button><button class="s-chip on">Dark</button><button class="s-chip">Auto</button></span></div>
+          <div class="set-line"><span class="set-lbl">Font</span><span class="set-chips"><button class="s-chip on">Hand</button><button class="s-chip">Clean</button><button class="s-chip">Plain</button></span></div>
+          <div class="set-line"><span class="set-lbl">Text size</span><span class="set-chips"><button class="s-chip">S</button><button class="s-chip on">M</button><button class="s-chip">L</button></span></div>
+          <div class="set-toggle"><span class="set-txt"><b>Reduce motion</b><small>Off · duck moves</small></span><span class="switch" aria-hidden="true"><i></i></span></div>
+        </div>
+
+        <div class="sec"><span class="sec-n">02</span>Focus</div>
+        <div class="set-card">
+          <button class="slog-row" type="button">
+            <span class="rt"><b>Log a session by hand</b></span>
+            <span class="sv">45m</span>
+            <svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg>
+          </button>
+          <div class="set-line"><span class="set-lbl">Session length</span><span class="set-num"><input type="number" value="25" readonly><i>min</i></span></div>
+          <div class="set-line"><span class="set-lbl">Daily goal</span><span class="set-num"><input type="number" value="120" readonly><i>min</i></span></div>
+          <div class="set-line"><span class="set-lbl">Short break</span><span class="set-num"><input type="number" value="5" readonly><i>min</i></span></div>
+          <div class="set-line"><span class="set-lbl">Long break</span><span class="set-num"><input type="number" value="15" readonly><i>min</i></span></div>
+          <div class="set-toggle"><span class="set-txt"><b>Session alarm</b><small>On · a ping when the block ends</small></span><span class="switch on" aria-hidden="true"><i></i></span></div>
+          <p class="set-hint">A long break is offered after every fourth session of the day.</p>
+        </div>
+
+        <div class="sec"><span class="sec-n">03</span>Day &amp; streak</div>
+        <div class="set-card">
+          <div class="set-line"><span class="set-lbl">Day starts</span><span class="set-chips"><button class="s-chip on">Midnight</button><button class="s-chip">6 AM</button></span></div>
+          <p class="set-hint">When the new day begins for minutes, sessions and streak.</p>
+        </div>
+      </div>
+      <div class="scrim2"></div>
+      <div class="msheet" role="dialog" aria-label="Logged session">
+        <div class="ms-grip"></div>
+        <div class="sheet-head">
+          <h2 class="sheet-title">Logged session</h2>
+          <button type="button" class="sheet-x" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <label class="f-field">
+          <span class="f-label">How long</span>
+          <div class="ms-step">
+            <button class="mstep" type="button" aria-label="Five minutes less">−</button>
+            <span class="ms-val">30 <small>min</small></span>
+            <button class="mstep" type="button" aria-label="Five minutes more">+</button>
+          </div>
+        </label>
+        <button class="btn-main" type="button">Save</button>
+        <button class="ms-del" type="button"><b>Remove session</b></button>
+      </div>
+    </div>
+    <p class="note">That line opens the session it names: the minutes, a stepper to correct them, Save, and Remove. A mistyped number is never stuck.</p>
   </section>
 </div>
 </body>
