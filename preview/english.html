@@ -454,23 +454,28 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;
 </div><!-- /app -->
 <script>
 (function(){
-  var screens={}, cur=null, stack=[];
+  var screens={}, cur=null;
   [].forEach.call(document.querySelectorAll('.sc'),function(s){screens[s.id.slice(2)]=s;});
   var tabs=[].slice.call(document.querySelectorAll('#tabs .tab'));
 
   function setTab(t){tabs.forEach(function(b){b.classList.toggle('on',b.dataset.go===t);});}
-  function show(id,record){
+  function paint(id){
     if(!screens[id]) return;
     if(cur&&cur!==id) screens[cur].classList.remove('on');
     screens[id].classList.add('on'); cur=id;
-    if(record!==false) stack.push(id);
     setTab(screens[id].dataset.tab||'today');
     window.scrollTo(0,0);
   }
-  function back(){
-    if(stack.length>1){stack.pop(); var p=stack[stack.length-1]; show(p,false);}
-    else {var t=screens[cur].dataset.tab||'today'; stack=[]; show(t);}
+  function show(id){
+    if(!screens[id]) return;
+    paint(id);
+    try{history.pushState({s:id},'');}catch(err){}
   }
+  function back(){ try{history.back();}catch(err){} }
+  window.addEventListener('popstate',function(e){
+    var s=e.state&&e.state.s;
+    if(s&&screens[s]) paint(s);
+  });
   function speak(text,rate){
     try{
       if(!('speechSynthesis' in window)) return;
@@ -483,7 +488,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;
 
   document.addEventListener('click',function(e){
     var g=e.target.closest('[data-go]');
-    if(g){ if(g.classList.contains('tab')) stack=[]; show(g.dataset.go); return; }
+    if(g){ show(g.dataset.go); return; }
     if(e.target.closest('[data-back]')){ back(); return; }
     var sp=e.target.closest('[data-speak]');
     if(sp){ speak(sp.dataset.speak, parseFloat(sp.dataset.rate||'1')); return; }
@@ -576,7 +581,8 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;
   });
 
   renderCard();
-  show('today',false); stack=['today'];
+  paint('today');
+  try{history.replaceState({s:'today'},'');}catch(err){}
 })();
 </script>
 </body>
