@@ -4187,6 +4187,8 @@ body[data-tab="settings"] .data-sec .data-row .ic { width: 16px; height: 16px; c
 body[data-tab="settings"] .data-sec .data-row.warm .rt b { color: #96551a; }
 body[data-tab="settings"] .data-sec .data-row.warm .ic { color: #d9b78c; }
 body[data-tab="settings"] .data-sec .data-row .rt b.dang { color: #b4463f; }
+/* the pairing code: the one place on Settings that has to be read off the screen */
+body[data-tab="settings"] .data-sec .pair-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 17px; letter-spacing: .14em; color: var(--ink); background: var(--brand-tint-2); border: 1px solid var(--line-2); border-radius: 10px; padding: 9px 12px; line-height: 1.2; }
 
 body[data-tab="settings"] .data-sec .data-foot { margin: 0; padding: 1px 0 14px; font-size: 11px; font-weight: 600; color: var(--faint); line-height: 1.35; }
 body[data-tab="settings"] .data-sec .data-field { padding: 15px 0 16px; border-top: 1px solid var(--line); }

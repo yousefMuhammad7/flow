@@ -1569,6 +1569,81 @@
   function syncIds() { try { return JSON.parse(localStorage.getItem(IDS_STORE) || '{}') || {}; } catch (e) { return {}; } }
   function syncSetIds(o) { try { localStorage.setItem(IDS_STORE, JSON.stringify(o)); } catch (e) {} }
   function syncLinked() { return !!syncKey(); }
+  /* ── pairing this device with Instinct ────────────────────
+     The device asks the worker for a short code and shows it. An agent claims
+     the code once and gets a handle that opens this same document; the sync
+     key never leaves this device, and the row can take the access back. */
+  let pairAsked = false;
+  function pairState() { if (!S.pair || typeof S.pair !== 'object') S.pair = {}; return S.pair; }
+  function pairApi(path, method, body) {
+    const k = syncKey();
+    if (!k) return Promise.resolve({ err: 'nokey' });
+    return fetch(SYNC_API + path, {
+      method: method || 'GET',
+      headers: { 'content-type': 'text/plain', 'x-wia-key': k },
+      body: method === 'POST' ? (body || '{}') : undefined,
+      cache: 'no-store'
+    }).then(r => r.ok ? r.json() : { err: r.status }).catch(() => ({ err: 'offline' }));
+  }
+  function pairLabel() {
+    const p = pairState();
+    if (p.paired) return 'Paired with Instinct';
+    if (p.waiting) return 'Waiting for Instinct';
+    return 'Not paired';
+  }
+  function pairSub() {
+    const p = pairState();
+    if (p.paired) return 'Instinct can read and change your plan here. Unpair any time.';
+    if (p.waiting) return 'The code is showing below. Instinct claims it once.';
+    if (!syncLinked()) return 'Pairing turns sync on for this device first.';
+    return 'No one can see or change this device until you pair it.';
+  }
+  function pairRefresh() {
+    if (!syncLinked() || pairAsked) return;
+    pairAsked = true;
+    pairApi('/pair/status').then(j => {
+      const p = pairState();
+      if (j && j.ok) { p.paired = !!j.paired; p.handles = Number(j.handles) || 0; }
+      if (S.tab === 'settings') render();
+    });
+  }
+  function pairStart() {
+    const p = pairState();
+    if (p.busy) return;
+    p.busy = true; p.err = '';
+    const ask = () => pairApi('/pair/device', 'POST').then(j => {
+      p.busy = false;
+      if (!j || !j.ok) { p.err = 'Could not start pairing'; render(); return; }
+      p.code = String(j.code || ''); p.waiting = true; render();
+      pairPoll(0);
+    });
+    if (syncLinked()) { render(); ask(); return; }
+    render();
+    syncPair().then(j => {
+      if (!j || !j.ok || !j.k) { p.busy = false; p.err = 'Could not turn sync on'; render(); return; }
+      syncStoreKey(j.k);
+      syncNow(); syncWatch();
+      ask();
+    });
+  }
+  function pairPoll(n) {
+    const p = pairState();
+    if (!p.waiting) return;
+    if (n > 45) { p.waiting = false; p.code = ''; render(); return; }
+    pairApi('/pair/status').then(j => {
+      const q = pairState();
+      if (j && j.ok && j.paired) { q.paired = true; q.waiting = false; q.code = ''; q.handles = 1; toast('Paired with Instinct'); render(); return; }
+      setTimeout(() => pairPoll(n + 1), 2000);
+    });
+  }
+  function pairRevoke() {
+    pairApi('/pair/revoke', 'POST').then(j => {
+      const p = pairState();
+      p.paired = false; p.waiting = false; p.code = ''; p.handles = 0;
+      render();
+      toast(j && j.ok ? 'Unpaired' : 'Could not unpair');
+    });
+  }
   function syncDevice() { return (typeof matchMedia === 'function' && matchMedia('(min-width:900px)').matches) ? 'desktop' : 'phone'; }
   function syncCol(name) {
     if (name === 'tasks') return store.tasks || (store.tasks = []);
@@ -5192,6 +5267,7 @@
   }
 
   function settingsView() {
+    pairRefresh();
     const name = (prefs.name || '').trim() || profileName();
     const st = store.settings || (store.settings = {});
     const num = (k, d) => Number(st[k]) || d;
@@ -5315,6 +5391,23 @@
         </div>` : ''}
         <button class="data-row top" data-act="sync-make"><span class="rt"><b>Add another device</b><small>Shows a link to paste on the other device</small></span>${icon('chev')}</button>
         <button class="data-row" data-act="sync-paste"><span class="rt"><b>Paste a link from another device</b><small>Use the link your other device made</small></span>${icon('chev')}</button>
+      </div>
+
+      <p class="data-grp">Instinct</p>
+      <div class="set-card">
+        <div class="data-status">
+          <div class="data-line"><i class="data-dot${pairState().paired ? '' : ' off'}"></i><b>${esc(pairLabel())}</b></div>
+          <p class="data-sub">${esc(pairSub())}</p>
+        </div>
+        ${pairState().waiting ? `<div class="data-field">
+          <label class="data-flabel">Code for Instinct</label>
+          <div class="data-frow"><b class="pair-code">${esc(pairState().code || '--------')}</b><button class="data-sm" data-act="pair-cancel">Cancel</button></div>
+          <p class="data-fhint">The code works once, for ten minutes, and only for this device.</p>
+        </div>` : ''}
+        ${pairState().paired
+          ? `<button class="data-row" data-act="pair-revoke"><span class="rt"><b>Unpair this device</b><small>Instinct loses access straight away</small></span>${icon('chev')}</button>`
+          : (pairState().waiting ? '' : `<button class="data-row top" data-act="pair-start"><span class="rt"><b>Pair this device with Instinct</b><small>Lets Instinct read and change your plan here</small></span>${icon('chev')}</button>`)}
+        ${pairState().err ? `<p class="data-err">${esc(pairState().err)}</p>` : ''}
       </div>
 
       <p class="data-grp">Keep a copy</p>
@@ -8221,6 +8314,16 @@
         if (syncBusy) { toast('Already syncing'); return; }
         syncNow();
         toast('Checking');
+        return;
+      }
+      if (a === 'pair-start') { pairStart(); return; }
+      if (a === 'pair-cancel') { const p = pairState(); p.waiting = false; p.code = ''; p.err = ''; render(); return; }
+      if (a === 'pair-revoke') {
+        askConfirm({
+          title: 'Unpair this device?',
+          body: 'Instinct stops being able to read or change your plan here. You can pair again whenever you want.',
+          ok: 'Unpair', cancel: 'Keep it', run: pairRevoke
+        });
         return;
       }
       if (a === 'sync-undo') {
