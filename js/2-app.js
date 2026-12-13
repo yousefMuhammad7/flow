@@ -2255,10 +2255,29 @@
     const t = prefs.theme;
     return (t === 'light' || t === 'dark') ? t : 'auto';
   }
+  /* Reduce motion, either his own switch in Settings or the phone's setting */
+  const prefersReduce = () => !!((prefs && prefs.motion) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+  let themeFadeTimer = null;
+  /* the theme goes over as one dissolve of the whole screen, never a flash: the
+     platform's own cross-fade where it exists, and a colour transition on
+     everything where it does not. Reduce motion makes it an instant change. */
   function applyTheme() {
     const mode = themeMode();
     const dark = mode === 'dark' || (mode === 'auto' && systemDark());
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    const root = document.documentElement;
+    const next = dark ? 'dark' : 'light';
+    const was = root.dataset.theme;
+    const paint = () => { root.dataset.theme = next; };
+    if (was && was !== next && !prefersReduce()) {
+      if (typeof document.startViewTransition === 'function') {
+        try { document.startViewTransition(paint); } catch (e) { paint(); }
+      } else {
+        root.classList.add('theme-fade');
+        clearTimeout(themeFadeTimer);
+        themeFadeTimer = setTimeout(() => root.classList.remove('theme-fade'), 520);
+        paint();
+      }
+    } else paint();
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', dark ? '#0D1714' : '#EEF3F0');
   }
@@ -2459,6 +2478,27 @@
 
   const uid = () => 'v3' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
   const createdOf = it => Number(it.created || it.u || it.at || 0);
+
+  /* the coloured mark on a task row: one small icon in the row's own colour,
+     taken from the app's palette and its own icon set. The chip and the done
+     circle are left exactly as they are, and the colour follows the tag he
+     writes on the task, so the same tag always reads the same way. */
+  const TRACK_TONES = ['var(--brand)', 'var(--indigo)', 'var(--amber)', 'var(--coral)'];
+  function taskTone(t) {
+    const tag = String((t && t.tag) || '').toLowerCase() + ' ' + String((t && t.title) || '').toLowerCase();
+    if (/ccna|network|switch|route|lab|subnet/.test(tag)) return { c: 'var(--indigo)', i: 'path' };
+    if (/book|page|read|pdf|chapter/.test(tag)) return { c: 'var(--brand)', i: 'book' };
+    if (/video|lecture|watch|course/.test(tag)) return { c: 'var(--amber)', i: 'video' };
+    if (/soc|cyber|security|siem|threat/.test(tag)) return { c: 'var(--coral)', i: 'gear' };
+    const key = String((t && t.tag) || (t && t.title) || '');
+    let h = 0;
+    for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) % 997;
+    return { c: TRACK_TONES[h % TRACK_TONES.length], i: 'tasks' };
+  }
+  function trackMark(t) {
+    const tone = taskTone(t);
+    return `<span class="tmark" style="color:${tone.c}" aria-hidden="true">${icon(tone.i)}</span>`;
+  }
 
   function trackOf(title) {
     const s = String(title || '').toLowerCase();
@@ -3328,7 +3368,7 @@
             <span class="ttitle" dir="auto">${esc(tTitle(t))}</span>
             <div class="tmeta">
               ${proj ? '<span class="ttag">Projected</span><i class="tdot" aria-hidden="true"></i>' : (t.tag && t.tag !== 'General' ? `<span class="ttag${t.prio === 'high' ? ' hi' : ''}" dir="auto">${esc(t.tag)}</span><i class="tdot" aria-hidden="true"></i>` : (t.prio === 'high' ? '<span class="ttag hi">High</span><i class="tdot" aria-hidden="true"></i>' : ''))}
-              ${t.est ? `<span class="test">${t.est}m</span>${proj ? '' : '<i class="tdot" aria-hidden="true"></i>'}` : ''}
+              ${trackMark(t)}${t.est ? `<span class="test">${t.est}m</span>${proj ? '' : '<i class="tdot" aria-hidden="true"></i>'}` : ''}
               ${proj ? '' : `<button class="tsubs${subs.length ? ' has' : ''}${open ? ' open' : ''}" data-act="subs" aria-expanded="${open}" aria-label="${subs.length ? sdone + ' of ' + subs.length + ' subtasks' : 'Add a subtask'}">
                 ${subs.length ? `<span>${sdone}/${subs.length} subtask${subs.length === 1 ? '' : 's'}</span>${icon('chev')}` : `${icon('plus')}<span>Add subtask</span>`}
               </button>`}
@@ -5612,11 +5652,21 @@
     renderFocus();
   }
 
+  let duckLineTimer = null;
   function boopDuck(btn) {
     const line = $('#focusWhisper');
     const lines = S.focusDone ? DUCK_DONE : DUCK_WORK;
-    if (line) line.textContent = lines[duckTapIdx++ % lines.length];
-    if (!btn) return;
+    const next = lines[duckTapIdx++ % lines.length];
+    const reduce = prefersReduce();
+    if (line) {
+      if (reduce) line.textContent = next;
+      else {
+        line.classList.add('whisper-out');
+        clearTimeout(duckLineTimer);
+        duckLineTimer = setTimeout(() => { line.textContent = next; line.classList.remove('whisper-out'); }, 190);
+      }
+    }
+    if (!btn || reduce) return;
     btn.classList.remove('boop');
     void btn.offsetWidth;
     btn.classList.add('boop');
@@ -6189,6 +6239,18 @@
   function toggleFreeze() { setFreeze(!freezeOpen); }
   function closeFreeze() { if (freezeOpen) setFreeze(false); }
 
+  function sheetMarkupDone() {
+    const t = (store.tasks || []).find(x => x && x.id === (S.sheet && S.sheet.id)) || {};
+    const est = Math.round(Number(t.est) || 0);
+    const logged = taskLogged(t).mins;
+    const mins = est || logged;
+    return `<div class="done-sheet">
+      <span class="done-tick">${icon('check')}</span>
+      <h2 class="done-title" dir="auto">${esc(tTitle(t) || 'Task')}</h2>
+      <p class="done-min">${mins ? mins + ' min' : esc(t.tag && t.tag !== 'General' ? t.tag : '')}</p>
+    </div>`;
+  }
+
   function sheetMarkupGoal() {
     const f = (S.sheet && S.sheet.gField) || 'day';
     const day = Number(S.sheet && S.sheet.gDay) || goal();
@@ -6489,6 +6551,7 @@
       case 'plan': return sheetMarkupPlan();
       case 'confirm': return sheetMarkupConfirm();
       case 'goal': return sheetMarkupGoal();
+      case 'done': return sheetMarkupDone();
       case 'opentasks': return sheetMarkupOpenTasks();
       default: return '';
     }
@@ -6815,7 +6878,53 @@
     t.u = Date.now();
     mirrorToCourse(t);
     save(); render();
-    if (t.done) pingPush();
+    if (t.done) { pingPush(); celebrateTask(t); }
+  }
+  /* what finishing a task looks like: the tick draws itself in the row, and a
+     small sheet says what was finished and how long it was set for. It closes
+     itself after a moment, and a tap closes it sooner. With reduce motion on,
+     the row is simply done and nothing moves. */
+  let doneSheetTimer = null;
+  let confettiTimer = null;
+  function celebrateTask(t) {
+    if (!t || prefersReduce()) return;
+    const row = document.querySelector('.task[data-id="' + String(t.id || '').replace(/"/g, '') + '"]');
+    if (row) {
+      row.classList.add('just-done');
+      setTimeout(() => row.classList.remove('just-done'), 720);
+    }
+    S.sheet = { kind: 'done', id: t.id };
+    renderSheet();
+    const sc = $('#scrim'), sh = $('#sheet');
+    if (sc) sc.hidden = false;
+    if (sh) sh.hidden = false;
+    lockScroll();
+    sheetPushed = false;
+    clearTimeout(doneSheetTimer);
+    doneSheetTimer = setTimeout(() => { if (S.sheet && S.sheet.kind === 'done') closeSheet(true); }, 2600);
+    burstConfetti();
+  }
+  function burstConfetti() {
+    const host = document.createElement('div');
+    host.className = 'confetti';
+    const cols = ['#2f9d74', '#63c9a6', '#c69a63', '#7f8ce0', '#e06a5a'];
+    for (let i = 0; i < 16; i++) {
+      const d = document.createElement('i');
+      d.style.background = cols[i % cols.length];
+      d.style.borderRadius = i % 3 === 0 ? '50%' : '2px';
+      d.style.setProperty('--dx', ((Math.random() * 2 - 1) * 96).toFixed(0) + 'px');
+      d.style.setProperty('--up', (54 + Math.random() * 62).toFixed(0) + 'px');
+      d.style.setProperty('--spin', ((Math.random() * 2 - 1) * 200).toFixed(0) + 'deg');
+      d.style.animationDelay = (Math.random() * 80).toFixed(0) + 'ms';
+      host.appendChild(d);
+    }
+    /* the burst starts just above the sheet, so it never sits on the words */
+    const sh = $('#sheet');
+    const top = sh && !sh.hidden ? sh.getBoundingClientRect().top : (window.innerHeight - 220);
+    host.style.bottom = Math.max(120, Math.round(window.innerHeight - top) + 6) + 'px';
+    document.body.appendChild(host);
+    clearTimeout(confettiTimer);
+    confettiTimer = setTimeout(() => host.remove(), 1300);
   }
 
   function toggleSub(taskId, subId) {
