@@ -1829,10 +1829,26 @@
     clearTimeout(syncTimer);
     syncTimer = setTimeout(syncNow, 2500);
   }
+  /* one check every 30 s while he is looking, and nothing at all while the app
+     is hidden or the screen is off: a 3 s poll spent his data for no gain.
+     Opening the app still checks immediately, so the first look is fresh. */
+  const LIVE_EVERY = 30000;
   function syncWatch() {
-    /* every 3 s while the app is on screen; a hidden app asks nothing at all */
     clearInterval(liveTimer);
-    liveTimer = setInterval(() => { if (!document.hidden) livePing(); }, 3000);
+    liveTimer = null;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    liveTimer = setInterval(livePing, LIVE_EVERY);
+  }
+  function syncVisible() {
+    if (typeof document === 'undefined') return;
+    if (document.hidden) { clearInterval(liveTimer); liveTimer = null; return; }
+    syncWatch();
+    livePing();
+  }
+  if (typeof document !== 'undefined' && !window.__wiaVisHook) {
+    window.__wiaVisHook = true;
+    document.addEventListener('visibilitychange', syncVisible);
+    window.addEventListener('pageshow', syncVisible);
   }
   function livePing() {
     if (!syncLinked() || typeof fetch !== 'function') return;
@@ -8196,6 +8212,7 @@
         else toast('Select and copy: ' + line);
         return;
       }
+      if (a === 'reload') { try { location.reload(); } catch (e) {} return; }
       if (a === 'copy-err-log') {
         const elog = errLogText();
         if (elog && legacyCopy(elog)) toast('Page errors copied');
@@ -9365,5 +9382,16 @@
     const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
     if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (themeMode() === 'auto') applyTheme(); });
   } catch (e) {}
-  render();
+  /* the first paint never waits on the network and never leaves the screen
+     blank: it draws what is stored, and if drawing itself fails it says so
+     instead of showing an empty area. */
+  function paintSafeShell(msg) {
+    try {
+      const host = document.getElementById('app') || document.body;
+      host.innerHTML = '<div class="page"><header class="page-head"><div><h1>Where I\u2019m At</h1></div></header>'
+        + '<div class="empty-block"><b>This screen could not draw</b><p>' + esc(String(msg || '')) + '</p>'
+        + '<button class="btn-main" data-act="reload">Reload</button></div></div>';
+    } catch (e) {}
+  }
+  try { render(); } catch (e) { errLogAdd('render', (e && e.message) || e, '', 0, 0); paintSafeShell((e && e.message) || e); }
 })();
