@@ -71,7 +71,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;
 
 /* ---- rows ---- */
 .rows{width:100%;margin:8px 0 0}
-.row{display:flex;align-items:baseline;gap:14px;padding:13px 0;border-bottom:1px solid var(--rule);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;cursor:pointer;font-family:inherit}
+.row{display:flex;align-items:baseline;gap:14px;padding:26px 0;border-bottom:1px solid var(--rule);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;cursor:pointer;font-family:inherit}
 .row:last-child{border-bottom:0}
 .row .w{font:400 14.5px/1.45 Sora,system-ui,sans-serif;color:var(--ink2);max-width:17em}
 .row .w b{color:var(--ink);font-weight:600}
@@ -164,9 +164,9 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;
   <div id="stage">
     <!-- ============ TODAY ============ -->
     <section class="sc on" id="s-today" data-tab="today">
-      <div class="stageT">
-        <p class="counts">6 things · about 14 minutes</p>
-        <div class="rows" style="margin-top:20px">
+      <div class="stageT" style="padding-top:20px">
+        <p class="lbl g">Today</p>
+        <div class="rows" style="margin-top:16px">
           <button class="row" data-go="card"><span class="k">Cards</span><span class="next">Next</span></button>
           <button class="row" data-go="dictation"><span class="k">Dictation</span><span class="d">3 sentences</span></button>
           <button class="row" data-go="reading"><span class="k">Reading</span><span class="d">2 texts</span></button>
@@ -175,7 +175,10 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;
           <button class="row" data-go="grammar"><span class="k">Grammar</span><span class="d">1 error to fix</span></button>
         </div>
       </div>
-      <div class="bottom"><div class="cnt">tap one to begin</div></div>
+      <div class="bottom">
+        <div class="cnt">6 things · about 14 minutes</div>
+        <div class="cnt" style="margin-top:9px;font-weight:500;letter-spacing:.02em;opacity:.62">tap one to begin</div>
+      </div>
     </section>
 
     <!-- ============ PRACTICE ============ -->
