@@ -5315,88 +5315,92 @@
       : "These come from the browser. Allow them once and this device keeps them.";
 
     return `
-    <header class="page-head">
-      <div><h1>Settings</h1></div>
+    <header class="page-head ms-head">
+      <div><h1>Settings</h1><p class="ms-sub">Five things you can change, and one thing that can see your plan.</p></div>
       <button class="back-btn" data-nav="back" aria-label="Back">${icon('back')}<span>Back</span></button>
     </header>
+    <div class="ms-wrap">
 
-    <div class="sec"><span class="sec-n">01</span>Appearance</div>
-    <div class="set-card">
-      <div class="set-line"><span class="set-lbl">Theme</span><span class="set-chips">${chip('data-pref', 'theme', 'light', themeMode(), 'Light')}${chip('data-pref', 'theme', 'dark', themeMode(), 'Dark')}${chip('data-pref', 'theme', 'auto', themeMode(), 'Auto')}</span></div>
-      <div class="set-line"><span class="set-lbl">Font</span><span class="set-chips">${chip('data-pref', 'font', 'hand', prefs.font, 'Hand')}${chip('data-pref', 'font', 'clean', prefs.font, 'Clean')}${chip('data-pref', 'font', 'plain', prefs.font, 'Plain')}</span></div>
-      <div class="set-line"><span class="set-lbl">Text size</span><span class="set-chips">${chip('data-pref', 'textSize', 's', prefs.textSize, 'S')}${chip('data-pref', 'textSize', 'm', prefs.textSize, 'M')}${chip('data-pref', 'textSize', 'l', prefs.textSize, 'L')}</span></div>
-      ${iconRow()}
-      <button class="set-toggle" data-pref="motion" role="switch" aria-checked="${prefs.motion}">
-        <span class="set-txt"><b>Reduce motion</b><small>${prefs.motion ? 'On · calm' : 'Off · duck moves'}</small></span>
-        <span class="switch${prefs.motion ? ' on' : ''}" aria-hidden="true"><i></i></span>
-      </button>
+    <div class="ms-g">
+      <p class="ms-gl">How it looks</p>
+      <p class="ms-gw">Only this device. Nothing here syncs.</p>
+      <div class="set-card">
+        <div class="set-line"><span class="set-lbl">Theme</span><span class="set-chips">${chip('data-pref', 'theme', 'light', themeMode(), 'Light')}${chip('data-pref', 'theme', 'dark', themeMode(), 'Dark')}${chip('data-pref', 'theme', 'auto', themeMode(), 'Auto')}</span></div>
+        <div class="set-line"><span class="set-lbl">Font</span><span class="set-chips">${chip('data-pref', 'font', 'hand', prefs.font, 'Hand')}${chip('data-pref', 'font', 'clean', prefs.font, 'Clean')}${chip('data-pref', 'font', 'plain', prefs.font, 'Plain')}</span></div>
+        <div class="set-line"><span class="set-lbl">Text size</span><span class="set-chips">${chip('data-pref', 'textSize', 's', prefs.textSize, 'S')}${chip('data-pref', 'textSize', 'm', prefs.textSize, 'M')}${chip('data-pref', 'textSize', 'l', prefs.textSize, 'L')}</span></div>
+        ${iconRow()}
+        <button class="set-toggle" data-pref="motion" role="switch" aria-checked="${prefs.motion}">
+          <span class="set-txt"><b>Reduce motion</b><small>${prefs.motion ? 'On · calm' : 'Off · duck moves'}</small></span>
+          <span class="switch${prefs.motion ? ' on' : ''}" aria-hidden="true"><i></i></span>
+        </button>
+      </div>
     </div>
 
-    <div class="sec"><span class="sec-n">02</span>Focus</div>
-    <div class="set-card">
-      <div class="set-line">
-        <span class="set-lbl">Session length</span>
-        <span class="set-num"><input type="number" inputmode="numeric" min="5" max="120" step="5" value="${block}" data-num="sessionMin"><i>min</i></span>
+    <div class="ms-g">
+      <p class="ms-gl">Your focus</p>
+      <p class="ms-gw">How long a session runs, and what a good day counts as.</p>
+      <div class="set-card">
+        <div class="set-line">
+          <span class="set-lbl">Session length</span>
+          <span class="set-num"><input type="number" inputmode="numeric" min="5" max="120" step="5" value="${block}" data-num="sessionMin"><i>min</i></span>
+        </div>
+        <div class="set-line">
+          <span class="set-lbl">Daily goal</span>
+          <span class="set-num"><input type="number" inputmode="numeric" min="10" max="720" step="10" value="${goal}" data-num="dayGoalMin"><i>min</i></span>
+        </div>
+        <div class="set-line">
+          <span class="set-lbl">Short break</span>
+          <span class="set-num"><input type="number" inputmode="numeric" min="1" max="30" step="1" value="${shortB}" data-num="shortBreakMin"><i>min</i></span>
+        </div>
+        <div class="set-line">
+          <span class="set-lbl">Long break</span>
+          <span class="set-num"><input type="number" inputmode="numeric" min="5" max="60" step="5" value="${longB}" data-num="longBreakMin"><i>min</i></span>
+        </div>
+        <button class="set-toggle" data-cfg="alarmOn" data-val="${st.alarmOn ? 0 : 1}" role="switch" aria-checked="${!!st.alarmOn}">
+          <span class="set-txt"><b>Session alarm</b><small>${st.alarmOn ? 'On · a ping when the block ends' : 'Off'}</small></span>
+          <span class="switch${st.alarmOn ? ' on' : ''}" aria-hidden="true"><i></i></span>
+        </button>
+        <div class="set-line"><span class="set-lbl">Day starts<small>What still counts as last night</small></span><span class="set-chips">${chip('data-cfg', 'dayStartHour', 0, dayStart, 'Midnight')}${chip('data-cfg', 'dayStartHour', 6, dayStart, '6 AM')}</span></div>
+        <div class="set-line">
+          <span class="set-lbl">Streak freezes</span>
+          <span class="set-val">${freezesLeft} left</span>
+        </div>
       </div>
-      <div class="set-line">
-        <span class="set-lbl">Daily goal</span>
-        <span class="set-num"><input type="number" inputmode="numeric" min="10" max="720" step="10" value="${goal}" data-num="dayGoalMin"><i>min</i></span>
-      </div>
-      <div class="set-line">
-        <span class="set-lbl">Short break</span>
-        <span class="set-num"><input type="number" inputmode="numeric" min="1" max="30" step="1" value="${shortB}" data-num="shortBreakMin"><i>min</i></span>
-      </div>
-      <div class="set-line">
-        <span class="set-lbl">Long break</span>
-        <span class="set-num"><input type="number" inputmode="numeric" min="5" max="60" step="5" value="${longB}" data-num="longBreakMin"><i>min</i></span>
-      </div>
-      <button class="set-toggle" data-cfg="alarmOn" data-val="${st.alarmOn ? 0 : 1}" role="switch" aria-checked="${!!st.alarmOn}">
-        <span class="set-txt"><b>Session alarm</b><small>${st.alarmOn ? 'On · a ping when the block ends' : 'Off'}</small></span>
-        <span class="switch${st.alarmOn ? ' on' : ''}" aria-hidden="true"><i></i></span>
-      </button>
-      <p class="set-hint">A long break is offered after every fourth session of the day.</p>
+      <p class="ms-foot">A long break is offered after every fourth session. A missed day spends a freeze instead of breaking the streak; one is earned every 5 days, up to 3.</p>
     </div>
 
-    <div class="sec"><span class="sec-n">03</span>Day &amp; streak</div>
-    <div class="set-card">
-      <div class="set-line"><span class="set-lbl">Day starts</span><span class="set-chips">${chip('data-cfg', 'dayStartHour', 0, dayStart, 'Midnight')}${chip('data-cfg', 'dayStartHour', 6, dayStart, '6 AM')}</span></div>
-      <p class="set-hint">When the new day begins for minutes, sessions and streak.</p>
-      <div class="set-line">
-        <span class="set-lbl">Streak freezes</span>
-        <span class="set-val">${freezesLeft} left</span>
+    <div class="ms-g">
+      <p class="ms-gl">Reminders</p>
+      <p class="ms-gw">What arrives on your phone, and when.</p>
+      <div class="set-card">
+        <div class="set-line">
+          <span class="set-lbl">Notifications</span>
+          <span class="set-val">${esc(notifState())}</span>
+        </div>
+        <div class="ghost-row tight">
+          ${allowBtn}
+          ${askBtn}
+          <button class="btn-ghost" data-act="test-notif">Send a test notification</button>
+          ${setBtn}
+        </div>
+        <p class="set-hint">${esc(notifHint)}</p>
+        <div class="set-line"><span class="set-lbl">Study item 1</span><span class="set-num set-time"><input type="time" value="${esc(study[0])}" data-study="0"></span></div>
+        <div class="set-line"><span class="set-lbl">Study item 2</span><span class="set-num set-time"><input type="time" value="${esc(study[1])}" data-study="1"></span></div>
+        <div class="set-line"><span class="set-lbl">Study item 3</span><span class="set-num set-time"><input type="time" value="${esc(study[2])}" data-study="2"></span></div>
+        <div class="set-line"><span class="set-lbl">Daily plan</span><span class="set-num set-time"><input type="time" value="${esc(st.eveningAt || '21:00')}" data-time="eveningAt"></span></div>
       </div>
-      <p class="set-hint">A missed day spends one instead of breaking your streak. One is earned every 5 days, up to 3.</p>
+      <p class="ms-foot">Five minutes after each study item, the newest learning card that has not been shown yet arrives as its own notification. The daily plan looks back on the day. Every hour from 4 PM to 6 AM one line reads the day; nothing arrives from 6 AM to 4 PM. All of it fires from the installed app${wrap ? ' as Android notifications' : ''}.</p>
     </div>
 
-    <div class="sec"><span class="sec-n">04</span>Reminders</div>
-    <div class="set-card">
-      <div class="set-line">
-        <span class="set-lbl">Notifications</span>
-        <span class="set-val">${esc(notifState())}</span>
-      </div>
-      <div class="ghost-row tight">
-        ${allowBtn}
-        ${askBtn}
-        <button class="btn-ghost" data-act="test-notif">Send a test notification</button>
-        ${setBtn}
-      </div>
-      <p class="set-hint">${esc(notifHint)}</p>
-      <div class="set-line"><span class="set-lbl">Study item 1</span><span class="set-num set-time"><input type="time" value="${esc(study[0])}" data-study="0"></span></div>
-      <div class="set-line"><span class="set-lbl">Study item 2</span><span class="set-num set-time"><input type="time" value="${esc(study[1])}" data-study="1"></span></div>
-      <div class="set-line"><span class="set-lbl">Study item 3</span><span class="set-num set-time"><input type="time" value="${esc(study[2])}" data-study="2"></span></div>
-      <div class="set-line"><span class="set-lbl">Daily plan</span><span class="set-num set-time"><input type="time" value="${esc(st.eveningAt || '21:00')}" data-time="eveningAt"></span></div>
-      <p class="set-hint">Five minutes after each study item, the newest learning card that has not been shown yet arrives as its own notification. The daily plan looks back on the day. Every hour from 4 PM to 6 AM one line reads the day and says what fits it, with the minutes in the title and the task name under it; the wording changes each hour, and nothing arrives from 6 AM to 4 PM. All of it fires from the installed app${wrap ? ' as Android notifications' : ''}.</p>
-    </div>
-
-    <div class="sec"><span class="sec-n">05</span>Data</div>
-    <div class="data-sec">
-      <p class="data-grp">Sync</p>
+    <div class="ms-g">
+      <p class="ms-gl">Your data</p>
+      <p class="ms-gw">Where your plan lives, and how to keep a copy.</p>
       <div class="set-card">
         <div class="data-status">
           <div class="data-line"><i class="data-dot${dataState().ok ? '' : ' off'}"></i><b>${esc(dataState().t)}</b>${dataState().when ? `<span class="data-when">${esc(dataState().when)}</span>` : ''}</div>
           <p class="data-sub">On this device: ${store.tasks.length} tasks &middot; ${(store.sessions || []).length} sessions &middot; ${courses().length} courses &middot; ${apps().length} applications</p>
         </div>
-        <button class="data-main" data-act="sync-now">Sync now</button>
+        <button class="data-row top" data-act="sync-now"><span class="rt"><b>Sync now</b></span>${icon('chev')}</button>
         ${S.syncLink ? `<div class="data-field">
           <label class="data-flabel" for="syncLinkBox">Your sync link</label>
           <div class="data-frow"><input class="f-input data-lnk" id="syncLinkBox" readonly value="${esc(S.syncLink)}"><button class="data-sm" data-act="sync-copy">Copy</button></div>
@@ -5408,11 +5412,18 @@
           <p class="data-err" id="syncLinkErr" hidden></p>
           <p class="data-fhint">The link is the whole key. It works once, for 10 minutes.</p>
         </div>` : ''}
-        <button class="data-row top" data-act="sync-make"><span class="rt"><b>Add another device</b><small>Shows a link to paste on the other device</small></span>${icon('chev')}</button>
+        <button class="data-row" data-act="sync-make"><span class="rt"><b>Add another device</b><small>Shows a link to paste on the other device</small></span>${icon('chev')}</button>
         <button class="data-row" data-act="sync-paste"><span class="rt"><b>Paste a link from another device</b><small>Use the link your other device made</small></span>${icon('chev')}</button>
+        <button class="data-row" data-act="export"><span class="rt"><b>Save a copy</b><small>A file you can put back later</small></span>${icon('chev')}</button>
+        <button class="data-row" data-act="restore"><span class="rt"><b>Put a copy back</b><small>Pick a file you saved before</small></span>${icon('chev')}</button>
+        <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+        <p class="data-foot">Last copy: ${esc(lastCopy)}</p>
       </div>
+    </div>
 
-      <p class="data-grp">Instinct</p>
+    <div class="ms-g">
+      <p class="ms-gl">Instinct</p>
+      <p class="ms-gw">The only thing outside this app that can see or change your plan.</p>
       <div class="set-card">
         <div class="data-status">
           <div class="data-line"><i class="data-dot${pairState().paired ? '' : ' off'}"></i><b>${esc(pairLabel())}</b></div>
@@ -5424,20 +5435,14 @@
           <p class="data-fhint">The code works once, for ten minutes, and only for this device.</p>
         </div>` : ''}
         ${pairState().paired
-          ? `<button class="data-row" data-act="pair-revoke"><span class="rt"><b>Unpair this device</b><small>Instinct loses access straight away</small></span>${icon('chev')}</button>`
+          ? `<button class="data-row" data-act="pair-revoke"><span class="rt"><b>Unpair this device</b><small>Access stops straight away</small></span>${icon('chev')}</button>`
           : (pairState().waiting ? '' : `<button class="data-row top" data-act="pair-start"><span class="rt"><b>Pair this device with Instinct</b><small>Lets Instinct read and change your plan here</small></span>${icon('chev')}</button>`)}
         ${pairState().err ? `<p class="data-err">${esc(pairState().err)}</p>` : ''}
       </div>
+    </div>
 
-      <p class="data-grp">Keep a copy</p>
-      <div class="set-card">
-        <button class="data-row" data-act="export"><span class="rt"><b>Save a copy</b><small>A file you can put back later</small></span>${icon('chev')}</button>
-        <button class="data-row" data-act="restore"><span class="rt"><b>Put a copy back</b><small>Pick a file you saved before</small></span>${icon('chev')}</button>
-        <input type="file" id="restoreFile" accept="application/json,.json" hidden>
-        <p class="data-foot">Last copy: ${esc(lastCopy)}</p>
-      </div>
-
-      <p class="data-grp">If something looks wrong</p>
+    <div class="ms-g ms-quiet">
+      <p class="ms-gl">If something looks wrong</p>
       <div class="set-card">
         ${presyncHas() ? `<button class="data-row warm" data-act="sync-undo"><span class="rt"><b>Go back to before the last sync</b><small>Puts this device back the way it was</small></span>${icon('chev')}</button>` : ''}
         ${presyncHas() ? `<button class="data-row" data-act="sync-undo-notes"><span class="rt"><b>Bring back notes from before the sync</b><small>Only the notes that are missing now</small></span>${icon('chev')}</button>` : ''}
@@ -5447,26 +5452,24 @@
       </div>
     </div>
 
-    <div class="sec"><span class="sec-n">06</span>About</div>
-    <div class="set-card">
-      <div class="set-line"><span class="set-lbl">Page</span><span class="set-val">${esc(APP_VER)} · v${esc(pageBuild())} · ${esc(buildDate())}</span></div>
-      <div class="set-line"><span class="set-lbl">Installed app</span><span class="set-val">${esc(appVersion() || (inWrapper() ? 'unknown' : 'not detected'))}</span></div>
-      <div class="set-line"><span class="set-lbl">Wrapper</span><span class="set-val">${esc(wrapperCaps().length ? wrapperCaps().join(', ') : 'none')}</span></div>
-      <div class="set-line"><span class="set-lbl">Store</span><span class="set-val">${real ? (storeSource === 'derived' ? 'copied from your live app' : 'on this device') : (storeSource === 'empty' ? 'nothing on this device' : 'preview data')}</span></div>
-      <button class="set-act" data-act="copy-version">Copy the version line</button>
-      <p class="set-hint">${esc(versionLine())}</p>
-      ${nlog ? `<button class="set-act" data-act="copy-notif-log">Copy the notification log</button>
-      <p class="set-hint">${esc(nlog.slice(0, 600))}${nlog.length > 600 ? '\u2026' : ''}</p>` : ''}
-      ${errLogText() ? `<button class="set-act" data-act="copy-err-log">Copy the page errors</button>
-      <p class="set-hint">${esc(errLogText().slice(0, 600))}</p>` : ''}
-      <div class="set-line"><span class="set-lbl">What's new</span></div>
-      <p class="set-hint">Data in Settings is rebuilt: three groups, more room between the rows, and both sync fields sit above the keyboard.</p>
-      <p class="set-hint">Tapping anything in Settings no longer throws the page to the top, and the two actions that replace your data ask first.</p>
-      <p class="set-hint">Daily notes sync between your devices, and bringing notes back only adds the ones that are missing.</p>
-      <p class="set-hint">A server copy that has deletions but no rows is ignored instead of clearing this device.</p>
+    <div class="ms-g ms-quiet">
+      <p class="ms-gl">About</p>
+      <div class="set-card">
+        <div class="set-line"><span class="set-lbl">Page<small>${esc(APP_VER)} · v${esc(pageBuild())} · ${esc(buildDate())}</small></span><span class="set-val">Copy</span></div>
+        <div class="set-line"><span class="set-lbl">Installed app</span><span class="set-val">${esc(appVersion() || (inWrapper() ? 'unknown' : 'not detected'))}</span></div>
+        <div class="set-line"><span class="set-lbl">Wrapper</span><span class="set-val">${esc(wrapperCaps().length ? wrapperCaps().join(', ') : 'none')}</span></div>
+        <div class="set-line"><span class="set-lbl">Store</span><span class="set-val">${real ? (storeSource === 'derived' ? 'copied from your live app' : 'on this device') : (storeSource === 'empty' ? 'nothing on this device' : 'preview data')}</span></div>
+        <button class="set-act" data-act="copy-version">Copy the version line</button>
+        <p class="set-hint">${esc(versionLine())}</p>
+        ${nlog ? `<button class="set-act" data-act="copy-notif-log">Copy the notification log</button>
+        <p class="set-hint">${esc(nlog.slice(0, 600))}${nlog.length > 600 ? '\u2026' : ''}</p>` : ''}
+        ${errLogText() ? `<button class="set-act" data-act="copy-err-log">Copy the page errors</button>
+        <p class="set-hint">${esc(errLogText().slice(0, 600))}</p>` : ''}
+      </div>
     </div>
 
-    <p class="set-about">Where I'm At</p>`;
+    <p class="set-about">Where I'm At</p>
+    </div>`;
   }
 
   /* the page build number is whatever the browser actually loaded */
