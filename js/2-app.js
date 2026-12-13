@@ -209,34 +209,59 @@
     return 'Other';
   };
 
-  async function seedApplications() {
-    if (!store || store.appsSeed === 'tracker-v1') return;
-    try {
-      const res = await fetch('data/applications.json', { cache: 'no-cache' });
-      if (!res.ok) return;
-      const rows = await res.json();
-      if (!Array.isArray(rows) || !rows.length) return;
-      const mapped = rows.map((x, i) => ({
-        id: 'trk' + String(i).padStart(3, '0'),
-        title: String(x.company || 'Unknown').trim(),
-        sub: [x.role, x.source].filter(Boolean).join(' · ') || 'Not recorded',
-        status: x.status === 'Applied' ? 'Submitted' : (x.status || 'Submitted'),
-        track: x.track || '',
-        url: x.url || null,
+  /* ── the applications list follows the tracker ───────────
+     The job tracker keeps a mirror of its rows on the worker. This page reads
+     that mirror with the device's own sync key, so the list and its total are
+     the tracker's own numbers: nothing to redeploy, no cache to wait out, and
+     nothing for him to press. A row he adds here stays here, and when the
+     network is down the page keeps exactly what it already holds. */
+  const TRACKER_GAP_MS = 60000;
+  let trackerBusy = false, trackerAt = 0;
+  function trackerApps(rows) {
+    return (rows || []).map((x, i) => {
+      const key = String((x && x.id) || i);
+      return {
+        id: 'trk' + key,
+        title: String((x && x.title) || 'Unknown').trim(),
+        sub: String((x && x.sub) || 'Not recorded'),
+        status: (x && x.status) === 'Applied' ? 'Submitted' : String((x && x.status) || 'Submitted'),
+        track: String((x && x.track) || ''),
+        url: (x && x.url) || null,
         progress: 0,
-        time: '',
+        time: String((x && x.time) || ''),
         type: 'video',
-        created: x.date ? Date.parse(x.date + 'T09:00:00') : Date.now(),
+        created: x && x.date ? Date.parse(x.date + 'T09:00:00') : Date.now(),
         src: 'tracker',
         u: Date.now()
-      }));
-      store.items.apps = mapped;
-      store.appsSeed = 'tracker-v1';
-      store.appsSeedAt = Date.now();
-      save();
-      render();
-    } catch (e) {}
+      };
+    });
   }
+  async function syncTracker(force) {
+    if (trackerBusy || !syncLinked()) return 0;
+    if (!force && Date.now() - trackerAt < TRACKER_GAP_MS) return 0;
+    trackerAt = Date.now();
+    trackerBusy = true;
+    try {
+      const res = await fetch(SYNC_API + '/apps?k=' + encodeURIComponent(syncKey()), { cache: 'no-store' });
+      if (!res.ok) return 0;
+      const d = await res.json();
+      const rows = (d && d.rows) || [];
+      if (!Array.isArray(rows) || !rows.length) return 0;
+      const rev = Number(d.rev) || 0;
+      const have = (store.items.apps || []).some(a => a && a.src === 'tracker');
+      if (rev && rev === (Number(store.appsRev) || 0) && have) return 0;
+      const mine = (store.items.apps || []).filter(a => a && a.src !== 'tracker');
+      store.items.apps = mine.concat(trackerApps(rows));
+      store.appsRev = rev;
+      store.appsSeed = 'tracker-v2';
+      store.appsAt = Date.now();
+      save();
+      if (S.tab === 'apps') render();
+      return rows.length;
+    } catch (e) { return 0; }
+    finally { trackerBusy = false; }
+  }
+  function seedApplications() { return syncTracker(true); }
 
   /* ── the wrapper app's alarms, owned by Flow ─────────────
      The installed app asks this page for the schedule instead of keeping its
@@ -7974,6 +7999,7 @@
         <span class="empty-note">Only if this is a new phone and the old copy is gone.</span>
       </div></section>`;
     }
+    if (S.tab === 'apps') syncTracker(false);
     if (S.tab === 'tasks' && !isDesk()) {
       const g = goal();
       /* the ring is the day against the goal, running or not: a block that is
