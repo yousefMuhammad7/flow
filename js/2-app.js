@@ -703,6 +703,55 @@
   function nativeBridge() {
     return (typeof window !== 'undefined' && window.WiaAndroid) ? window.WiaAndroid : null;
   }
+
+  /* A crash before the page draws leaves nothing behind, so the next blank
+     screen tells us what threw on the phone itself. The last few errors stay on
+     the device and each one is handed to the wrapper's logger when this build
+     of the wrapper has one; Settings shows them next to the notification log. */
+  const ERR_KEY = 'wia.v3.errs';
+  function errLogList() {
+    try {
+      const v = JSON.parse(localStorage.getItem(ERR_KEY) || '[]');
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+  function errLogAdd(kind, msg, src, line, col) {
+    const rec = {
+      t: Date.now(), kind: String(kind || 'error'), msg: String(msg || '').slice(0, 300),
+      src: String(src || '').split('/').pop().slice(0, 60), line: Number(line) || 0, col: Number(col) || 0
+    };
+    try { localStorage.setItem(ERR_KEY, JSON.stringify(errLogList().concat([rec]).slice(-8))); } catch (e) {}
+    const b = nativeBridge();
+    if (b) {
+      const line1 = 'page ' + rec.kind + ': ' + rec.msg + ' @ ' + (rec.src || 'inline') + ':' + rec.line;
+      const names = ['log', 'diag', 'note'];
+      for (let i = 0; i < names.length; i++) {
+        try { if (typeof b[names[i]] === 'function') { b[names[i]](line1); return rec; } } catch (e) {}
+      }
+    }
+    return rec;
+  }
+  function errLogText() {
+    const list = errLogList();
+    if (!list.length) return '';
+    return list.slice(-5).map(function (r) {
+      const d = new Date(Number(r && r.t) || 0);
+      const hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+      return hm + ' ' + (r.kind || 'error') + ': ' + (r.msg || '') + ' (' + (r.src || 'inline') + ':' + (r.line || 0) + ')';
+    }).join('\n');
+  }
+  if (typeof window !== 'undefined' && !window.__wiaErrHook) {
+    window.__wiaErrHook = true;
+    window.addEventListener('error', function (e) {
+      try { if (e && e.message) errLogAdd('error', e.message, e.filename, e.lineno, e.colno); } catch (x) {}
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      try {
+        const r = e && e.reason;
+        errLogAdd('promise', (r && (r.message || r)) || 'rejected', '', 0, 0);
+      } catch (x) {}
+    });
+  }
   /* inside the installed app the wrapper owns notifications; the browser
      permission path below is meaningless there, so every notification
      decision asks these two first */
@@ -5254,6 +5303,8 @@
       <p class="set-hint">${esc(versionLine())}</p>
       ${nlog ? `<button class="set-act" data-act="copy-notif-log">Copy the notification log</button>
       <p class="set-hint">${esc(nlog.slice(0, 600))}${nlog.length > 600 ? '\u2026' : ''}</p>` : ''}
+      ${errLogText() ? `<button class="set-act" data-act="copy-err-log">Copy the page errors</button>
+      <p class="set-hint">${esc(errLogText().slice(0, 600))}</p>` : ''}
       <div class="set-line"><span class="set-lbl">What's new</span></div>
       <p class="set-hint">Data in Settings is rebuilt: three groups, more room between the rows, and both sync fields sit above the keyboard.</p>
       <p class="set-hint">Tapping anything in Settings no longer throws the page to the top, and the two actions that replace your data ask first.</p>
@@ -8143,6 +8194,13 @@
         const line = versionLine();
         if (legacyCopy(line)) toast('Version line copied');
         else toast('Select and copy: ' + line);
+        return;
+      }
+      if (a === 'copy-err-log') {
+        const elog = errLogText();
+        if (elog && legacyCopy(elog)) toast('Page errors copied');
+        else if (elog) toast('Select and copy: ' + elog.slice(0, 90));
+        else toast('No page errors on this build');
         return;
       }
       if (a === 'copy-notif-log') {
