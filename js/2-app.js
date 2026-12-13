@@ -236,19 +236,6 @@
       };
     });
   }
-  /* the tracker owns its rows. Any row this page once kept for the tracker that
-     the newest snapshot no longer lists is dropped, so the total can only ever be
-     the tracker's own count, never an older list plus a newer one. */
-  function pruneTracker() {
-    const ids = Array.isArray(store.appsIds) ? store.appsIds : null;
-    if (!ids || !ids.length) return false;
-    const keep = new Set(ids.map(String));
-    const list = store.items.apps || [];
-    const next = list.filter(a => !a || a.src !== 'tracker' || keep.has(String(a.id)));
-    if (next.length === list.length) return false;
-    store.items.apps = next;
-    return true;
-  }
   async function syncTracker(force) {
     if (trackerBusy || !syncLinked()) return 0;
     if (!force && Date.now() - trackerAt < TRACKER_GAP_MS) return 0;
@@ -264,9 +251,7 @@
       const have = (store.items.apps || []).some(a => a && a.src === 'tracker');
       if (rev && rev === (Number(store.appsRev) || 0) && have) return 0;
       const mine = (store.items.apps || []).filter(a => a && a.src !== 'tracker');
-      const trows = trackerApps(rows);
-      store.appsIds = trows.map(r => r.id);
-      store.items.apps = mine.concat(trows);
+      store.items.apps = mine.concat(trackerApps(rows));
       store.appsRev = rev;
       store.appsSeed = 'tracker-v2';
       store.appsAt = Date.now();
@@ -1684,7 +1669,6 @@
       changed = true;
       goalNotify(false);
     }
-    if (pruneTracker()) changed = true;
     return changed;
   }
   function syncStamp(remote) {
@@ -8998,7 +8982,6 @@
 
   /* ── boot ──────────────────────────────────────────────── */
   store = loadStore();
-  if (pruneTracker()) { try { localStorage.setItem(FLOW_KEY, JSON.stringify(store)); } catch (e) {} }
   flowNativeSchedule();
   refreshFeed();
   (function syncBoot() {
