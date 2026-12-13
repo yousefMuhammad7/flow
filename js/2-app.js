@@ -1555,6 +1555,7 @@
   const KEY_STORE = 'wia.v3.flowkey';
   const META_STORE = 'wia.v3.flowsync';
   const IDS_STORE = 'wia.v3.flowids';
+  const REMOTE_IDS_STORE = 'wia.v3.remoteids';
   const PRESYNC_STORE = 'wia.v3.flow.presync';
   const GOALNOTE_STORE = 'wia.v3.goalnote';
   const SYNC_COLS = [['tasks', 'del'], ['sessions', 'sdel'], ['drafts', 'ddel'], ['apps', 'adel'], ['courses', 'cdel'], ['daily', 'dydel']];
@@ -1568,6 +1569,8 @@
   function syncSetMeta(o) { try { localStorage.setItem(META_STORE, JSON.stringify(o)); } catch (e) {} }
   function syncIds() { try { return JSON.parse(localStorage.getItem(IDS_STORE) || '{}') || {}; } catch (e) { return {}; } }
   function syncSetIds(o) { try { localStorage.setItem(IDS_STORE, JSON.stringify(o)); } catch (e) {} }
+  function syncRemoteIds() { try { return JSON.parse(localStorage.getItem(REMOTE_IDS_STORE) || '{}') || {}; } catch (e) { return {}; } }
+  function syncSetRemoteIds(o) { try { localStorage.setItem(REMOTE_IDS_STORE, JSON.stringify(o)); } catch (e) {} }
   function syncLinked() { return !!syncKey(); }
   /* ── pairing this device with Instinct ────────────────────
      The device asks the worker for a short code and shows it. An agent claims
@@ -1816,17 +1819,25 @@
       else if (!su[k]) su[k] = Number(rsu[k]) || 0;
     });
   }
+  /* A delete is only ever inferred from an id this device held and then lost.
+     Two things are never evidence of a delete: a row the document itself
+     carried on the last read (it may simply not have reached this device yet),
+     and a list that is empty here (that is a device that has not pulled yet,
+     not a device that deleted everything). Both used to mark rows deleted and
+     wipe real records on every other device. */
   function syncDetectDeletes() {
     if (storeSource === 'empty') return;
     if (!real) return;
     if (!SYNC_COLS.some(pair => syncCol(pair[0]).length)) return;
-    const ids = syncIds(), now = Date.now();
+    const ids = syncIds(), remote = syncRemoteIds(), now = Date.now();
     SYNC_COLS.forEach(pair => {
       const prev = Array.isArray(ids[pair[0]]) ? ids[pair[0]] : null;
       if (!prev) return;
       const cur = new Set(syncCol(pair[0]).map(r => r && r.id));
+      if (!cur.size) return;
+      const fromDoc = new Set(Array.isArray(remote[pair[0]]) ? remote[pair[0]] : []);
       const del = syncDel(pair[1]);
-      prev.forEach(id => { if (id && !cur.has(id) && !del[id]) del[id] = now; });
+      prev.forEach(id => { if (id && !cur.has(id) && !del[id] && !fromDoc.has(id)) del[id] = now; });
     });
   }
   function syncRememberIds() {
@@ -1865,6 +1876,14 @@
     syncFetch('/sync', 'GET').then(g => {
       if (!g || g.err) { syncSetMeta(Object.assign(syncMeta(), { err: (g && g.err) || 'offline' })); paintSync(); return null; }
       const remote = (g.ok && g.doc) ? g.doc : null;
+      if (remote) {
+        const rid = {};
+        SYNC_COLS.forEach(pair => {
+          const list = Array.isArray(remote[pair[0]]) ? remote[pair[0]] : [];
+          rid[pair[0]] = list.map(r => r && r.id).filter(Boolean);
+        });
+        syncSetRemoteIds(rid);
+      }
       if (!real || storeSource === 'demo' || storeSource === 'empty') {
         // a device that is only showing demo or empty data may take the server copy, never send its own
         if (!remote) { paintSync(); return null; }
