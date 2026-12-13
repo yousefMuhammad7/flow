@@ -4875,12 +4875,38 @@
       : emptyBlock('No sessions yet', 'Run the timer once and it lands here.', '', '')}`;
   }
 
+  function weekShareText() {
+    const w = weekTotals();
+    const done = store.tasks.filter(t => t.done && t.doneDate && t.doneDate >= iso(addDays(parseISO(TODAY), -6))).length;
+    const sessions = (store.sessions || []).filter(x => dayOf(x.date) >= iso(addDays(parseISO(TODAY), -6))).length;
+    return 'This week: ' + fmtDur(w.secs) + ' focused across ' + sessions + ' session' + (sessions === 1 ? '' : 's') +
+      ', ' + done + ' task' + (done === 1 ? '' : 's') + ' done — where i’m at.';
+  }
+  /* one way out for every share button: the installed app's own share sheet
+     first, then the browser's, then the clipboard with a visible confirmation.
+     The bridge returns true only when the sheet actually opened. */
+  function shareText(title, text) {
+    const b = nativeBridge();
+    if (b && typeof b.share === 'function') {
+      let out = null;
+      try { out = b.share(title, text); } catch (e) { out = null; }
+      if (out === true) { toast('Share sheet opened'); return; }
+    }
+    if (navigator.share) {
+      navigator.share({ title: title, text: text }).catch(err => {
+        if (!err || err.name !== 'AbortError') copyText(text);
+      });
+      return;
+    }
+    copyText(text);
+  }
+  function shareWeek() { shareText("Where I'm At", weekShareText()); }
+
   function reviewView() {
     const w = weekTotals();
     const done = store.tasks.filter(t => t.done && t.doneDate && t.doneDate >= iso(addDays(parseISO(TODAY), -6))).length;
     const sessions = (store.sessions || []).filter(x => dayOf(x.date) >= iso(addDays(parseISO(TODAY), -6))).length;
-    const text = 'This week: ' + fmtDur(w.secs) + ' focused across ' + sessions + ' session' + (sessions === 1 ? '' : 's') +
-      ', ' + done + ' task' + (done === 1 ? '' : 's') + ' done — where i’m at.';
+    const text = weekShareText();
     return `
     <header class="page-head">
       <div>
