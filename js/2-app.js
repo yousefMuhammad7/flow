@@ -1692,7 +1692,7 @@
     if (!syncLinked()) return 'Off · not linked';
     const m = syncMeta();
     if (m.err === 401) return 'Key rejected by the server';
-    if (m.err === 'offline') return 'Offline · will retry';
+    if (m.err === 'offline') return 'Offline · showing your last saved copy';
     if (m.err) return 'Server error ' + m.err;
     if (m.at) return 'On · synced ' + new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     return 'On · waiting';
@@ -1880,6 +1880,7 @@
     if (syncForceOnce) {
       syncForceOnce = false;
       const fdoc = syncDoc();
+      if (docRows(fdoc) === 0) { syncBusy = false; toast('Nothing on this device to send'); return; }
       return syncFetch('/sync', 'POST', fdoc).then(p => {
         if (!p || p.err) { syncSetMeta(Object.assign(syncMeta(), { err: (p && p.err) || 'offline' })); paintSync(); return; }
         if (p.doc) { syncApplying = true; syncMerge(p.doc); syncApplying = false; }
@@ -1924,6 +1925,13 @@
       const doc = syncDoc();
       const same = remote && JSON.stringify(remote) === JSON.stringify(doc);
       if (same) { syncRememberIds(); syncSetMeta({ at: Date.now(), err: 0, ver: Number((remote && remote.ver) || 0) }); paintSync(); return null; }
+      /* read before write: a device that is showing nothing, or an older and
+         smaller copy, never replaces what the server already has. */
+      if (!syncSafeToPush(doc, remote)) {
+        syncSetMeta(Object.assign(syncMeta(), { at: Date.now(), err: 0, ver: Number((remote && remote.ver) || 0) }));
+        paintSync();
+        return null;
+      }
       return syncFetch('/sync', 'POST', doc).then(p => {
         if (!p || p.err) { syncSetMeta(Object.assign(syncMeta(), { err: (p && p.err) || 'offline' })); paintSync(); return; }
         if (p.doc) { syncApplying = true; syncMerge(p.doc); syncApplying = false; }
@@ -2220,6 +2228,27 @@
   function paintSync() {
     const el = $('#syncState');
     if (el) el.textContent = syncLabel();
+    const chip = $('#offlineChip');
+    if (chip) {
+      const m = syncMeta();
+      const hasData = docRows(syncDoc()) > 0;
+      chip.hidden = !(m.err === 'offline' && hasData);
+    }
+  }
+  /* how many rows a document carries. Used only to refuse a push that would
+     replace a real copy with an empty or older one: the device shows what it
+     last saved and says so, it never overwrites the server to match. */
+  function docRows(d) {
+    if (!d) return 0;
+    let n = 0;
+    SYNC_COLS.forEach(pair => { n += Array.isArray(d[pair[0]]) ? d[pair[0]].length : 0; });
+    return n;
+  }
+  function syncSafeToPush(doc, remote) {
+    if (!remote) return true;
+    if (docRows(doc) === 0 && docRows(remote) > 0) return false;
+    if (Number(doc.ver || 0) < Number(remote.ver || 0) && docRows(doc) < docRows(remote)) return false;
+    return true;
   }
   // the session bar starts folded into a small bubble so it never covers the list;
   // it folds itself back a few seconds after it opens or after he last touched it

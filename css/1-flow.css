@@ -4509,3 +4509,18 @@ body[data-tab="settings"] .ms-wrap .data-row .rt b.dang { color: var(--coral); }
 body[data-tab="settings"] .ms-wrap .data-row .rt b { display: block; }
 body[data-tab="settings"] .ms-wrap .data-row .rt small { display: block; }
 body[data-tab="settings"] .ms-wrap .set-act { display: block; width: 100%; text-align: left; background: none; border: 0; }
+
+/* offline: the app is showing what it last saved, not what the server has.
+   It sits above the list so it is never mistaken for a lost day. */
+.offline-chip {
+  margin: 2px 14px 10px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--amber-tint);
+  color: var(--amber);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: .1px;
+}
+.offline-chip[hidden] { display: none; }
