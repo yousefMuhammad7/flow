@@ -143,7 +143,19 @@
   }
 
   const gone = (map, id) => Array.isArray(map) ? map.indexOf(id) >= 0 : !!(map && map[id]);
-  const dropGone = (arr, map) => (Array.isArray(arr) ? arr : []).filter(x => x && !gone(map, x.id));
+  /* A tombstone only hides a row it is at least as new as. The old check ignored
+     the dates, so a delete list written once kept hiding rows that were restored
+     and updated afterwards - for ever, on every load, with no way back. */
+  const goneNow = (map, row) => {
+    if (!row || !row.id || !map) return false;
+    if (Array.isArray(map)) return map.indexOf(row.id) >= 0;
+    const t = map[row.id];
+    if (!t) return false;
+    const ts = Number(t) || 0;
+    const u = Number(row.u) || 0;
+    return !(ts && u && ts < u);
+  };
+  const dropGone = (arr, map) => (Array.isArray(arr) ? arr : []).filter(x => x && !goneNow(map, x));
 
   function deriveFromLive(src) {
     const s = JSON.parse(JSON.stringify(src || {}));
@@ -1825,11 +1837,15 @@
      and a list that is empty here (that is a device that has not pulled yet,
      not a device that deleted everything). Both used to mark rows deleted and
      wipe real records on every other device. */
-  function syncDetectDeletes() {
+  function syncDetectDeletes(remoteNow) {
     if (storeSource === 'empty') return;
     if (!real) return;
     if (!SYNC_COLS.some(pair => syncCol(pair[0]).length)) return;
-    const ids = syncIds(), remote = syncRemoteIds(), now = Date.now();
+    /* The list of what the server holds has to be the one fetched a moment ago.
+       Comparing against a remembered list from the last session is what turned a
+       short local list into a fresh delete mark for every missing row. */
+    const ids = syncIds(), remote = remoteNow || null, now = Date.now();
+    if (!remote) return;
     SYNC_COLS.forEach(pair => {
       const prev = Array.isArray(ids[pair[0]]) ? ids[pair[0]] : null;
       if (!prev) return;
@@ -1872,7 +1888,6 @@
         paintSync();
       }).catch(() => {}).then(() => { syncBusy = false; });
     }
-    syncDetectDeletes();
     syncFetch('/sync', 'GET').then(g => {
       if (!g || g.err) { syncSetMeta(Object.assign(syncMeta(), { err: (g && g.err) || 'offline' })); paintSync(); return null; }
       const remote = (g.ok && g.doc) ? g.doc : null;
@@ -1883,6 +1898,7 @@
           rid[pair[0]] = list.map(r => r && r.id).filter(Boolean);
         });
         syncSetRemoteIds(rid);
+        syncDetectDeletes(rid);
       }
       if (!real || storeSource === 'demo' || storeSource === 'empty') {
         // a device that is only showing demo or empty data may take the server copy, never send its own
@@ -6815,7 +6831,7 @@
   function deleteApp(id) {
     store.items.apps = apps().filter(x => x.id !== id);
     store.adel = store.adel || {};
-    store.adel[id] = 1;
+    store.adel[id] = Date.now();
     closeSheet();
     save(); render(); toast('Application deleted');
   }
@@ -6840,7 +6856,7 @@
   function deleteCourse(id) {
     store.items.courses = courses().filter(x => x.id !== id);
     store.cdel = store.cdel || {};
-    store.cdel[id] = 1;
+    store.cdel[id] = Date.now();
     closeSheet(); save(); render(); toast('Course deleted');
   }
 
@@ -6872,7 +6888,7 @@
   function deleteDraft(id) {
     store.drafts = drafts().filter(x => x.id !== id);
     store.ddel = store.ddel || {};
-    store.ddel[id] = 1;
+    store.ddel[id] = Date.now();
     S.viewer = null;
     closeSheet(); save(); render(); renderViewer(); toast('Draft deleted');
   }
