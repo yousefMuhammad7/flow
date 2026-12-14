@@ -4524,3 +4524,16 @@ body[data-tab="settings"] .ms-wrap .set-act { display: block; width: 100%; text-
   letter-spacing: .1px;
 }
 .offline-chip[hidden] { display: none; }
+
+/* the test-notification status is a sentence, not a label: it wraps and stays
+   on the card instead of being cut to fit a toast */
+body[data-tab="settings"] .ms-wrap .test-msg {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  padding: 0 18px 16px;
+}
+.toast { max-width: calc(100vw - 32px); }

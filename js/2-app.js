@@ -5257,7 +5257,17 @@
           try { out = b.testNotification(); } catch (e2) { out = null; }
         }
         const msg = typeof out === 'string' && out ? out : (out === false ? 'The app could not post one' : 'Test notification sent');
-        toast(msg.length > 90 ? msg.slice(0, 88) + '\u2026' : msg);
+        /* the status line is longer than a toast can hold: keep it on the card,
+           where it can wrap and stay, and leave the toast to say it was sent */
+        S.testMsg = msg;
+        try { render(); } catch (e) {}
+        /* the card can be below the fold: bring the sentence into view so it is
+           read where it appears, not hunted for after a jump to the top */
+        try {
+          const tm = document.querySelector('.test-msg');
+          if (tm) tm.scrollIntoView({ block: 'center' });
+        } catch (e) {}
+        toast('Test sent');
         if (out === false) setTimeout(() => { try { render(); } catch (e) {} }, 300);
         return;
       }
@@ -5429,6 +5439,7 @@
           ${setBtn}
         </div>
         <p class="set-hint">${esc(notifHint)}</p>
+        ${S.testMsg ? `<p class="set-hint test-msg" role="status">${esc(S.testMsg)}</p>` : ''}
         <div class="set-line"><span class="set-lbl">Study item 1</span><span class="set-num set-time"><input type="time" value="${esc(study[0])}" data-study="0"></span></div>
         <div class="set-line"><span class="set-lbl">Study item 2</span><span class="set-num set-time"><input type="time" value="${esc(study[1])}" data-study="1"></span></div>
         <div class="set-line"><span class="set-lbl">Study item 3</span><span class="set-num set-time"><input type="time" value="${esc(study[2])}" data-study="2"></span></div>
