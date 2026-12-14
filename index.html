@@ -114,15 +114,21 @@ try {
 <script src="js/version.js?v=113"></script>
 <script src="js/9-6-app.js?v=116"></script>
 <script>
-  // Flow runs with no service worker. This block exists only to take one back
-  // from devices that still have the old one registered, and to drop its caches.
+  // In a browser tab Flow runs with no service worker, and this block takes one
+  // back from devices that still have the old one registered. Inside the
+  // installed shell the service worker is wanted: it is what lets the app open
+  // with no bundled copy of the page and no network. Network first, so a deploy
+  // still lands the moment there is a connection.
   (function () {
     try {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(function (regs) {
-          regs.forEach(function (r) { try { r.unregister(); } catch (e) {} });
-        }).catch(function () {});
+      if (!('serviceWorker' in navigator)) return;
+      if (window.WiaAndroid) {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+        return;
       }
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (r) { try { r.unregister(); } catch (e) {} });
+      }).catch(function () {});
       if (window.caches && caches.keys) {
         caches.keys().then(function (keys) {
           keys.forEach(function (k) { try { caches.delete(k); } catch (e) {} });
