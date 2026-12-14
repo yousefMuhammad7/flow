@@ -1861,10 +1861,17 @@
     SYNC_COLS.forEach(pair => { o[pair[0]] = syncCol(pair[0]).map(r => r && r.id).filter(Boolean); });
     syncSetIds(o);
   }
+  /* D1 transport, behind a device flag. Set wia.d1base to the D1 worker and the
+     document lives there instead of the KV copy; unset it and the app is back on
+     KV with no code change. Same document, same merge, same key. */
+  function d1Base() { try { return localStorage.getItem('wia.d1base') || ''; } catch (e) { return ''; } }
   function syncFetch(path, method, body) {
     const k = syncKey();
     if (!k || typeof fetch !== 'function') return Promise.resolve(null);
-    const url = SYNC_API + path + '?k=' + encodeURIComponent(k) + (method === 'GET' ? '&n=' + Date.now() : '');
+    const base = d1Base();
+    const url = (base && path === '/sync')
+      ? base.replace(/\/+$/, '') + '/doc?k=' + encodeURIComponent(k) + (method === 'GET' ? '&n=' + Date.now() : '')
+      : SYNC_API + path + '?k=' + encodeURIComponent(k) + (method === 'GET' ? '&n=' + Date.now() : '');
     const opt = method === 'GET'
       ? { cache: 'no-store' }
       : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
