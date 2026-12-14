@@ -7113,7 +7113,9 @@
      names, never by a fixed block. */
   function mirrorToCourse(t) {
     if (!t) return;
-    const list = Array.isArray(store.courses) ? store.courses : [];
+    /* courses live in store.items.courses; reading store.courses here meant this
+       never found anything, so finishing a task never ticked its course item. */
+    const list = courses();
     if (!list.length) return;
     const nm = x => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim();
     const rg = String(t.title || '').match(/^\s*book\s*p\.?\s*(\d+)\s*[-\u2013]\s*(\d+)/i);
@@ -7471,6 +7473,15 @@
     if (!it) return;
     it.done = !it.done;
     c.u = Date.now();
+    /* the other direction: the task this item put in today's list follows it too */
+    if (it.taskId) {
+      const linkedTask = (store.tasks || []).find(x => x && String(x.id) === String(it.taskId));
+      if (linkedTask && !!linkedTask.done !== !!it.done) {
+        linkedTask.done = !!it.done;
+        linkedTask.doneDate = linkedTask.done ? TODAY : null;
+        linkedTask.u = Date.now();
+      }
+    }
     S.openCourse = c.id;
     save(); render();
   }
