@@ -4592,3 +4592,18 @@ html[data-theme="dark"] .focus-shell.tower {
   text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px;
 }
 
+/* dark: the tower keeps its drawing and its greens, but the buttons lose the
+   cream line and the hard shadow - he cancelled that on this page in dark.
+   The light tower is untouched. */
+html[data-theme="dark"] .tw-ico,
+html[data-theme="dark"] .tw-primary,
+html[data-theme="dark"] .tw-secondary {
+  border-color: transparent;
+  box-shadow: none;
+}
+html[data-theme="dark"] .tw-primary:active,
+html[data-theme="dark"] .tw-secondary:active { transform: none; box-shadow: none; }
+/* the 3-of-5 rail keeps its marks, only the hard shadow goes */
+html[data-theme="dark"] .tw-sq.on { box-shadow: none; }
+html[data-theme="dark"] .tw-ico { background: rgba(239, 230, 210, .10); }
+
