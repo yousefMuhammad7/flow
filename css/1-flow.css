@@ -3148,11 +3148,6 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .day:last-child { border-radius: 0 16px 16px 0; }
 .day.on { border-radius: 14px; background: var(--ink); }
 .day.on .dow, .day.on .num { color: #fff; }
-/* the selected day wears its short name as a small cap above the number */
-.day.on .dow {
-  align-self: center; width: auto; margin: 0 -6px; padding: 0 6px;
-  border-radius: 7px; background: rgba(255,255,255,.18); color: #fff;
-}
 .day.on .dot { background: #fff; }
 .day.on .dot.planned { border-color: rgba(255,255,255,.75); }
 .day .dow, .day .num { display: block; width: 100%; text-align: center; line-height: 1.15; }
