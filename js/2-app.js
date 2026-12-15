@@ -2167,10 +2167,13 @@
     ticker = setInterval(updateTimer, 250);
     paintLive();
     updateTimer();
-    /* the wrapper hears about a restored session exactly as it hears about a new
-       one, so a session that survived a reload still has its countdown in the
-       shade. The id is the record's own, so this refreshes rather than restarts. */
-    nativeSession('studyStart', sessionPayload(l.taskId ? store.tasks.find(x => x.id === l.taskId) : null));
+    /* the wrapper hears about a restored session, so a session that survived a
+       reload still has its countdown in the shade. The id is the record's own,
+       so this refreshes rather than restarts. A record he paused is announced
+       as paused, never as a start: the shell's start drops the pause, and its
+       running broadcast then resumes a session he had stopped. */
+    if (l.paused) nativeSession('studyPause');
+    else nativeSession('studyStart', sessionPayload(l.taskId ? store.tasks.find(x => x.id === l.taskId) : null));
     return true;
   }
   /* the bar carries the action the session is actually in: pause while it runs,
@@ -7622,6 +7625,9 @@
 
   function startTimer(taskId) {
     if (running) { openFocus(); return; }
+    /* a session already in the record is his own clock: bring it back rather
+       than start a second one beside it */
+    if (store.live && liveOurs(store.live) && liveResume()) { openFocus(); return; }
     askSessionNotif();
     running = {
       sid: 'ss' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -9308,12 +9314,17 @@
     refreshFeed();
     if (syncLinked()) { syncNow(); syncWatch(); }
   });
+  let wantFocus = false;
   const hash = (location.hash || '').replace('#/', '');
   if (ROUTES.includes(hash)) S.tab = hash;
   // the installed app's launcher shortcuts arrive as a hash on the loaded URL:
   // #/focus starts (or reopens) a focus session, #/new opens the task composer.
+  // The focus shortcut waits for liveResume() at the end of this file, because a
+  // session already in the record has to be back in memory first: acting on the
+  // hash here, with nothing restored yet, started a second session beside the
+  // one he had paused.
   else if (hash === 'focus') {
-    if (running) openFocus(); else startTimer(null);
+    wantFocus = true;
     try { history.replaceState(null, '', '#/' + S.tab); } catch (e) {}
   } else if (hash === 'new') {
     openSheet('task');
@@ -9585,6 +9596,7 @@
   } catch (e) {}
   lastPushedTab = S.tab;
   liveResume();
+  if (wantFocus) { if (running) openFocus(); else startTimer(null); }
   try {
     const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
     if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (themeMode() === 'auto') applyTheme(); });
