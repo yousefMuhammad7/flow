@@ -8255,6 +8255,8 @@
     return false;
   }
 
+  let newVer = '';        // a newer build the server has, waiting for a safe moment
+  let reloadTimer = 0;    // looks for the safe moment once a newer build is known
   let scrollIntent = 0;   // bumped whenever a tap asks for the top of the page
   function pageTop(smooth) {
     scrollIntent++;
@@ -8366,6 +8368,7 @@
       void v.offsetWidth;
       v.classList.add('enter');
     }
+    if (newVer) reloadForUpdate();
     syncTaskMenu();
   }
 
@@ -9404,6 +9407,65 @@
     refreshFeed();
     if (syncLinked()) { syncNow(); syncWatch(); }
   });
+
+  /* ── a deploy reaches the app by itself ──────────────────────────────
+     The page is loaded once and then lives in memory, so without this an app
+     left open keeps drawing the build it started with until it is force-closed.
+     Every few minutes, and whenever it comes back to the foreground, it asks
+     the server which version it has; if that is not the one running it reloads
+     itself, but only at a moment where nothing can be lost: never during a
+     session, never with a sheet or a menu open, never while he is typing. */
+  function busyNow() {
+    try {
+      if (running) return true;                        // a session this page runs
+      if (store.live) return true;                     // a session running elsewhere
+      if (typeof breakRun !== 'undefined' && breakRun) return true;
+      if (S.focusOpen || S.tab === 'focus') return true;
+      if (S.sheet || S.openMenu || S.openSubs || notifOpen) return true;
+      const a = document.activeElement;
+      if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return true;
+    } catch (e) { return true; }
+    return false;
+  }
+  function reloadForUpdate() {
+    if (!newVer || busyNow()) return false;
+    try {
+      /* one attempt per version per ten minutes: if the reload somehow comes
+         back with the old build, this stops it from trying again in a loop */
+      const key = 'wia.v3.reloadFor';
+      const raw = String(sessionStorage.getItem(key) || '');
+      const at = raw.split('@');
+      if (at[0] === newVer && Date.now() - Number(at[1] || 0) < 600000) return false;
+      sessionStorage.setItem(key, newVer + '@' + Date.now());
+    } catch (e) {}
+    try {
+      location.replace(location.pathname + '?r=' + Date.now() + (location.hash || ''));
+      return true;
+    } catch (e) {
+      try { location.reload(); } catch (e2) {}
+      return false;
+    }
+  }
+  function checkVersion() {
+    if (newVer) { reloadForUpdate(); return; }
+    if (!window.fetch) return;
+    fetch('js/version.js?t=' + Date.now(), { cache: 'no-store' })
+      .then(r => (r && r.ok ? r.text() : ''))
+      .then(t => {
+        const m = /app:\s*'([^']+)'/.exec(t || '');
+        if (m && m[1] && m[1] !== APP_VER) {
+          newVer = m[1];
+          reloadForUpdate();
+          /* whatever is holding it back ends at some point - a sheet closing, a
+             session finishing, the keyboard going away - so keep looking */
+          if (!reloadTimer) reloadTimer = setInterval(reloadForUpdate, 2000);
+        }
+      })
+      .catch(() => {});
+  }
+  setTimeout(checkVersion, 5000);
+  setInterval(() => { if (!document.hidden) checkVersion(); }, 180000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
   let wantFocus = false;
   const hash = (location.hash || '').replace('#/', '');
   if (ROUTES.includes(hash)) S.tab = hash;
