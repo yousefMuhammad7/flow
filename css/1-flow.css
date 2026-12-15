@@ -4530,14 +4530,16 @@ body[data-tab="settings"] .ms-wrap .set-act { display: block; width: 100%; text-
    ============================================================ */
 html[data-theme="paper"] {
   --bg: #f7edda;
-  --surface: #fffdf6;
-  --soft: #fdf6e8;
+  --paper-card: #f1e2c4;
+  --paper-soft: #f7ecd8;
+  --surface: var(--paper-card);
+  --soft: var(--paper-soft);
   --ink: #12211c;
   --ink-2: #3f514a;
   --muted: #56655c;
   --faint: #6b7a71;
-  --line: #e7d9bf;
-  --line-2: #dccaa8;
+  --line: #e0cdaa;
+  --line-2: #d3bd93;
   --brand: #0f9f7a;
   --brand-deep: #0a7458;
   --brand-tint: #e2f6ee;
@@ -4550,16 +4552,16 @@ html[data-theme="paper"] .card, html[data-theme="paper"] .list-card, html[data-t
 html[data-theme="paper"] .act-card, html[data-theme="paper"] .ach-card, html[data-theme="paper"] .note-card,
 html[data-theme="paper"] .week-card, html[data-theme="paper"] .restore-card, html[data-theme="paper"] .view-card,
 html[data-theme="paper"] .link-card, html[data-theme="paper"] .note-block, html[data-theme="paper"] .sheet {
-  background: #fffdf6 !important; border-color: #e7d9bf !important;
+  background: var(--paper-card) !important; border-color: #e2d0ad !important;
 }
-html[data-theme="paper"] .tabbar { background: rgba(255, 253, 246, .97) !important; border-color: #e7d9bf !important; }
+html[data-theme="paper"] .tabbar { background: var(--paper-card) !important; border-color: #e2d0ad !important; }
 html[data-theme="paper"] .tab.on { background: #e2f6ee !important; color: var(--brand-deep) !important; }
 html[data-theme="paper"] .f-input, html[data-theme="paper"] .sub-input, html[data-theme="paper"] .f-area,
 html[data-theme="paper"] .set-num, html[data-theme="paper"] .set-num input, html[data-theme="paper"] .name-row input {
-  background: #fffdf6 !important; border-color: #dccaa8 !important;
+  background: var(--paper-soft) !important; border-color: #dccaa8 !important;
 }
 html[data-theme="paper"] .chip, html[data-theme="paper"] .mr-btn, html[data-theme="paper"] .btn-soft {
-  background: #fdf6e8 !important; border-color: #e7d9bf !important;
+  background: var(--paper-soft) !important; border-color: #e2d0ad !important;
 }
 html[data-theme="paper"] #scrim { background: rgba(18, 33, 28, .45) !important; }
 
@@ -4567,7 +4569,7 @@ html[data-theme="paper"] #scrim { background: rgba(18, 33, 28, .45) !important; 
    others, not a dark block sitting in the middle of a cream page. */
 html[data-theme="paper"] .hero {
   color: var(--ink);
-  background: radial-gradient(120% 105% at 100% 0%, #fffef9 0%, rgba(255, 254, 249, 0) 60%), #fffdf6;
+  background: radial-gradient(120% 105% at 100% 0%, rgba(255, 252, 240, .55) 0%, rgba(255, 252, 240, 0) 60%), var(--paper-card);
   border: 1.5px solid var(--line);
   box-shadow: 0 22px 44px -32px rgba(18, 33, 28, .38);
 }
@@ -4589,12 +4591,49 @@ html[data-theme="paper"] .hero-cta { background: #0f9f7a; color: #fff; }
 html[data-theme="paper"] .hero-cta.is-run { background: transparent; color: var(--brand-deep); box-shadow: inset 0 0 0 1.5px rgba(15, 159, 122, .45); }
 html[data-theme="paper"] .hero-cta.is-paused { background: transparent; color: #b9751c; box-shadow: inset 0 0 0 1.5px rgba(185, 117, 28, .45); }
 html[data-theme="paper"] .gp-pill.on { background: var(--brand-deep); border-color: var(--brand-deep); }
+html[data-theme="paper"] .task.done { background: var(--paper-soft); }
+/* paper: the tab bar, the chips and the pills are the same paper as the page.
+   Selection is ink and green, never a mint or white fill. */
+html[data-theme="paper"] .tabbar {
+  background: var(--paper-card) !important;
+  border-color: #e2d0ad !important;
+  box-shadow: 0 18px 40px -20px rgba(18, 33, 28, .34);
+}
+html[data-theme="paper"] .tab.on { background: transparent !important; color: var(--ink) !important; }
+html[data-theme="paper"] .tab.on .ic { stroke: var(--brand-deep); color: var(--brand-deep); }
+html[data-theme="paper"] .tab.on .tab-lbl { color: var(--ink); }
+html[data-theme="paper"] .s-chip { background: var(--paper-soft); border-color: #e2d0ad; color: var(--ink-2); }
+html[data-theme="paper"] .pill.on,
+html[data-theme="paper"] .s-chip.on,
+html[data-theme="paper"] .seg-btn.on {
+  background: var(--paper-soft) !important;
+  border-color: #e2d0ad !important;
+  color: var(--brand-deep) !important;
+  box-shadow: inset 0 0 0 1.5px rgba(18, 33, 28, .40) !important;
+}
+html[data-theme="paper"] .tbar,
+html[data-theme="paper"] .cbody .bar,
+html[data-theme="paper"] .continue-bar { background: var(--paper-soft); }
+html[data-theme="paper"] .type-ico,
+html[data-theme="paper"] .type-ico.book,
+html[data-theme="paper"] .type-ico.path { background: var(--paper-soft); color: var(--brand-deep); }
+html[data-theme="paper"] .draft-thumb { background: var(--paper-soft); }
+html[data-theme="paper"] .set-toggle, html[data-theme="paper"] .set-row,
+html[data-theme="paper"] .set-row-link, html[data-theme="paper"] .ab-row { background: var(--paper-card); }
+html[data-theme="paper"] .switch { background: #d9c6a2; box-shadow: inset 0 0 0 1px rgba(18, 33, 28, .12); }
+html[data-theme="paper"] .switch i { background: #fdf8ec; }
+html[data-theme="paper"] .switch.on { background: var(--brand); }
+html[data-theme="paper"] .empty-ico, html[data-theme="paper"] .sum-empty-ico {
+  background: var(--paper-soft);
+  color: var(--brand-deep);
+}
+html[data-theme="paper"] .focus-shell.tower { --tw-card: var(--paper-card); }
 html[data-theme="paper"] .day.on { background: var(--brand-deep); }
 html[data-theme="paper"] .day.on .dow { color: #cdeee2; }
 /* paper: the small stat tiles are paper cards too, and a soft button keeps a
    readable ink label instead of white on cream */
 html[data-theme="paper"] .tile {
-  background: #fffdf6;
+  background: var(--paper-card);
   border: 1px solid var(--line);
   color: var(--ink);
 }
@@ -4604,11 +4643,11 @@ html[data-theme="paper"] .tile .tile-ico { background: #f2e7d2; color: var(--bra
 html[data-theme="paper"] .btn-soft { color: var(--ink) !important; }
 /* the focus stage is a paper card too: no blue box in the middle of the page */
 html[data-theme="paper"] .focus-stage {
-  background: radial-gradient(120% 100% at 50% 0%, #fffef9 0%, rgba(255, 254, 249, 0) 64%), #fdf6e8;
+  background: radial-gradient(120% 100% at 50% 0%, rgba(255, 252, 240, .5) 0%, rgba(255, 252, 240, 0) 64%), var(--paper-card);
   border-color: var(--line);
   box-shadow: 0 22px 44px -34px rgba(18, 33, 28, .38);
 }
-html[data-theme="paper"] .duck-tap { background: rgba(255, 253, 246, .92); color: #6b7a71; }
+html[data-theme="paper"] .duck-tap { background: rgba(247, 236, 216, .95); color: #6b7a71; }
 html[data-theme="paper"] .focusv {
   background:
     radial-gradient(90% 42% at 50% 0%, #fffef9 0%, rgba(255, 254, 249, 0) 62%),
