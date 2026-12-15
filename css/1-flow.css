@@ -4524,3 +4524,111 @@ body[data-tab="settings"] .ms-wrap .set-act { display: block; width: 100%; text-
   letter-spacing: .1px;
 }
 .offline-chip[hidden] { display: none; }
+/* ============================================================
+   PAPER THEME — an option in Settings, not the app's skin.
+   Cream ground, ink lines, the same greens.
+   ============================================================ */
+html[data-theme="paper"] {
+  --bg: #f7edda;
+  --surface: #fffdf6;
+  --soft: #fdf6e8;
+  --ink: #12211c;
+  --ink-2: #3f514a;
+  --muted: #56655c;
+  --faint: #6b7a71;
+  --line: #e7d9bf;
+  --line-2: #dccaa8;
+  --brand: #0f9f7a;
+  --brand-deep: #0a7458;
+  --brand-tint: #e2f6ee;
+  --brand-tint-2: #eefaf5;
+  --night: #12211c;
+}
+html[data-theme="paper"], html[data-theme="paper"] body { background: #f7edda !important; color: var(--ink); }
+html[data-theme="paper"] body { background-image: none !important; }
+html[data-theme="paper"] .card, html[data-theme="paper"] .list-card, html[data-theme="paper"] .set-card,
+html[data-theme="paper"] .act-card, html[data-theme="paper"] .ach-card, html[data-theme="paper"] .note-card,
+html[data-theme="paper"] .week-card, html[data-theme="paper"] .restore-card, html[data-theme="paper"] .view-card,
+html[data-theme="paper"] .link-card, html[data-theme="paper"] .note-block, html[data-theme="paper"] .sheet {
+  background: #fffdf6 !important; border-color: #e7d9bf !important;
+}
+html[data-theme="paper"] .tabbar { background: rgba(255, 253, 246, .97) !important; border-color: #e7d9bf !important; }
+html[data-theme="paper"] .tab.on { background: #e2f6ee !important; color: var(--brand-deep) !important; }
+html[data-theme="paper"] .f-input, html[data-theme="paper"] .sub-input, html[data-theme="paper"] .f-area,
+html[data-theme="paper"] .set-num, html[data-theme="paper"] .set-num input, html[data-theme="paper"] .name-row input {
+  background: #fffdf6 !important; border-color: #dccaa8 !important;
+}
+html[data-theme="paper"] .chip, html[data-theme="paper"] .mr-btn, html[data-theme="paper"] .btn-soft {
+  background: #fdf6e8 !important; border-color: #e7d9bf !important;
+}
+html[data-theme="paper"] #scrim { background: rgba(18, 33, 28, .45) !important; }
+
+/* ============================================================
+   SESSION COMPLETE — paper and ink. The blocks he finished are the
+   tower he is standing on. Scoped to this one page.
+   ============================================================ */
+.focusv.tw { background: #f7edda; }
+html[data-theme="dark"] .focusv.tw { background: #0b1512; }
+
+.focus-shell.tower {
+  --tw-ink: #12211c;
+  --tw-brand: #0a7458;
+  --tw-card: #fffdf6;
+  --tw-shade: #e0cdaa;
+  --tw-muted: rgba(18, 33, 28, .48);
+  justify-content: flex-start;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+html[data-theme="dark"] .focus-shell.tower {
+  --tw-ink: #efe6d2;
+  --tw-brand: #63e6be;
+  --tw-card: #14211c;
+  --tw-shade: #1b2a24;
+  --tw-muted: rgba(239, 230, 210, .52);
+}
+
+.tw-top { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; }
+.tw-ico {
+  width: 38px; height: 38px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  background: var(--tw-card); color: var(--tw-ink);
+  border: 2.2px solid var(--tw-ink); box-shadow: 3px 3px 0 var(--tw-ink);
+}
+.tw-ico .ic { width: 14px; height: 14px; stroke-width: 2.4; }
+.tw-label { font-size: 10.5px; font-weight: 700; letter-spacing: 3px; color: var(--tw-muted); }
+
+.tw-scene { flex: 0 0 auto; margin: 6px -24px 0; }
+.tw-scene svg { display: block; width: 100%; height: auto; }
+
+.tw-bank {
+  font-family: var(--hand); font-size: 44px; line-height: 1;
+  text-align: center; color: var(--tw-brand); transform: rotate(-2.4deg); margin-top: -6px;
+}
+.tw-swoosh { display: block; margin: 4px auto 0; }
+
+.tw-rail { display: flex; justify-content: center; align-items: center; gap: 9px; margin-top: 16px; }
+.tw-sq { width: 17px; height: 17px; border-radius: 5px; border: 2.2px solid var(--tw-ink); }
+.tw-sq.on { background: #0f9f7a; box-shadow: 2px 2px 0 var(--tw-ink); }
+.tw-sq:not(.on) { border-style: dashed; border-color: var(--tw-muted); }
+.tw-cap {
+  margin-top: 9px; text-align: center; font-size: 10px; font-weight: 700;
+  letter-spacing: 2.6px; text-transform: uppercase; color: var(--tw-muted);
+}
+
+.tw-acts { margin-top: auto; padding-top: 20px; }
+.tw-primary, .tw-secondary {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px;
+  border: 2.4px solid var(--tw-ink); border-radius: 16px;
+  font-family: inherit; font-size: 16px; font-weight: 800; letter-spacing: -.2px; cursor: pointer;
+}
+.tw-primary { height: 56px; background: #0f9f7a; color: #fff; box-shadow: 5px 5px 0 var(--tw-ink); }
+.tw-primary .ic { width: 12px; height: 12px; stroke-width: 2.4; }
+.tw-secondary { height: 52px; margin-top: 14px; background: var(--tw-card); color: var(--tw-ink); box-shadow: 5px 5px 0 var(--tw-ink); }
+.tw-primary:active, .tw-secondary:active { transform: translate(2px, 2px); box-shadow: 3px 3px 0 var(--tw-ink); }
+.tw-back {
+  display: block; width: 100%; margin: 20px 0 2px; padding: 0; background: none; border: 0;
+  font-family: inherit; font-size: 13px; font-weight: 700; color: var(--tw-muted); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px;
+}
+

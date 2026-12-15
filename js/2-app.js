@@ -2482,7 +2482,7 @@
   // 'light' and 'dark' are chosen by hand; anything else follows the phone.
   function themeMode() {
     const t = prefs.theme;
-    return (t === 'light' || t === 'dark') ? t : 'auto';
+    return (t === 'light' || t === 'dark' || t === 'paper') ? t : 'auto';
   }
   /* Reduce motion, either his own switch in Settings or the phone's setting */
   const prefersReduce = () => !!((prefs && prefs.motion) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
@@ -2494,7 +2494,7 @@
     const mode = themeMode();
     const dark = mode === 'dark' || (mode === 'auto' && systemDark());
     const root = document.documentElement;
-    const next = dark ? 'dark' : 'light';
+    const next = mode === 'paper' ? 'paper' : dark ? 'dark' : 'light';
     const was = root.dataset.theme;
     const paint = () => { root.dataset.theme = next; };
     if (was && was !== next && !prefersReduce()) {
@@ -2508,7 +2508,7 @@
       }
     } else paint();
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#0D1714' : '#EEF3F0');
+    if (meta) meta.setAttribute('content', dark ? '#0D1714' : next === 'paper' ? '#F7EDDA' : '#EEF3F0');
   }
 
   /* ── derives ───────────────────────────────────────────── */
@@ -5370,7 +5370,7 @@
       <p class="ms-gl">How it looks</p>
       <p class="ms-gw">Only this device. Nothing here syncs.</p>
       <div class="set-card">
-        <div class="set-line"><span class="set-lbl">Theme</span><span class="set-chips">${chip('data-pref', 'theme', 'light', themeMode(), 'Light')}${chip('data-pref', 'theme', 'dark', themeMode(), 'Dark')}${chip('data-pref', 'theme', 'auto', themeMode(), 'Auto')}</span></div>
+        <div class="set-line"><span class="set-lbl">Theme</span><span class="set-chips">${chip('data-pref', 'theme', 'light', themeMode(), 'Light')}${chip('data-pref', 'theme', 'dark', themeMode(), 'Dark')}${chip('data-pref', 'theme', 'auto', themeMode(), 'Auto')}${chip('data-pref', 'theme', 'paper', themeMode(), 'Paper')}</span></div>
         <div class="set-line"><span class="set-lbl">Font</span><span class="set-chips">${chip('data-pref', 'font', 'hand', prefs.font, 'Hand')}${chip('data-pref', 'font', 'clean', prefs.font, 'Clean')}${chip('data-pref', 'font', 'plain', prefs.font, 'Plain')}</span></div>
         <div class="set-line"><span class="set-lbl">Text size</span><span class="set-chips">${chip('data-pref', 'textSize', 's', prefs.textSize, 'S')}${chip('data-pref', 'textSize', 'm', prefs.textSize, 'M')}${chip('data-pref', 'textSize', 'l', prefs.textSize, 'L')}</span></div>
         ${iconRow()}
@@ -5805,9 +5805,71 @@
     </div>`;
   }
 
+  /* ── the session-complete page: paper and ink ──────────────────
+     The blocks he has already finished are the tower he is standing
+     on, and every number on it comes out of his own log. */
+  function towerMarkup() {
+    const info = S.focusInfo || {};
+    const mins = Math.max(0, Math.round(Number(info.mins) || 0));
+    const goalMin = Math.max(5, Number((store.settings || {}).dayGoalMin) || 120);
+    const target = Math.max(1, Math.min(10, Math.round(goalMin / Math.max(5, SESSION_MIN))));
+    const today = sessionsOn(TODAY).filter(x => sessionSecs(x) >= 60);
+    const doneBlocks = Math.min(target, today.length);
+    const nb = breakPlan();
+    const n = Math.min(3, Math.max(1, doneBlocks));
+    const topY = 286 - 60 * (n - 1);
+    const topW = 266 - 52 * (n - 1);
+    const fx = 195 + topW / 2 - 16;
+    let art = `<ellipse cx="196" cy="352" rx="146" ry="15" fill="var(--tw-shade)" opacity=".55"/>`;
+    for (let i = 0; i < n; i++) {
+      const w = 266 - 52 * i, x = 195 - w / 2, y = 286 - 60 * i;
+      art += `<rect x="${x + 7}" y="${y + 9}" width="${w}" height="62" rx="16" fill="var(--tw-shade)"/>`;
+    }
+    for (let i = 0; i < n; i++) {
+      const w = 266 - 52 * i, x = 195 - w / 2, y = 286 - 60 * i, d = n - 1 - i;
+      art += `<rect x="${x}" y="${y}" width="${w}" height="62" rx="16" fill="url(#twg${d})" stroke="var(--tw-ink)" stroke-width="3.2"/>`
+        + `<path d="M${x + 22} ${y + 11}h${w - 44}" stroke="#ffffff" stroke-opacity="${d === 0 ? '.24' : '.14'}" stroke-width="5" stroke-linecap="round"/>`;
+    }
+    art += `<path d="M${fx} ${topY + 4}V${topY - 70}" stroke="var(--tw-ink)" stroke-width="3.4" stroke-linecap="round"/>`
+      + `<path d="M${fx} ${topY - 68}l46 12-46 12z" fill="#ea7736" stroke="var(--tw-ink)" stroke-width="3.2" stroke-linejoin="round"/>`
+      + `<path d="M58 ${topY - 16}q0-13 13-13-13 0-13-13 0 13-13 13 13 0 13 13z" fill="#ea7736" opacity=".85"/>`
+      + `<path d="M330 ${topY + 12}q0-9 9-9-9 0-9-9 0 9-9 9 9 0 9 9z" fill="#0f9f7a" opacity=".7"/>`
+      + `<image href="assets/duck/duck-vector-happy.svg" x="${195 - 75 - 18}" y="${topY - 122}" width="150" height="150"/>`;
+    const vbTop = topY - 142, vbH = 352 - vbTop + 30;
+    const squares = Array.from({ length: target }, (_, i) => `<span class="tw-sq${i < doneBlocks ? ' on' : ''}"></span>`).join('');
+    return `
+    <div class="focus-shell tower">
+      <header class="tw-top">
+        <button class="tw-ico" data-fact="close" aria-label="Close focus">${icon('x')}</button>
+        <span class="tw-label">ONE BLOCK UP</span>
+        <button class="tw-ico" data-fact="share" aria-label="Share this session">${icon('share')}</button>
+      </header>
+      <div class="tw-scene">
+        <svg viewBox="0 ${vbTop} 390 ${vbH}" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="twg0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#95f7da"/><stop offset="1" stop-color="#3fd9b0"/></linearGradient>
+            <linearGradient id="twg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2ec49a"/><stop offset="1" stop-color="#0b8a68"/></linearGradient>
+            <linearGradient id="twg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12a37c"/><stop offset="1" stop-color="#075f47"/></linearGradient>
+          </defs>
+          ${art}
+        </svg>
+      </div>
+      <div class="tw-bank">in the bank.</div>
+      <svg class="tw-swoosh" width="156" height="14" viewBox="0 0 156 14"><path d="M4 9q38-6 74-3t74 1" fill="none" stroke="var(--tw-brand)" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/></svg>
+      <div class="tw-rail">${squares}</div>
+      <div class="tw-cap">${doneBlocks} of ${target} today${mins ? ' · ' + mins + ' min' : ''}</div>
+      <div class="tw-acts">
+        <button class="tw-primary" data-fact="again">${icon('play')}<span>Another ${SESSION_MIN} min</span></button>
+        <button class="tw-secondary" data-fact="break-start">${nb.mins} min break</button>
+        <button class="tw-back" data-fact="close">Back to tasks</button>
+      </div>
+    </div>`;
+  }
+
   function focusMarkup() {
     if (breakRun) return breakMarkup();
     if (!running && !S.focusDone && store.live) return liveFocusMarkup();
+    if (S.focusDone) return towerMarkup();
     const task = focusTaskRecord();
     const done = S.focusDone;
     const total = done ? ((S.focusInfo && S.focusInfo.total) || SESSION_MIN * 60000)
@@ -5901,6 +5963,7 @@
       return;
     }
     el.hidden = false;
+    el.classList.toggle('tw', !!S.focusDone);
     el.innerHTML = focusMarkup();
     el.scrollTop = 0;
     lockScroll();
