@@ -4006,9 +4006,28 @@
       </div>`;
   }
 
+  /* The strip is a window of 21 days that stays where it is while he moves
+     between days: tapping another day moves the dark pill, not the row. The
+     window only slides when the selected day reaches its edge, and when it
+     does the scroll is compensated so nothing moves on screen. */
+  let wkAnchor = '';        // first cell of the window on screen
+  let wkScroll = null;      // the strip's scrollLeft, carried across renders
+  let wkPillX = null;       // where the selected day sat on screen last render
+  let wkSel = '';           // the day the row was last placed for
+  let wkPrevAnchor = '';    // the window the previous render drew
+  const dayDiff = (a, b) => Math.round((b - a) / 86400000);
+
   function weekMarkup() {
     const base = parseISO(S.date);
-    const start = addDays(base, -((base.getDay() + 6) % 7) - 7);
+    let start = wkAnchor ? parseISO(wkAnchor) : null;
+    if (!start) start = addDays(base, -10);
+    else {
+      const at = dayDiff(start, base);
+      /* slide the window a week when he walks to its edge, re-centre only when
+         he jumps somewhere far. Either way the row does not move on screen. */
+      if (at < 3 || at > 17) start = (at < -4 || at > 24) ? addDays(base, -10) : addDays(start, at < 3 ? -7 : 7);
+    }
+    wkAnchor = iso(start);
     const cells = [];
     for (let i = 0; i < 21; i++) {
       const d = addDays(start, i);
@@ -8272,6 +8291,11 @@
     }
     updateNotifDot();
     if (notifOpen) renderNotif();
+    const wkBefore = document.getElementById('weekStrip');
+    const onBefore = wkBefore ? wkBefore.querySelector('.day.on') : null;
+    wkPillX = onBefore ? Math.round(onBefore.getBoundingClientRect().left) : null;
+    wkPrevAnchor = wkAnchor;
+    if (wkBefore) wkScroll = wkBefore.scrollLeft;
     $('#view').innerHTML = currentView();
     if (keepY > 0 && intent === scrollIntent) {
       const back = () => { if (intent === scrollIntent && Math.round(window.scrollY || 0) !== keepY) window.scrollTo(0, keepY); };
@@ -8298,7 +8322,31 @@
          for the session to be collected */
       const dayMin = S.date === TODAY ? studiedMin() : minutesOn(S.date);
       paintRing(g > 0 ? Math.min(1, dayMin / g) : 0);
-      requestAnimationFrame(() => { centerWeek(); syncWeekHead(); });
+      const wk = $('#weekStrip');
+      if (wk) {
+        const cells = wk.querySelectorAll('.day');
+        const cell = (cells[1] && cells[0]) ? Math.round(cells[1].getBoundingClientRect().left - cells[0].getBoundingClientRect().left) : 46;
+        const on = wk.querySelector('.day.on');
+        if (wkPillX == null || !on) {
+          centerWeek();
+        } else if (wkAnchor !== wkPrevAnchor) {
+          /* the window slid a week: put the day row back on the same pixels */
+          wk.scrollLeft = Math.max(0, Math.round(on.getBoundingClientRect().left - wkPillX));
+        } else {
+          /* the same window: the row does not move, only the pill does */
+          wk.scrollLeft = wkScroll;
+        }
+        /* and when the day he picked sits against an edge, the row follows by
+           one cell so the next day is still reachable */
+        if (on && wkSel !== S.date) {
+          const sr = wk.getBoundingClientRect(), or = on.getBoundingClientRect();
+          if (or.left - sr.left < cell) wk.scrollLeft = Math.max(0, wk.scrollLeft - cell);
+          else if (sr.right - or.right < cell) wk.scrollLeft = wk.scrollLeft + cell;
+        }
+        syncWeekHead();
+        wkScroll = wk.scrollLeft;
+        wkSel = S.date;
+      }
       wireWeekSwipe();
     }
     const tabFor = S.tab === 'calendar' ? 'tasks' : (S.tab === 'course' ? 'courses' : (S.tab === 'task' ? 'tasks' : S.tab));
@@ -8553,7 +8601,7 @@
       S.openMenu = null;
       S.openSubs = null;
       render();
-      pageTop(true);
+      pageTop(false);
       return;
     }
 
