@@ -1,10 +1,11 @@
 /* Shell cache for the installed app.
-   Network first, always: when there is a connection the newest file wins, so a
-   deploy lands immediately and nothing can go stale behind the cache. The cache
-   only answers when the network does not, which is the case the bundled copy
-   used to cover. It is registered only inside the installed shell, never in a
-   browser tab, so the live site behaves exactly as it does today. */
-const CACHE = 'wia-shell-v1';
+   Cache first, so the app is on screen the moment it is tapped and works with no
+   network at all. The newest file is fetched in the background on every load, so
+   the cache is never more than one load behind, and the page's own version check
+   (js/version.js, always from the network) reloads the page the moment it sees a
+   build it is not running. It is registered only inside the installed shell,
+   never in a browser tab. */
+const CACHE = 'wia-shell-v2';
 const ASSETS = ['./', './index.html', './css/4-flow.css', './css/1-flow.css', './js/version.js', './js/9-6-app.js', './js/2-app.js'];
 
 self.addEventListener('install', e => {
@@ -23,13 +24,19 @@ self.addEventListener('fetch', e => {
   let u;
   try { u = new URL(req.url); } catch (err) { return; }
   if (u.origin !== self.location.origin) return;   // the sync API is never cached
-  e.respondWith(
-    fetch(req).then(r => {
-      if (r && r.ok) {
-        const copy = r.clone();
-        caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-      }
-      return r;
-    }).catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
-  );
+  const net = fetch(req).then(r => {
+    if (r && r.ok) {
+      const copy = r.clone();
+      caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+    }
+    return r;
+  });
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req);
+    if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+    try { return await net; } catch (err) {}
+    const fallback = await cache.match('./index.html');
+    return fallback || Response.error();
+  })());
 });
