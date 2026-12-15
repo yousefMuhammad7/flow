@@ -4525,181 +4525,16 @@ body[data-tab="settings"] .ms-wrap .set-act { display: block; width: 100%; text-
 }
 .offline-chip[hidden] { display: none; }
 /* ============================================================
-   PAPER THEME — an option in Settings, not the app's skin.
-   Cream ground, ink lines, the same greens.
-   ============================================================ */
-html[data-theme="paper"] {
-  --bg: #f7edda;
-  --paper-card: #f1e2c4;
-  --paper-soft: #f7ecd8;
-  --surface: var(--paper-card);
-  --soft: var(--paper-soft);
-  --ink: #12211c;
-  --ink-2: #3f514a;
-  --muted: #56655c;
-  --faint: #6b7a71;
-  --line: #e0cdaa;
-  --line-2: #d3bd93;
-  --brand: #0f9f7a;
-  --brand-deep: #0a7458;
-  --brand-tint: #e2f6ee;
-  --brand-tint-2: #eefaf5;
-  --night: #0a7458;
-}
-html[data-theme="paper"], html[data-theme="paper"] body { background: #f7edda !important; color: var(--ink); }
-html[data-theme="paper"] body { background-image: none !important; }
-html[data-theme="paper"] .card, html[data-theme="paper"] .list-card, html[data-theme="paper"] .set-card,
-html[data-theme="paper"] .act-card, html[data-theme="paper"] .ach-card, html[data-theme="paper"] .note-card,
-html[data-theme="paper"] .week-card, html[data-theme="paper"] .restore-card, html[data-theme="paper"] .view-card,
-html[data-theme="paper"] .link-card, html[data-theme="paper"] .note-block, html[data-theme="paper"] .sheet {
-  background: var(--paper-card) !important; border-color: #e2d0ad !important;
-}
-html[data-theme="paper"] .tabbar { background: var(--paper-card) !important; border-color: #e2d0ad !important; }
-html[data-theme="paper"] .tab.on { background: #e2f6ee !important; color: var(--brand-deep) !important; }
-html[data-theme="paper"] .f-input, html[data-theme="paper"] .sub-input, html[data-theme="paper"] .f-area,
-html[data-theme="paper"] .set-num, html[data-theme="paper"] .set-num input, html[data-theme="paper"] .name-row input {
-  background: var(--paper-soft) !important; border-color: #dccaa8 !important;
-}
-html[data-theme="paper"] .chip, html[data-theme="paper"] .mr-btn, html[data-theme="paper"] .btn-soft {
-  background: var(--paper-soft) !important; border-color: #e2d0ad !important;
-}
-html[data-theme="paper"] #scrim { background: rgba(18, 33, 28, .45) !important; }
-
-/* Paper is paper all the way through: the focus card is a card like the
-   others, not a dark block sitting in the middle of a cream page. */
-html[data-theme="paper"] .hero {
-  color: var(--ink);
-  background: radial-gradient(120% 105% at 100% 0%, rgba(255, 252, 240, .55) 0%, rgba(255, 252, 240, 0) 60%), var(--paper-card);
-  border: 1.5px solid var(--line);
-  box-shadow: 0 22px 44px -32px rgba(18, 33, 28, .38);
-}
-html[data-theme="paper"] .hero-kicker,
-html[data-theme="paper"] .hero-say span,
-html[data-theme="paper"] .hero-stats dt,
-html[data-theme="paper"] .hero-stats dd small,
-html[data-theme="paper"] .ring-core span { color: #6b7a71; }
-html[data-theme="paper"] .hero-say,
-html[data-theme="paper"] .hero-say b { color: var(--ink); }
-html[data-theme="paper"] .hero-say i { color: var(--brand-deep); }
-html[data-theme="paper"] .hero-stats { border-top-color: rgba(18, 33, 28, .10); }
-html[data-theme="paper"] .hero-stats dd { color: var(--ink); }
-html[data-theme="paper"] .hero-cta:not(.is-run):not(.is-paused) #ctaLabel { color: #fff; }
-html[data-theme="paper"] .hero-stats > div + div { border-left-color: rgba(18, 33, 28, .10); }
-html[data-theme="paper"] .hero-note { background: #f2e7d2; color: #5b6a61; }
-html[data-theme="paper"] .ring-track { stroke: rgba(18, 33, 28, .10); }
-html[data-theme="paper"] .hero-cta { background: #0f9f7a; color: #fff; }
-html[data-theme="paper"] .hero-cta.is-run { background: transparent; color: var(--brand-deep); box-shadow: inset 0 0 0 1.5px rgba(15, 159, 122, .45); }
-html[data-theme="paper"] .hero-cta.is-paused { background: transparent; color: #b9751c; box-shadow: inset 0 0 0 1.5px rgba(185, 117, 28, .45); }
-html[data-theme="paper"] .gp-pill.on { background: var(--brand-deep); border-color: var(--brand-deep); }
-html[data-theme="paper"] .task.done { background: var(--paper-soft); }
-/* paper: the tab bar, the chips and the pills are the same paper as the page.
-   Selection is ink and green, never a mint or white fill. */
-html[data-theme="paper"] .tabbar {
-  background: var(--paper-card) !important;
-  border-color: #e2d0ad !important;
-  box-shadow: 0 18px 40px -20px rgba(18, 33, 28, .34);
-}
-html[data-theme="paper"] .tab.on { background: transparent !important; color: var(--ink) !important; }
-html[data-theme="paper"] .tab.on .ic { stroke: var(--brand-deep); color: var(--brand-deep); }
-html[data-theme="paper"] .tab.on .tab-lbl { color: var(--ink); }
-html[data-theme="paper"] .s-chip { background: var(--paper-soft); border-color: #e2d0ad; color: var(--ink-2); }
-html[data-theme="paper"] .pill.on,
-html[data-theme="paper"] .s-chip.on,
-html[data-theme="paper"] .seg-btn.on {
-  background: var(--paper-soft) !important;
-  border-color: #e2d0ad !important;
-  color: var(--brand-deep) !important;
-  box-shadow: inset 0 0 0 1.5px rgba(18, 33, 28, .40) !important;
-}
-/* paper: the session-complete page's hard ink shadow, carried across the
-   buttons. Same border weight, offset and radius as the tower page. */
-html[data-theme="paper"] .hero-cta,
-html[data-theme="paper"] .btn-main,
-html[data-theme="paper"] .btn-soft,
-html[data-theme="paper"] .focus-primary,
-html[data-theme="paper"] .focus-secondary,
-html[data-theme="paper"] .focus-share {
-  border: 2.4px solid var(--ink) !important;
-  border-radius: 16px !important;
-  box-shadow: 5px 5px 0 var(--ink) !important;
-}
-html[data-theme="paper"] .hero-cta:active,
-html[data-theme="paper"] .btn-main:active,
-html[data-theme="paper"] .btn-soft:active,
-html[data-theme="paper"] .focus-primary:active,
-html[data-theme="paper"] .focus-secondary:active,
-html[data-theme="paper"] .focus-share:active {
-  transform: translate(2px, 2px);
-  box-shadow: 3px 3px 0 var(--ink) !important;
-}
-html[data-theme="paper"] .hero-cta.is-run,
-html[data-theme="paper"] .hero-cta.is-paused { box-shadow: 5px 5px 0 var(--ink) !important; }
-/* the smaller round buttons take the tower's corner button: 2.2px ink, 3px offset */
-html[data-theme="paper"] .tmore,
-html[data-theme="paper"] .add,
-html[data-theme="paper"] .profile-btn {
-  border: 2.2px solid var(--ink) !important;
-  box-shadow: 3px 3px 0 var(--ink) !important;
-}
-/* the row's "more" button sits inside a card, so its shadow stays inside it */
-html[data-theme="paper"] .tmore { border-width: 2px !important; box-shadow: 2px 2px 0 var(--ink) !important; }
-html[data-theme="paper"] .profile-btn { background: var(--paper-soft); }
-html[data-theme="paper"] .tcheck { border: 2px solid var(--ink) !important; box-shadow: 2px 2px 0 var(--ink) !important; }
-html[data-theme="paper"] .tbar,
-html[data-theme="paper"] .cbody .bar,
-html[data-theme="paper"] .continue-bar { background: var(--paper-soft); }
-html[data-theme="paper"] .type-ico,
-html[data-theme="paper"] .type-ico.book,
-html[data-theme="paper"] .type-ico.path { background: var(--paper-soft); color: var(--brand-deep); }
-html[data-theme="paper"] .draft-thumb { background: var(--paper-soft); }
-html[data-theme="paper"] .set-toggle, html[data-theme="paper"] .set-row,
-html[data-theme="paper"] .set-row-link, html[data-theme="paper"] .ab-row { background: var(--paper-card); }
-html[data-theme="paper"] .switch { background: #d9c6a2; box-shadow: inset 0 0 0 1px rgba(18, 33, 28, .12); }
-html[data-theme="paper"] .switch i { background: #fdf8ec; }
-html[data-theme="paper"] .switch.on { background: var(--brand); }
-html[data-theme="paper"] .empty-ico, html[data-theme="paper"] .sum-empty-ico {
-  background: var(--paper-soft);
-  color: var(--brand-deep);
-}
-html[data-theme="paper"] .focus-shell.tower { --tw-card: var(--paper-card); }
-html[data-theme="paper"] .day.on { background: var(--brand-deep); }
-html[data-theme="paper"] .day.on .dow { color: #cdeee2; }
-/* paper: the small stat tiles are paper cards too, and a soft button keeps a
-   readable ink label instead of white on cream */
-html[data-theme="paper"] .tile {
-  background: var(--paper-card);
-  border: 1px solid var(--line);
-  color: var(--ink);
-}
-html[data-theme="paper"] .tile b { color: var(--ink); }
-html[data-theme="paper"] .tile-lbl { color: #6b7a71; }
-html[data-theme="paper"] .tile .tile-ico { background: #f2e7d2; color: var(--brand-deep); }
-html[data-theme="paper"] .btn-soft { color: var(--ink) !important; }
-/* the focus stage is a paper card too: no blue box in the middle of the page */
-html[data-theme="paper"] .focus-stage {
-  background: radial-gradient(120% 100% at 50% 0%, rgba(255, 252, 240, .5) 0%, rgba(255, 252, 240, 0) 64%), var(--paper-card);
-  border-color: var(--line);
-  box-shadow: 0 22px 44px -34px rgba(18, 33, 28, .38);
-}
-html[data-theme="paper"] .duck-tap { background: rgba(247, 236, 216, .95); color: #6b7a71; }
-html[data-theme="paper"] .focusv {
-  background:
-    radial-gradient(90% 42% at 50% 0%, #fffef9 0%, rgba(255, 254, 249, 0) 62%),
-    linear-gradient(180deg, #fbf4e6 0%, #f7edda 55%, #f0e4cb 100%);
-}
-
-/* ============================================================
-   SESSION COMPLETE — paper and ink. The blocks he finished are the
+   SESSION COMPLETE — ink and green. The blocks he finished are the
    tower he is standing on. Scoped to this one page.
    ============================================================ */
-.focusv.tw { background: #f7edda; }
-html[data-theme="dark"] .focusv.tw { background: #0b1512; }
+.focusv.tw { background: var(--bg); }
 
 .focus-shell.tower {
   --tw-ink: #12211c;
   --tw-brand: #0a7458;
-  --tw-card: #fffdf6;
-  --tw-shade: #e0cdaa;
+  --tw-card: var(--surface);
+  --tw-shade: var(--line-2);
   --tw-muted: rgba(18, 33, 28, .48);
   justify-content: flex-start;
   padding-left: 24px;
@@ -4722,10 +4557,6 @@ html[data-theme="dark"] .focus-shell.tower {
 }
 .tw-ico .ic { width: 14px; height: 14px; stroke-width: 2.4; }
 .tw-label { font-size: 10.5px; font-weight: 700; letter-spacing: 3px; color: var(--tw-muted); }
-
-/* four theme chips have to fit on one line in the settings card */
-.set-line > .set-chips.wrapchips { flex: 0 1 auto; width: auto; }
-.set-line > .set-chips.wrapchips .s-chip { padding: 0 10px; font-size: 11px; }
 
 .tw-scene { flex: 0 0 auto; margin: 6px -24px 0; }
 .tw-scene svg { display: block; width: 100%; height: auto; }

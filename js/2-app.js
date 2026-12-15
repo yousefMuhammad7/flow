@@ -2421,7 +2421,7 @@
     try {
       const o = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
       if (o && typeof o === 'object') {
-        if (o.theme === 'dark' || o.theme === 'light' || o.theme === 'auto' || o.theme === 'paper') base.theme = o.theme;
+        if (o.theme === 'dark' || o.theme === 'light' || o.theme === 'auto') base.theme = o.theme;
         if (typeof o.name === 'string') base.name = o.name.slice(0, 24);
         if (typeof o.tagline === 'string') base.tagline = o.tagline.slice(0, 48);
         if (['hand', 'clean', 'plain'].includes(o.font)) base.font = o.font;
@@ -2482,7 +2482,7 @@
   // 'light' and 'dark' are chosen by hand; anything else follows the phone.
   function themeMode() {
     const t = prefs.theme;
-    return (t === 'light' || t === 'dark' || t === 'paper') ? t : 'auto';
+    return (t === 'light' || t === 'dark') ? t : 'auto';
   }
   /* Reduce motion, either his own switch in Settings or the phone's setting */
   const prefersReduce = () => !!((prefs && prefs.motion) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
@@ -2494,7 +2494,7 @@
     const mode = themeMode();
     const dark = mode === 'dark' || (mode === 'auto' && systemDark());
     const root = document.documentElement;
-    const next = mode === 'paper' ? 'paper' : dark ? 'dark' : 'light';
+    const next = dark ? 'dark' : 'light';
     const was = root.dataset.theme;
     const paint = () => { root.dataset.theme = next; };
     if (was && was !== next && !prefersReduce()) {
@@ -2508,7 +2508,7 @@
       }
     } else paint();
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#0D1714' : next === 'paper' ? '#F7EDDA' : '#EEF3F0');
+    if (meta) meta.setAttribute('content', dark ? '#0D1714' : '#EEF3F0');
   }
 
   /* ── derives ───────────────────────────────────────────── */
@@ -5370,7 +5370,7 @@
       <p class="ms-gl">How it looks</p>
       <p class="ms-gw">Only this device. Nothing here syncs.</p>
       <div class="set-card">
-        <div class="set-line"><span class="set-lbl">Theme</span><span class="set-chips wrapchips">${chip('data-pref', 'theme', 'light', themeMode(), 'Light')}${chip('data-pref', 'theme', 'dark', themeMode(), 'Dark')}${chip('data-pref', 'theme', 'auto', themeMode(), 'Auto')}${chip('data-pref', 'theme', 'paper', themeMode(), 'Paper')}</span></div>
+        <div class="set-line"><span class="set-lbl">Theme</span><span class="set-chips">${chip('data-pref', 'theme', 'light', themeMode(), 'Light')}${chip('data-pref', 'theme', 'dark', themeMode(), 'Dark')}${chip('data-pref', 'theme', 'auto', themeMode(), 'Auto')}</span></div>
         <div class="set-line"><span class="set-lbl">Font</span><span class="set-chips">${chip('data-pref', 'font', 'hand', prefs.font, 'Hand')}${chip('data-pref', 'font', 'clean', prefs.font, 'Clean')}${chip('data-pref', 'font', 'plain', prefs.font, 'Plain')}</span></div>
         <div class="set-line"><span class="set-lbl">Text size</span><span class="set-chips">${chip('data-pref', 'textSize', 's', prefs.textSize, 'S')}${chip('data-pref', 'textSize', 'm', prefs.textSize, 'M')}${chip('data-pref', 'textSize', 'l', prefs.textSize, 'L')}</span></div>
         ${iconRow()}
@@ -5805,7 +5805,7 @@
     </div>`;
   }
 
-  /* ── the session-complete page: paper and ink ──────────────────
+  /* ── the session-complete page: ink and green ──────────────────
      The blocks he has already finished are the tower he is standing
      on, and every number on it comes out of his own log. */
   function towerMarkup() {
@@ -5885,7 +5885,7 @@
        card shows the transparent still instead: the duck keeps its own surface
        instead of painting a pale box on a dark card. Light keeps the loop. */
     const cardTheme = document.documentElement.dataset.theme;
-    const darkCard = cardTheme === 'dark' || cardTheme === 'paper';
+    const darkCard = cardTheme === 'dark';
     const duck = (reduce || done || darkCard)
       ? `<img class="focus-poster" src="assets/duck/duck-tired-alpha.webp" alt="Duck ${done ? 'done for today' : 'studying at a desk'}">`
       : `<video class="focus-video" autoplay muted loop playsinline preload="metadata" poster="assets/duck/duck-tired.webp" aria-label="Duck studying at a desk">
