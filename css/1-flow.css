@@ -4542,7 +4542,7 @@ html[data-theme="paper"] {
   --brand-deep: #0a7458;
   --brand-tint: #e2f6ee;
   --brand-tint-2: #eefaf5;
-  --night: #12211c;
+  --night: #0a7458;
 }
 html[data-theme="paper"], html[data-theme="paper"] body { background: #f7edda !important; color: var(--ink); }
 html[data-theme="paper"] body { background-image: none !important; }
@@ -4562,6 +4562,58 @@ html[data-theme="paper"] .chip, html[data-theme="paper"] .mr-btn, html[data-them
   background: #fdf6e8 !important; border-color: #e7d9bf !important;
 }
 html[data-theme="paper"] #scrim { background: rgba(18, 33, 28, .45) !important; }
+
+/* Paper is paper all the way through: the focus card is a card like the
+   others, not a dark block sitting in the middle of a cream page. */
+html[data-theme="paper"] .hero {
+  color: var(--ink);
+  background: radial-gradient(120% 105% at 100% 0%, #fffef9 0%, rgba(255, 254, 249, 0) 60%), #fffdf6;
+  border: 1.5px solid var(--line);
+  box-shadow: 0 22px 44px -32px rgba(18, 33, 28, .38);
+}
+html[data-theme="paper"] .hero-kicker,
+html[data-theme="paper"] .hero-say span,
+html[data-theme="paper"] .hero-stats dt,
+html[data-theme="paper"] .hero-stats dd small,
+html[data-theme="paper"] .ring-core span { color: #6b7a71; }
+html[data-theme="paper"] .hero-say,
+html[data-theme="paper"] .hero-say b { color: var(--ink); }
+html[data-theme="paper"] .hero-say i { color: var(--brand-deep); }
+html[data-theme="paper"] .hero-stats { border-top-color: rgba(18, 33, 28, .10); }
+html[data-theme="paper"] .hero-stats dd { color: var(--ink); }
+html[data-theme="paper"] .hero-cta:not(.is-run):not(.is-paused) #ctaLabel { color: #fff; }
+html[data-theme="paper"] .hero-stats > div + div { border-left-color: rgba(18, 33, 28, .10); }
+html[data-theme="paper"] .hero-note { background: #f2e7d2; color: #5b6a61; }
+html[data-theme="paper"] .ring-track { stroke: rgba(18, 33, 28, .10); }
+html[data-theme="paper"] .hero-cta { background: #0f9f7a; color: #fff; }
+html[data-theme="paper"] .hero-cta.is-run { background: transparent; color: var(--brand-deep); box-shadow: inset 0 0 0 1.5px rgba(15, 159, 122, .45); }
+html[data-theme="paper"] .hero-cta.is-paused { background: transparent; color: #b9751c; box-shadow: inset 0 0 0 1.5px rgba(185, 117, 28, .45); }
+html[data-theme="paper"] .gp-pill.on { background: var(--brand-deep); border-color: var(--brand-deep); }
+html[data-theme="paper"] .day.on { background: var(--brand-deep); }
+html[data-theme="paper"] .day.on .dow { color: #cdeee2; }
+/* paper: the small stat tiles are paper cards too, and a soft button keeps a
+   readable ink label instead of white on cream */
+html[data-theme="paper"] .tile {
+  background: #fffdf6;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+html[data-theme="paper"] .tile b { color: var(--ink); }
+html[data-theme="paper"] .tile-lbl { color: #6b7a71; }
+html[data-theme="paper"] .tile .tile-ico { background: #f2e7d2; color: var(--brand-deep); }
+html[data-theme="paper"] .btn-soft { color: var(--ink) !important; }
+/* the focus stage is a paper card too: no blue box in the middle of the page */
+html[data-theme="paper"] .focus-stage {
+  background: radial-gradient(120% 100% at 50% 0%, #fffef9 0%, rgba(255, 254, 249, 0) 64%), #fdf6e8;
+  border-color: var(--line);
+  box-shadow: 0 22px 44px -34px rgba(18, 33, 28, .38);
+}
+html[data-theme="paper"] .duck-tap { background: rgba(255, 253, 246, .92); color: #6b7a71; }
+html[data-theme="paper"] .focusv {
+  background:
+    radial-gradient(90% 42% at 50% 0%, #fffef9 0%, rgba(255, 254, 249, 0) 62%),
+    linear-gradient(180deg, #fbf4e6 0%, #f7edda 55%, #f0e4cb 100%);
+}
 
 /* ============================================================
    SESSION COMPLETE — paper and ink. The blocks he finished are the

@@ -5884,7 +5884,8 @@
     /* the loop's background is baked into its frames, so on the dark theme the
        card shows the transparent still instead: the duck keeps its own surface
        instead of painting a pale box on a dark card. Light keeps the loop. */
-    const darkCard = document.documentElement.dataset.theme === 'dark';
+    const cardTheme = document.documentElement.dataset.theme;
+    const darkCard = cardTheme === 'dark' || cardTheme === 'paper';
     const duck = (reduce || done || darkCard)
       ? `<img class="focus-poster" src="assets/duck/duck-tired-alpha.webp" alt="Duck ${done ? 'done for today' : 'studying at a desk'}">`
       : `<video class="focus-video" autoplay muted loop playsinline preload="metadata" poster="assets/duck/duck-tired.webp" aria-label="Duck studying at a desk">
