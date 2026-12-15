@@ -2255,11 +2255,10 @@
   function paintSync() {
     const el = $('#syncState');
     if (el) el.textContent = syncLabel();
-    const chip = $('#offlineChip');
-    if (chip) {
-      const m = syncMeta();
+    const off = $('#offlineIco');
+    if (off) {
       const hasData = docRows(syncDoc()) > 0;
-      chip.hidden = !(offlineReal() && hasData);
+      off.hidden = !(offlineReal() && hasData);
     }
   }
   /* how many rows a document carries. Used only to refuse a push that would

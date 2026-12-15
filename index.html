@@ -57,7 +57,8 @@ try {
   <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.3"/><circle cx="17.6" cy="6" r="2.3"/><circle cx="17.6" cy="18" r="2.3"/><path d="M8.1 10.9l7.4-3.8M8.1 13.1l7.4 3.8"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 6.8"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5.2 19.6a6.9 6.9 0 0 1 13.6 0"/></symbol>
-  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.4a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56v.17a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H2a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H8.1a1.7 1.7 0 0 0 1.03-1.56V2a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H22a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M8.1 18h8.2a3.9 3.9 0 0 0 .3-7.79 5.6 5.6 0 0 0-10.3-1.4A4.35 4.35 0 0 0 8.1 18z"/><path d="M4 4l16 16"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.4a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56v.17a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H2a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H8.1a1.7 1.7 0 0 0 1.03-1.56V2a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H22a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/></symbol>
 </svg>
 
 <div class="app">
@@ -73,6 +74,7 @@ try {
       <button class="profile-btn" id="profileBtn" aria-label="Open profile" hidden>
         <svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>
       </button>
+      <span class="offline-ico" id="offlineIco" hidden role="status" aria-label="Offline, showing the last saved copy" title="Offline, showing the last saved copy"><svg class="ic" aria-hidden="true"><use href="#i-offline"/></svg></span>
       <button class="notif" id="notifBtn" aria-label="Notifications" aria-expanded="false" aria-controls="notifPop">
         <svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>
         <i class="notif-dot" id="notifDot" hidden></i>
@@ -88,7 +90,6 @@ try {
     </div>
   </header>
 
-  <div class="offline-chip" id="offlineChip" hidden>Offline · showing your last saved copy</div>
   <main class="view" id="view" tabindex="-1"></main>
 </div>
 

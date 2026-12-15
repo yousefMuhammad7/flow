@@ -4515,26 +4515,11 @@ body[data-tab="settings"] .ms-wrap .set-act { display: block; width: 100%; text-
 
 /* offline: the app is showing what it last saved, not what the server has.
    It sits above the list so it is never mistaken for a lost day. */
-.offline-chip {
-  /* A quiet line, not a strip: no fill, no border, the same muted voice as the
-     rest of the app, and a small dot so it reads as a state, not a warning. It
-     only appears after the sync has been failing for a minute. */
-  margin: 0 20px 8px;
-  padding: 0;
-  background: none;
-  color: var(--faint);
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-align: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
+/* Offline is a state, not a warning: one small icon in the header, the same
+   weight as the icons beside it, shown only while the sync is really failing. */
+.offline-ico {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; color: var(--faint); opacity: .8;
 }
-.offline-chip::before {
-  content: "";
-  width: 5px; height: 5px; border-radius: 50%;
-  background: currentColor; opacity: .55;
-}
-.offline-chip[hidden] { display: none; }
+.offline-ico .ic { width: 17px; height: 17px; stroke-width: 1.8; }
+.offline-ico[hidden] { display: none; }
