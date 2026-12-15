@@ -4611,6 +4611,40 @@ html[data-theme="paper"] .seg-btn.on {
   color: var(--brand-deep) !important;
   box-shadow: inset 0 0 0 1.5px rgba(18, 33, 28, .40) !important;
 }
+/* paper: the session-complete page's hard ink shadow, carried across the
+   buttons. Same border weight, offset and radius as the tower page. */
+html[data-theme="paper"] .hero-cta,
+html[data-theme="paper"] .btn-main,
+html[data-theme="paper"] .btn-soft,
+html[data-theme="paper"] .focus-primary,
+html[data-theme="paper"] .focus-secondary,
+html[data-theme="paper"] .focus-share {
+  border: 2.4px solid var(--ink) !important;
+  border-radius: 16px !important;
+  box-shadow: 5px 5px 0 var(--ink) !important;
+}
+html[data-theme="paper"] .hero-cta:active,
+html[data-theme="paper"] .btn-main:active,
+html[data-theme="paper"] .btn-soft:active,
+html[data-theme="paper"] .focus-primary:active,
+html[data-theme="paper"] .focus-secondary:active,
+html[data-theme="paper"] .focus-share:active {
+  transform: translate(2px, 2px);
+  box-shadow: 3px 3px 0 var(--ink) !important;
+}
+html[data-theme="paper"] .hero-cta.is-run,
+html[data-theme="paper"] .hero-cta.is-paused { box-shadow: 5px 5px 0 var(--ink) !important; }
+/* the smaller round buttons take the tower's corner button: 2.2px ink, 3px offset */
+html[data-theme="paper"] .tmore,
+html[data-theme="paper"] .add,
+html[data-theme="paper"] .profile-btn {
+  border: 2.2px solid var(--ink) !important;
+  box-shadow: 3px 3px 0 var(--ink) !important;
+}
+/* the row's "more" button sits inside a card, so its shadow stays inside it */
+html[data-theme="paper"] .tmore { border-width: 2px !important; box-shadow: 2px 2px 0 var(--ink) !important; }
+html[data-theme="paper"] .profile-btn { background: var(--paper-soft); }
+html[data-theme="paper"] .tcheck { border: 2px solid var(--ink) !important; box-shadow: 2px 2px 0 var(--ink) !important; }
 html[data-theme="paper"] .tbar,
 html[data-theme="paper"] .cbody .bar,
 html[data-theme="paper"] .continue-bar { background: var(--paper-soft); }
