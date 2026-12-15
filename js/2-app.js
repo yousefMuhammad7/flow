@@ -1882,7 +1882,7 @@
       const fdoc = syncDoc();
       if (docRows(fdoc) === 0) { syncBusy = false; toast('Nothing on this device to send'); return; }
       return syncFetch('/sync', 'POST', fdoc).then(p => {
-        if (!p || p.err) { syncSetMeta(Object.assign(syncMeta(), { err: (p && p.err) || 'offline' })); paintSync(); return; }
+        if (!p || p.err) { syncFailed(p && p.err); return; }
         if (p.doc) { syncApplying = true; syncMerge(p.doc); syncApplying = false; }
         syncRememberIds();
         syncSetMeta({ at: Date.now(), err: 0, ver: Number((p.doc && p.doc.ver) || 0) });
@@ -1890,7 +1890,7 @@
       }).catch(() => {}).then(() => { syncBusy = false; });
     }
     syncFetch('/sync', 'GET').then(g => {
-      if (!g || g.err) { syncSetMeta(Object.assign(syncMeta(), { err: (g && g.err) || 'offline' })); paintSync(); return null; }
+      if (!g || g.err) { syncFailed(g && g.err); return null; }
       const remote = (g.ok && g.doc) ? g.doc : null;
       if (remote) {
         const rid = {};
@@ -1924,7 +1924,7 @@
       try { changed = syncMerge(remote); syncStamp(remote); } finally { syncApplying = false; }
       const doc = syncDoc();
       const same = remote && JSON.stringify(remote) === JSON.stringify(doc);
-      if (same) { syncRememberIds(); syncSetMeta({ at: Date.now(), err: 0, ver: Number((remote && remote.ver) || 0) }); paintSync(); return null; }
+      if (same) { syncRememberIds(); syncLanded(); syncSetMeta({ at: Date.now(), err: 0, ver: Number((remote && remote.ver) || 0) }); paintSync(); return null; }
       /* read before write: a device that is showing nothing, or an older and
          smaller copy, never replaces what the server already has. */
       if (!syncSafeToPush(doc, remote)) {
@@ -1933,7 +1933,7 @@
         return null;
       }
       return syncFetch('/sync', 'POST', doc).then(p => {
-        if (!p || p.err) { syncSetMeta(Object.assign(syncMeta(), { err: (p && p.err) || 'offline' })); paintSync(); return; }
+        if (!p || p.err) { syncFailed(p && p.err); return; }
         if (p.doc) { syncApplying = true; syncMerge(p.doc); syncApplying = false; }
         syncRememberIds();
         syncSetMeta({ at: Date.now(), err: 0, ver: Number((p.doc && p.doc.ver) || 0) });
@@ -2228,6 +2228,30 @@
     } else return;
     try { localStorage.setItem(GOALNOTE_STORE, stamp); } catch (e) {}
   }
+  /* One failed request is not being offline. The line under the header only
+     appears once the sync has failed for a full minute with no success in
+     between, and it goes the moment a single request lands again. */
+  let syncFails = 0;
+  let syncFailAt = 0;
+  let syncFailTimer = 0;
+  const OFFLINE_AFTER_MS = 60000;
+  function syncFailed(err) {
+    syncFails += 1;
+    if (!syncFailAt) syncFailAt = Date.now();
+    syncSetMeta(Object.assign(syncMeta(), { err: err || 'offline' }));
+    paintSync();
+    if (!syncFailTimer) {
+      syncFailTimer = setTimeout(() => { syncFailTimer = 0; paintSync(); }, OFFLINE_AFTER_MS + 500);
+    }
+  }
+  function syncLanded() {
+    syncFails = 0;
+    syncFailAt = 0;
+    if (syncFailTimer) { clearTimeout(syncFailTimer); syncFailTimer = 0; }
+  }
+  function offlineReal() {
+    return syncFails >= 3 && !!syncFailAt && (Date.now() - syncFailAt) >= OFFLINE_AFTER_MS;
+  }
   function paintSync() {
     const el = $('#syncState');
     if (el) el.textContent = syncLabel();
@@ -2235,7 +2259,7 @@
     if (chip) {
       const m = syncMeta();
       const hasData = docRows(syncDoc()) > 0;
-      chip.hidden = !(m.err === 'offline' && hasData);
+      chip.hidden = !(offlineReal() && hasData);
     }
   }
   /* how many rows a document carries. Used only to refuse a push that would
