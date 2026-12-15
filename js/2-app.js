@@ -9209,6 +9209,27 @@
     }
   });
 
+  /* Android's back button. The shell asks this before it closes the app, so it
+     has to answer honestly: close the topmost thing, then step back to the root
+     tab, and say false only when there is nowhere left to go. Closing the focus
+     page this way never touches the session - it keeps running or stays paused
+     exactly as it was. */
+  window.__wiaBack = function () {
+    try {
+      if (S.sheet) { closeSheet(); return true; }
+      if (S.viewer) { closeViewer(); return true; }
+      if (S.focusOpen) { closeFocus(); return true; }
+      if (freezeOpen) { closeFreeze(); return true; }
+      if (notifOpen) { closeNotif(); return true; }
+      if (S.noteMenu) { S.noteMenu = false; render(); return true; }
+      if (S.openMenu) { S.openMenu = null; render(); return true; }
+      if (S.openSubs) { S.openSubs = null; render(); return true; }
+      if (S.tab === 'settings' || S.tab === 'profile') { S.tab = S.lastTab || 'tasks'; render(); return true; }
+      if (S.tab !== 'tasks') { S.tab = 'tasks'; render(); return true; }
+      return false;
+    } catch (e) { return false; }
+  };
+
   window.addEventListener('popstate', e => {
     if (skipPop) { skipPop = false; return; }
     const st = e.state || {};
