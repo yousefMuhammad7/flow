@@ -5526,19 +5526,17 @@
     <div class="ms-g ms-quiet">
       <p class="ms-gl">About</p>
       <div class="set-card">
-        <div class="set-line"><span class="set-lbl">Page<small>${esc(APP_VER)} · v${esc(pageBuild())} · ${esc(buildDate())}</small></span><span class="set-val">Copy</span></div>
+        <div class="set-line"><span class="set-lbl">Version<small>Page build v${esc(pageBuild())} · ${esc(buildDate())}</small></span><span class="set-val">${esc(APP_VER)}</span></div>
         <div class="set-line"><span class="set-lbl">Installed app</span><span class="set-val">${esc(appVersion() || (inWrapper() ? 'unknown' : 'not detected'))}</span></div>
-        <div class="set-line"><span class="set-lbl">Wrapper</span><span class="set-val">${esc(wrapperCaps().length ? wrapperCaps().join(', ') : 'none')}</span></div>
         <div class="set-line"><span class="set-lbl">Store</span><span class="set-val">${real ? (storeSource === 'derived' ? 'copied from your live app' : 'on this device') : (storeSource === 'empty' ? 'nothing on this device' : 'preview data')}</span></div>
-        <button class="set-act" data-act="copy-version">Copy the version line</button>
-        <p class="set-hint">${esc(versionLine())}</p>
-        ${nlog ? `<button class="set-act" data-act="copy-notif-log">Copy the notification log</button>
+        <div class="set-line fine"><span class="set-lbl">Wrapper</span><span class="set-val">${esc(wrapperCaps().length ? wrapperCaps().join(', ') : 'none')}</span></div>
+        <button class="set-act fine" data-act="copy-version">Copy the version line</button>
+        ${nlog ? `<button class="set-act fine" data-act="copy-notif-log">Copy the notification log</button>
         <p class="set-hint">${esc(nlog.slice(0, 600))}${nlog.length > 600 ? '\u2026' : ''}</p>` : ''}
-        ${errLogText() ? `<button class="set-act" data-act="copy-err-log">Copy the page errors</button>
+        ${errLogText() ? `<button class="set-act fine" data-act="copy-err-log">Copy the page errors</button>
         <p class="set-hint">${esc(errLogText().slice(0, 600))}</p>` : ''}
       </div>
     </div>
-
     <p class="set-about">Where I'm At</p>
     </div>`;
   }

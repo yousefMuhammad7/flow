@@ -4508,6 +4508,13 @@ body[data-tab="settings"] .ms-quiet .data-row .rt b { font-size: 14px; font-weig
 body[data-tab="settings"] .ms-quiet .set-line { min-height: 52px; padding: 15px 18px; }
 body[data-tab="settings"] .ms-quiet .set-lbl { font-size: 14px; font-weight: 400; color: var(--ink-2); }
 body[data-tab="settings"] .ms-quiet .set-val { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+/* About: the version and where the plan lives are the content; the build
+   number, the wrapper's capabilities and the copy buttons are small print. */
+body[data-tab="settings"] .ms-wrap .set-line.fine { min-height: 46px; }
+body[data-tab="settings"] .ms-wrap .set-line.fine .set-lbl,
+body[data-tab="settings"] .ms-wrap .set-line.fine .set-val { font-size: 13px; font-weight: 400; color: var(--faint); }
+body[data-tab="settings"] .ms-wrap .set-act.fine { min-height: 46px; padding: 14px 18px; font-size: 13px; font-weight: 400; color: var(--faint); }
+html[data-theme="dark"] body[data-tab="settings"] .ms-wrap .set-act.fine { background: none !important; color: var(--faint) !important; border-color: transparent !important; }
 body[data-tab="settings"] .ms-wrap .data-row .rt b.dang { color: var(--coral); }
 body[data-tab="settings"] .ms-wrap .data-row .rt b { display: block; }
 body[data-tab="settings"] .ms-wrap .data-row .rt small { display: block; }
