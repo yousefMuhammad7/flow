@@ -29,7 +29,7 @@
   tr:last-child td{border-bottom:0}
   td.n{color:var(--faint);font-size:13px;white-space:nowrap}
   .en{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--faint);display:inline-block}
-  pre{direction:ltr;text-align:left;background:#f3f7f5;border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow-x:auto;font-size:12px;line-height:1.6;font-family:ui-monospace,Menlo,monospace;margin:0 0 16px}
+  pre{direction:ltr;text-align:left;background:#f3f7f5;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:11.5px;line-height:1.65;font-family:ui-monospace,Menlo,monospace;margin:0 0 16px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
   .note{background:#fff7ea;border:1px solid #f0dcb8;border-radius:14px;padding:14px 16px;margin:22px 0;font-size:14px}
   .ph{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 14px}
   .ph h4{margin:0 0 4px;color:var(--ink);font-size:17px}
@@ -43,6 +43,20 @@
   .tag{display:inline-block;font-size:11.5px;border-radius:999px;padding:1px 8px;margin-inline-start:6px;background:#eefaf5;color:#0a7458;border:1px solid #d3e1da}
   .tag.n{background:#ececfb;color:#3b3da0;border-color:#dcdcf7}
   .foot{color:var(--faint);font-size:13px;margin-top:30px}
+
+/* screens inventory */
+.scr{border:1px solid var(--line);border-radius:18px;padding:12px 14px 6px;margin:0 0 18px;background:var(--surface)}
+.scr h3{margin:2px 0 8px;font-size:16.5px}
+.scr figure{margin:0 0 10px;text-align:center}
+.scr img{width:100%;max-width:320px;border:1px solid var(--line-2);border-radius:14px;display:block;margin:0 auto}
+.scr figcaption{font-size:12px;color:var(--faint);margin-top:6px}
+.scr dl{display:grid;grid-template-columns:88px 1fr;gap:2px 10px;margin:0 0 10px;font-size:13.5px}
+.scr dt{color:var(--brand-deep);font-weight:700}
+.scr dd{margin:0}
+.scr .add{font-size:13px;color:var(--ink-2);margin:0 0 10px;border-inline-start:3px solid var(--brand-tint);padding-inline-start:9px}
+.ck{width:100%;border-collapse:collapse;font-size:12.5px;margin:0 0 8px}
+.ck th,.ck td{border:1px solid var(--line);padding:5px 7px;text-align:start;vertical-align:top}
+.ck th{background:var(--soft);font-weight:700;color:var(--ink-2)}
 </style>
 </head>
 <body>
@@ -53,6 +67,7 @@
 <div class="r">
   <p><span class="k">الطلب</span>يُبنى من الصفر، وكل شيء فيه موجود بالضبط كما هو الآن: نفس الشاشات، نفس الأرقام، نفس الكلمات، نفس السلوك.</p>
   <p><span class="k">هذا المستند</span>جرد كامل لما في التطبيق اليوم، ثم طريقة نُثبت بها التطابق بدل أن ندّعيه، ثم نموذج البيانات والترحيل، ثم المراحل بالترتيب مع ما يُسلَّم في نهاية كل واحدة وكيف يُختبر على هاتفك.</p>
+  <p><span class="k">الشاشات</span>عددها <strong>24</strong>، ولكل واحدة صورة حقيقية من التطبيق الحيّ وجدول تحقّق خاص بها في قسم <a href="#screens">الشاشات</a> بعد الجرد.</p>
   <p><span class="k">ما لا يتغيّر</span>قرارات الشل التي حلّت الإشعارات: البطاقة المثبّتة التي تحمل العدّاد و«left»، الخدمة الأمامية، والعدّ الذي يكمل والشاشة مغلقة. هذه لا تُناقش مرة أخرى، تُنقل كما هي.</p>
 </div>
 
@@ -232,6 +247,193 @@
 
 <h3>1.10 النصوص</h3>
 <p>سطرا بطاقة التركيز يتغيّران بـ18 شرطًا وخمسة أزواج جمل. وسطور الإشعارات ثماني حالات وتسعة أسطر لكل حالة (72 سطرًا). وكلمات الشل داخل البطاقة عربية عامية، وهي في الشل لا في الصفحة. كل هذه تُنقل حرفًا بحرف، لأنها جزء من السلوك لا زينة عليه.</p>
+
+
+<h2 class="sec" id="screens">الشاشات: 24 شاشة، صورة لكل واحدة</h2>
+
+<div class="r">
+  <p><span class="k">العدد</span><strong>24 شاشة وحالة</strong>: 14 وجهة كاملة (Tasks، Missed، Calendar، Apps، Courses، Drafts، Daily، Profile، Settings، Achievements، Session history، Weekly review، Task detail، Application detail) و10 طبقات أو حالات (ورقة الهدف، ورقة مهمة جديدة، الإشعارات، التجميدات، قائمة المهمة، ورقة المهام المفتوحة، شاشة التركيز، الجلسة الجارية في الخلفية، اليوم الفارغ، الوضع الليلي).</p>
+  <p><span class="k">من أين جاءت الصور</span>كل صورة لقطة حقيقية من التطبيق الحيّ بمقاس هاتف 390×844 وببياناتك الفعلية، لا رسوم توضيحية ولا إعادة بناء. الملفات محفوظة في المستودع بجانب هذه الصفحة داخل <code>native/</code> بجانب الصفحة.</p>
+  <p><span class="k">كيف تُقرأ</span>لكل شاشة: الصورة، ثم أين يقف كل عنصر، ثم الألوان بالأرقام، ثم الإضافات من عدّادات وحالات، ثم جدول تحقّق قصير هو ما تُقاس عليه في التطبيق الأصلي. إذا طابقته الشاشة فهي منتهية.</p>
+  <p><span class="k">ما لم يُصوّر</span>حالتان: المسودات الممتلئة (الحساب بلا مسودات الآن)، وشاشة نهاية الجلسة بعد بلوك كامل (تحتاج 25 دقيقة تشغيل فعلية). وُصفتا في الجرد (1.1 و1.3) وتُلتقطان في مرحلة البناء من بيانات تجريبية. الصفحة لا تدّعي أكثر من ذلك.</p>
+</div>
+<div class="scr" id="scr01">
+<h3>01. Tasks، الشاشة الرئيسية</h3>
+<figure><img src="01-tasks.png" alt="Tasks، الشاشة الرئيسية" loading="lazy"><figcaption>لقطة حقيقية، مقاس 390×844، ببياناتك الفعلية: 3 مهام اليوم، 0/3 منجز، 120 دقيقة هدف.</figcaption></figure>
+<dl><dt>الشريط العلوي</dt><dd>«where i'm at.» على اليمين بخط مائل، وعلى اليسار ثلاث كبسولات: النجمة بعدّاد السلسلة، البيضة بعدّاد التجميدات، والجرس بنقطة حمراء عند وجود جديد.</dd><dt>التحية</dt><dd>سطر «Good morning Yousef» بخط مائل، وتحته جملتك العربية بخط صغير فاتح. التحية تتغيّر بوقت اليوم.</dd><dt>البطاقة الداكنة</dt><dd>خلفية #13241e ونص فاتح. أعلى اليمين «Today's focus»، تحته سطران بخط اليد: جملة الحالة ثم جملة ثانية، وشريحة قابلة للنقر «3 open tasks». وعلى اليسار حلقة تقدّم بلون #63e6be وفي وسطها «0» و«of 120 min».</dd><dt>أعمدة الأرقام</dt><dd>ثلاثة أعمدة: Left 120 m / Tasks 0/3 / Studied 0 m، عنوان صغير ورقم عريض.</dd><dt>زر البدء</dt><dd>بعرض البطاقة، خلفية #ddf5ec ونص داكن، مثلث صغير ثم «Start 25 min». الطول يأتي من الإعدادات.</dd><dt>التقويم</dt><dd>«December 2026» بخط عريض وأيقونة تقويم على الطرف، ثم شريط سبعة أيام (S M T W T F S) بأرقامها، واليوم كبسولة داكنة، ونقطة تحت كل يوم بلون حالته.</dd><dt>المفتاح</dt><dd>أربع نقاط بأسمائها: Done #0f9f7a، Missed #c74f4a، Frozen #5254c9، Planned #b9751c.</dd><dt>قائمة المهام</dt><dd>«Tasks» مع عدّاد «0/3» وزر «+». كل صف: دائرة اختيار، العنوان، سطر صغير فيه اسم المسار بلون البراند وأيقونة ساعة والمدة ثم «+ Add subtask»، وزر «⋯» على الطرف.</dd><dt>Missed</dt><dd>«Missed» مع عدّاد «3» وسهم يفتح ويطوي. المهمة المتأخرة بطاقة أفتح مع زر «Bring to today».</dd><dt>شريط التبويبات</dt><dd>خمسة: Tasks / Apps / Courses / Drafts / Daily، والنشط كبسولة #ddf5ec بنص #0a7458.</dd></dl>
+<p class="add">الألوان: الخلفية #eef3f0، البطاقات #ffffff، النص #12211c، الخطوط #e3ebe6، البراند #0f9f7a. العدّادات: 0/3 للمهام و3 للمتأخرة و120 للهدف. وحالة الجلسة الجارية تغيّر الزر إلى «Back to focus · mm:ss» (صورة 22).</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>الشريط العلوي</td><td>ثلاث كبسولات بنفس الترتيب، والنقطة الحمراء تظهر وتختفي مع وجود إشعار غير مقروء.</td></tr><tr><td>البطاقة</td><td>نفس الجملة حرفيًا، ونفس موضع الحلقة والأعمدة، ونفس الظل والزوايا.</td></tr><tr><td>الأرقام</td><td>Left = الهدف ناقص المدروس، Tasks = المنجز/الكل، Studied = دقائق اليوم، وكلها تتطابق مع نفس البيانات.</td></tr><tr><td>التقويم</td><td>موضع اليوم، الكبسولة الداكنة، والنقاط الأربع.</td></tr><tr><td>الصفوف</td><td>ترتيب العناصر داخل الصف وموضع «⋯» و«+ Add subtask».</td></tr><tr><td>التبويبات</td><td>خمسة عناصر بنفس الأيقونات والنشط بنفس اللون.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr02">
+<h3>02. Missed، المتأخرات</h3>
+<figure><img src="02-missed.png" alt="Missed، المتأخرات" loading="lazy"><figcaption>لقطة حقيقية: ثلاث مهام من 13 ديسمبر، ومعها زر «Plan my day».</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Missed» بخط عريض مع سهم رجوع، وتحته سطر صغير «3 waiting · study moves them forward on their own».</dd><dt>زر الخطة</dt><dd>بطاقة خضراء بعرض الشاشة فيها «Plan my day» بنص أبيض وظل خفيف.</dd><dt>الشرح</dt><dd>سطران صغيران يقولان إن المهام لا تختفي وإن الأيام تتحرك للأمام وحدها.</dd><dt>التجميع</dt><dd>كل يوم بتاريخه «13 DEC» بخط صغير مرتفع، ثم بطاقات المهام تحته.</dd><dt>الصف</dt><dd>عنوان المهمة كاملًا كما هو، وعلى الطرف زر «Bring to today» بخلفية #ddf5ec.</dd></dl>
+<p class="add">«Bring to today» ينقل المهمة بلا حوار تأكيد، و«Plan my day» يفتح ورقة الخطة الموصوفة في 1.3.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>الرأس</td><td>نفس العنوان ونفس سطر العدد.</td></tr><tr><td>الترتيب</td><td>الأحدث يومًا أولًا وبنفس صيغة التاريخ.</td></tr><tr><td>الصف</td><td>العنوان الطويل يلتف على سطرين بنفس الطريقة والزر ثابت على الطرف.</td></tr><tr><td>الألوان</td><td>#ddf5ec للزر و#0a7458 للنص.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr03">
+<h3>03. Calendar، التقويم</h3>
+<figure><img src="03-calendar.png" alt="Calendar، التقويم" loading="lazy"><figcaption>لقطة حقيقية: ديسمبر 2026، اليوم 16 محدد، وثلاث مهام اليوم.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Calendar» مع سهم رجوع، وتحته «Wednesday, 16 December 2026».</dd><dt>الشبكة</dt><dd>شبكة الشهر بترتيب M T W T F S S، أرقام بلا صناديق، واليوم دائرة داكنة، ونقطة تحت اليوم بلون حالته.</dd><dt>الأرقام</dt><dd>ثلاث خلايا: «90 minutes this week» و«0 days at 2 hrs» و«0 days in a row».</dd><dt>المهام</dt><dd>تحت الأرقام: «Tasks» مع «0/3» ثم صفوف اليوم نفسه.</dd></dl>
+<p class="add">تقرأ نفس بيانات Tasks بعرض شهري، وفيها أرقام محسوبة فقط بلا أزرار تعديل.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>الشبكة</td><td>نفس ترتيب الأيام ونفس موضع اليوم.</td></tr><tr><td>الأرقام الثلاثة</td><td>نفس العناوين ونفس القيم لنفس البيانات.</td></tr><tr><td>النقاط</td><td>نفس دلالة الألوان الأربعة.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr04">
+<h3>04. Apps، التطبيقات</h3>
+<figure><img src="04-apps.png" alt="Apps، التطبيقات" loading="lazy"><figcaption>لقطة حقيقية: 161 مسجّلًا، 0 هذا الأسبوع، خمسة مسارات ولوحة حالة.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Applications» وتحته «161 logged · 0 this week»، وزر «+» على الطرف.</dd><dt>ثلاث بلاطات</dt><dd>161 Total بخلفية #ddf5ec، 0 Interviews بخلفية #ececfb، 0 This week بخلفية #fdf0d9، وفي كل بلاطة أيقونة صغيرة فوق الرقم.</dd><dt>Tracks</dt><dd>«Tracks» مع «by role»، ثم أربعة صفوف: اسم المسار، شريط تقدّم بلونه، والعدد على الطرف (IT support 120، SOC / Cyber 50، Training 10، Other 1).</dd><dt>Pipeline</dt><dd>أربع شرائح: All / Planned / Submitted / Rejected، والنشطة بلون البراند.</dd><dt>الصفوف</dt><dd>اسم الشركة بخط عريض، تحته الوظيفة والشركة، ثم شريحة الحالة بلون المرحلة (#ececfb لـ Submitted)، وسهم على الطرف.</dd></dl>
+<p class="add">الإضافات: لون شريحة الحالة يتغيّر بالمرحلة، والبلاطات الثلاث محسوبة من القائمة، والترتيب بالأحدث تقديمًا.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>البلاطات</td><td>نفس الأرقام ونفس الألوان لنفس البيانات.</td></tr><tr><td>Tracks</td><td>نفس أسماء المسارات ونسب الأشرطة.</td></tr><tr><td>Pipeline</td><td>الفلترة تعمل بنفس النقرة الواحدة.</td></tr><tr><td>الصف</td><td>نفس تقسيم السطرين ونفس موضع الشريحة.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr05">
+<h3>05. Courses، الدورات</h3>
+<figure><img src="05-courses.png" alt="Courses، الدورات" loading="lazy"><figcaption>لقطة حقيقية: دورتان قيد التقدّم، متوسط 49%، وبطاقة «Pick up where you left off».</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Courses» وتحته «2 in progress · 49% average»، وزر «+».</dd><dt>بطاقة المتابعة</dt><dd>«Pick up where you left off» والنسبة 77% على الطرف، ثم اسم الدورة وسطر «part 278 of 279 pages · 63m».</dd><dt>المرشّحات</dt><dd>أربع شرائح: All / Videos / Books / Paths.</dd><dt>صفوف الكتب</dt><dd>غلاف صغير، العنوان، سطر التقدّم، شريط نسبة مع النسبة على الطرف، وسهم.</dd><dt>صفوف الفيديو</dt><dd>صورة مصغّرة، العنوان، ثم «40 videos» و«9 of 40 done» وشريط نسبة.</dd></dl>
+<p class="add">الإضافات: شريط تقدّم لكل عنصر ونسبته، وحالة «40 videos» قبل البدء. الصور المصغّرة تُسحب من يوتيوب عبر العامل الثالث.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>البطاقة العليا</td><td>نفس النص ونفس النسبة لنفس البيانات.</td></tr><tr><td>الصفوف</td><td>نفس ترتيب العناصر ونفس موضع النسبة.</td></tr><tr><td>المرشّحات</td><td>تعمل بنفس النقرة.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr06">
+<h3>06. Drafts، المسودات، الحالة الفارغة</h3>
+<figure><img src="06-drafts-empty.png" alt="Drafts، المسودات، الحالة الفارغة" loading="lazy"><figcaption>لقطة حقيقية للحالة الفارغة: لا مسودات محفوظة.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Drafts» وتحته «For later, ideas, and course links»، وزر «+».</dd><dt>المرشّحات</dt><dd>All / Buy later / Ideas / Courses.</dd><dt>الحالة الفارغة</dt><dd>بطاقة بيضاء في وسط المساحة: أيقونة علامة مرجعية داخل مربع #ddf5ec، ثم «No drafts yet» بخط عريض، ثم «Save links, photos, and things to buy later.»، ثم زر داكن «Save draft».</dd></dl>
+<p class="add">الحالة الممتلئة لم تُصوّر لأن الحساب بلا مسودات الآن؛ بنيتها في 1.3 وتُلتقط في مرحلة البناء من بيانات تجريبية.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>الحالة الفارغة</td><td>نفس النصوص ونفس الزر ونفس الترتيب.</td></tr><tr><td>المسافة</td><td>البطاقة في وسط المساحة الفارغة لا ملتصقة بالرأس.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr07">
+<h3>07. Daily، اليوميات</h3>
+<figure><img src="07-daily.png" alt="Daily، اليوميات" loading="lazy"><figcaption>لقطة حقيقية: تصنيف Security ومعه سبعة عناصر بتاريخها.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Daily» وتحته «Grouped by topic.»</dd><dt>المرشّحات</dt><dd>Security 10 / Networking / English / General، والنشط داكن.</dd><dt>المجموعة</dt><dd>عنوان التصنيف مع عدّاده («Security 10»).</dd><dt>العنصر</dt><dd>تاريخ صغير «Dec 7»، ثم «Event ID 4740» بخط عريض، ثم سطر شرح صغير رمادي.</dd></dl>
+<p class="add">العدّاد بجانب كل تصنيف هو عدد عناصره، والعناصر تأتي من قاعدة الملاحظات لا من التطبيق.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>العدّادات</td><td>تتطابق مع عدد العناصر في كل تصنيف.</td></tr><tr><td>الصف</td><td>نفس تقسيم التاريخ والعنوان والشرح.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr08">
+<h3>08. Profile، الملف</h3>
+<figure><img src="08-profile.png" alt="Profile، الملف" loading="lazy"><figcaption>لقطة حقيقية: 0 أيام سلسلة، 1h 30m وقت تركيز، وخريطة نشاط نصف سنة.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Profile» مع سهم رجوع، صورة دائرية، الاسم «Yousef»، وتحته سطرك الشخصي بخط مائل صغير.</dd><dt>البلاطات</dt><dd>«0 days Current streak» و«1h 30m Total focus time»، ثم «0 Tasks completed» و«1h 30m Best focus day».</dd><dt>01 Activity</dt><dd>عنوان القسم وأربع شرائح: Daily activity / Teaser / Focus / Study.</dd><dt>الخريطة</dt><dd>شبكة أشهر (JUL … DEC) بمربعات صغيرة، وتحتها مفتاح Less ← More بخمس درجات.</dd><dt>تحت الخريطة</dt><dd>«30m Focused» و«1 Active days» و«0 Streak now»، ثم «Focus this week» برسم أعمدة.</dd></dl>
+<p class="add">الإضافات: خريطة النشاط تلوّن كل يوم بدقائقه، والمفتاح خمس درجات تنتهي عند #0f9f7a.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>البلاطات</td><td>نفس الأرقام ونفس العناوين لنفس البيانات.</td></tr><tr><td>الخريطة</td><td>نفس عدد الأسابيع ونفس تدرّج الألوان.</td></tr><tr><td>الأعمدة</td><td>نفس ترتيب أيام الأسبوع.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr09">
+<h3>09. Settings، الإعدادات، الوضع الفاتح</h3>
+<figure><img src="09-settings-light.png" alt="Settings، الإعدادات، الوضع الفاتح" loading="lazy"><figcaption>لقطة حقيقية: Light وHand وM محددة.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Settings» مع سهم رجوع، وتحته «Five things you can change, and one thing that can see your plan.»</dd><dt>How it looks</dt><dd>بطاقة فيها Theme (Light/Dark/Auto)، Font (Hand/Clean/Plain)، Text size (S/M/L)، ومفتاح Reduce motion مع «Off · duck moves».</dd><dt>Your focus</dt><dd>بطاقة ثانية: Session length 25 min، Daily goal 120 min، وكل واحدة كبسولة قابلة للنقر.</dd></dl>
+<p class="add">المحدد يظهر بخلفية #ddf5ec ونص #0a7458 وإطار #d3e1da. هذه الإعدادات لكل جهاز ولا تُزامن.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>المجموعتان</td><td>نفس العنوانين ونفس ترتيب الصفوف.</td></tr><tr><td>المحدد</td><td>نفس شكل الكبسولة المحددة.</td></tr><tr><td>الحفظ</td><td>كل نقرة تُحفظ فورًا بلا زر حفظ.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr10">
+<h3>10. Achievements، الإنجازات</h3>
+<figure><img src="10-achievements.png" alt="Achievements، الإنجازات" loading="lazy"><figcaption>لقطة حقيقية: 3 من 8 مفتوحة، والمقفلة تُظهر تقدّمها.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Achievements» مع رجوع، وتحته «3 of 8 unlocked».</dd><dt>الشبكة</dt><dd>عمودان، وكل بلاطة: أيقونة، الاسم، والتقدّم («1/1 sessions»، «2/10 sessions»، «60/60 min» …).</dd><dt>الفرق</dt><dd>المفتوحة بخلفية #ddf5ec وأيقونة ملوّنة، والمقفلة بخلفية #f5f9f7 وأيقونة باهتة.</dd></dl>
+<p class="add">العدّادات محسوبة من الجلسات والمهام والطلبات، وفتح إنجاز يظهر تنبيهًا داخليًا مرة واحدة.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>العدد</td><td>«3 of 8» يتطابق مع عدد البلاطات المفتوحة.</td></tr><tr><td>التقدّم</td><td>كل بلاطة تُظهر بسطها ومقامها.</td></tr><tr><td>اللون</td><td>الفرق بين المفتوح والمقفل واضح بلا نص إضافي.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr11">
+<h3>11. Session history، سجل الجلسات</h3>
+<figure><img src="11-history.png" alt="Session history، سجل الجلسات" loading="lazy"><figcaption>لقطة حقيقية: جلستان، 45 دقيقة لكل واحدة.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Session history» وتحته «2 sessions».</dd><dt>الصف</dt><dd>أيقونة ساعة صغيرة، ثم «6 Dec»، ثم «Free focus»، ثم «45m» على الطرف.</dd></dl>
+<p class="add">السجل يشمل الجلسات المكتملة فقط؛ الجلسة المُلغاة قبل دقيقة لا تُسجّل.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>الترتيب</td><td>الأحدث أولًا.</td></tr><tr><td>الصف</td><td>نفس العناصر ونفس موضع المدة.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr12">
+<h3>12. Weekly review، مراجعة الأسبوع</h3>
+<figure><img src="12-review.png" alt="Weekly review، مراجعة الأسبوع" loading="lazy"><figcaption>لقطة حقيقية: 0m، وزر «Share the week».</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Weekly review» وتحته «your week in one screen».</dd><dt>الرقم</dt><dd>«0m» بأكبر خط، وتحته «of sessions · 0 tasks done».</dd><dt>الزر</dt><dd>«Share the week» بعرض البطاقة، خلفية #0f9f7a ونص أبيض.</dd><dt>السطر</dt><dd>جملة ملخّص صغيرة أسفل الشاشة تذكر الدقائق والجلسات والمهام.</dd></dl>
+<p class="add">زر المشاركة يفتح مشاركة النظام بنص جاهز، وهذا السلوك يُنقل كما هو.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>الرقم</td><td>نفس الحساب ونفس التنسيق (0m، 1h 30m).</td></tr><tr><td>الزر</td><td>يفتح مشاركة النظام لا مشاركة ويب.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr13">
+<h3>13. Task detail، تفاصيل المهمة</h3>
+<figure><img src="13-task-detail.png" alt="Task detail، تفاصيل المهمة" loading="lazy"><figcaption>لقطة حقيقية: CCNA video 22، يوم 16 ديسمبر.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>عنوان المهمة، وتحته «16 Dec · CCNA»، وسهم رجوع.</dd><dt>الحالة</dt><dd>شريحة «Open today» وسطر «no time logged yet».</dd><dt>Details</dt><dd>بطاقة صفوف: Track / Day / Priority / Length / Added، والقيمة على الطرف.</dd><dt>الأزرار</dt><dd>«Edit task» بخلفية #0f9f7a، ثم «Delete task» بخلفية #fdeceb ونص #c74f4a.</dd></dl>
+<p class="add">الحذف يفتح تأكيدًا ثم يحذف ويرجع للشاشة السابقة. الشاشة تُفتح من صف المهمة.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>الصفوف</td><td>نفس الأسماء ونفس ترتيب القيم.</td></tr><tr><td>الحذف</td><td>تأكيد ثم حذف ثم رجوع.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr14">
+<h3>14. ورقة الهدف اليومي</h3>
+<figure><img src="14-goal-sheet.png" alt="ورقة الهدف اليومي" loading="lazy"><figcaption>لقطة حقيقية: الهدف 120 دقيقة مع أزرار سريعة.</figcaption></figure>
+<dl><dt>الشكل</dt><dd>ورقة من الأسفل بخلفية #ffffff وزوايا علوية دائرية ومقبض رمادي صغير.</dd><dt>المحتوى</dt><dd>أيقونة حلقة، «Daily goal»، ثم «Focused minutes that make a full day.»</dd><dt>الخطوة</dt><dd>صف فيه «−» و«120 min» و«+»، ثم أربعة أزرار سريعة: 60 / 90 / 120 / 150.</dd><dt>الأزرار</dt><dd>«Save» بخلفية #0f9f7a، و«Cancel» بلا خلفية.</dd></dl>
+<p class="add">الهدف يؤثر مباشرة على الحلقة و«Left» في الرئيسية. المدى 60 إلى 300 بخطوة 15.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>الحدود</td><td>الأزرار السريعة تضع القيمة نفسها، و«−»/«+» تتحرك بنفس الخطوة.</td></tr><tr><td>الأثر</td><td>بعد الحفظ يتغيّر الرقم في الرئيسية فورًا.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr15">
+<h3>15. ورقة مهمة جديدة</h3>
+<figure><img src="15-new-task-sheet.png" alt="ورقة مهمة جديدة" loading="lazy"><figcaption>لقطة حقيقية: كل حقول الإضافة في ورقة واحدة.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«New task» مع زر إغلاق، ثم «What is it?» وحقل نص بمثال «e.g. CCNA — OSPF neighbours».</dd><dt>Track</dt><dd>شرائح General / CCNA / SOC / Book / Reading، وتحتها شرائح الدورات من بياناتك.</dd><dt>Day</dt><dd>اليوم / غدًا / التاريخ، ثم Priority (Low/Normal/High)، ثم How long (15m/25m/45m/1h/1.5h).</dd><dt>Steps</dt><dd>«Break it into steps» مع زر «+» لإضافة خطوات.</dd><dt>الزر</dt><dd>«Add task» مثبّت أسفل الورقة بخلفية #0f9f7a.</dd></dl>
+<p class="add">الإضافات: شرائح الدورات تأتي من قائمة دوراتك الحقيقية، و«Steps» تضيف صفوفًا داخل الورقة نفسها.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>الحقول</td><td>نفس الترتيب ونفس القيم الافتراضية.</td></tr><tr><td>الخطوات</td><td>إضافة خطوة لا تُغلق الورقة.</td></tr><tr><td>الحفظ</td><td>المهمة تظهر في صفوف اليوم مباشرة.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr16">
+<h3>16. الإشعارات، القائمة المنسدلة</h3>
+<figure><img src="16-notifications.png" alt="الإشعارات، القائمة المنسدلة" loading="lazy"><figcaption>لقطة حقيقية: «3 tasks still open today».</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Notifications» مع كلمة «TODAY» على الطرف.</dd><dt>العنصر</dt><dd>سطر عريض «3 tasks still open today»، وتحته سطر صغير بأسماء المهام.</dd></dl>
+<p class="add">ليست شاشة، بل قائمة تنسدل من الجرس وتُغلق بالنقر خارجها.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>المحتوى</td><td>نفس العدّاد ونفس الأسماء لنفس البيانات.</td></tr><tr><td>الإغلاق</td><td>النقر خارجها يغلقها بلا انتقال.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr17">
+<h3>17. التجميدات، القائمة المنسدلة</h3>
+<figure><img src="17-freeze.png" alt="التجميدات، القائمة المنسدلة" loading="lazy"><figcaption>لقطة حقيقية: 0 متبقٍ، وآخر استخدام 10 ديسمبر.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Streak freezes» وعلى الطرف «0 LEFT».</dd><dt>الصفوف</dt><dd>ثلاثة صفوف بأيقونات: «No freezes left / keep five days going to earn one.»، «Earn one every 5 days / up to 3 at a time.»، «Last used 10 Dec / a missed day spends one automatically.»</dd><dt>التذييل</dt><dd>سطر خفيف «No freezes left.»</dd></dl>
+<p class="add">السقف 3، وتُكتسب واحدة كل 5 أيام، وتُستهلك تلقائيًا عند يوم فائت.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>العدّاد</td><td>«n LEFT» يتطابق مع عدد الأيام المحمية.</td></tr><tr><td>النصوص</td><td>حرفية كما هي.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr18">
+<h3>18. يوم فارغ، 19 ديسمبر</h3>
+<figure><img src="18-day-empty.png" alt="يوم فارغ، 19 ديسمبر" loading="lazy"><figcaption>لقطة حقيقية ليوم مستقبلي بلا مهام.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«19 December» فقط، بلا تحية.</dd><dt>البطاقة</dt><dd>نسخة مختلفة: «Looking ahead»، ثم «Still blank.» و«Plan a small step.»، وشريحة «Viewing 19 Dec»، والحلقة 0 من 120.</dd><dt>الزر</dt><dd>«Back to today» بدل «Start 25 min».</dd><dt>الحالة الفارغة</dt><dd>بطاقة بيضاء: أيقونة صح، «Nothing here yet»، «Add the first task for this day.»، وزر داكن «Add task».</dd></dl>
+<p class="add">هذه حالة تظهر فقط بلا بيانات: لا مهام ولا جلسة ولا سجل. تُنتج في التطبيق الأصلي بنفس الشروط.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>النصوص</td><td>الجمل الثلاث حرفية.</td></tr><tr><td>الزر</td><td>«Back to today» يعيد لليوم الحالي.</td></tr><tr><td>الأرقام</td><td>Tasks 0/0 وStudied 0 m.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr19">
+<h3>19. ورقة الطلب، تفاصيل التطبيق</h3>
+<figure><img src="19-app-detail.png" alt="ورقة الطلب، تفاصيل التطبيق" loading="lazy"><figcaption>لقطة حقيقية: iSupply Egypt، حالة Submitted.</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Application» مع زر إغلاق، ثم اسم الشركة بخط كبير.</dd><dt>السطر</dt><dd>«IT Support Specialist · Tech Junction; resent Dec 7 to HR@isupply.com.eg».</dd><dt>الصفوف</dt><dd>Status مع شريحة «Submitted» بلون #ececfb، ثم Track «Other»، ثم Logged «7 Dec».</dd><dt>الزر</dt><dd>«Edit» صغير بخلفية #f5f9f7.</dd></dl>
+<p class="add">شريحة الحالة تأخذ لون مرحلتها، والورقة تُفتح من صف في شاشة Applications.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>اللون</td><td>شريحة الحالة بلون مرحلتها.</td></tr><tr><td>التحرير</td><td>«Edit» يفتح نفس الورقة في وضع التحرير.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr20">
+<h3>20. ورقة المهام المفتوحة</h3>
+<figure><img src="20-open-tasks.png" alt="ورقة المهام المفتوحة" loading="lazy"><figcaption>لقطة حقيقية: 3 مهام، تُفتح من شريحة «3 open tasks».</figcaption></figure>
+<dl><dt>الرأس</dt><dd>«Open tasks» مع العدّاد «3» وزر إغلاق.</dd><dt>الصفوف</dt><dd>مربّع اختيار فارغ، عنوان المهمة، وتحته «CCNA · 60m».</dd></dl>
+<p class="add">اختيار مهمة من هنا يُنجزها ويحدّث «Tasks 0/3» في الرئيسية فورًا.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>العدّاد</td><td>يتطابق مع عدد الصفوف.</td></tr><tr><td>الإنجاز</td><td>التحديد يغلق الورقة ويحدّث الرئيسية.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr21">
+<h3>21. وضع التركيز، جلسة جارية</h3>
+<figure><img src="21-focus.png" alt="وضع التركيز، جلسة جارية" loading="lazy"><figcaption>لقطة حقيقية: 24:44 متبقية، بطاقة البطة، وأزرار الإيقاف.</figcaption></figure>
+<dl><dt>الشريط العلوي</dt><dd>زر إغلاق على اليمين، شريحة «FOCUS MODE» بنقطة خضراء في الوسط، «LIVE» بلون البراند، وأيقونة مشاركة.</dd><dt>بطاقة البطة</dt><dd>بطاقة زرقاء فاتحة فيها رسمة البطة وشريحة «TAP ME» أعلى اليسار.</dd><dt>العدّاد</dt><dd>«24:44» بأكبر خط في الشاشة، وتحته «LEFT IN THIS BLOCK».</dd><dt>الشريط</dt><dd>شريط تقدّم رقيق بعرض الشاشة، تعبئته بلون #63e6be.</dd><dt>الجملة</dt><dd>«FREE FOCUS» بخط صغير ثم جملة بخط اليد «One thing at a time.»</dd><dt>الأزرار</dt><dd>«Pause» داكن بعرض كبير مع «+5 min» أبيض على الطرف، ثم «End session» كنص، ثم «stay with it.» في الأسفل.</dd></dl>
+<p class="add">تعمل والشاشة مغلقة عبر الخدمة الأمامية، والعدّاد يكمل بلا انقطاع، والبطاقة المثبّتة في الإشعار تحمل نفس الوقت.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>العدّاد</td><td>يطابق الوقت المتبقي في الإشعار المثبّت.</td></tr><tr><td>البطة</td><td>تتحرّك مرة واحدة ثم تعود ساكنة.</td></tr><tr><td>الإيقاف</td><td>«End session» يُسجّل الجلسة إن تجاوزت دقيقة، وإلا يُلغيها.</td></tr><tr><td>الإغلاق</td><td>زر الإغلاق يُرجع للرئيسية والجلسة تكمل.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr22">
+<h3>22. جلسة جارية في الخلفية</h3>
+<figure><img src="22-focus-background.png" alt="جلسة جارية في الخلفية" loading="lazy"><figcaption>لقطة حقيقية: الرئيسية وجلسة تعمل، والزر صار «Back to focus · 24:51».</figcaption></figure>
+<dl><dt>البطاقة</dt><dd>الحلقة تعرض «24:51 remaining» بدل الهدف.</dd><dt>الزر</dt><dd>«Back to focus · 24:51» بخلفية داكنة بدل «Start 25 min».</dd><dt>الباقي</dt><dd>بقية الشاشة كما هي بلا تغيير.</dd></dl>
+<p class="add">هذه الحالة تُثبت أن الجلسة تعيش خارج شاشة التركيز: تُختبر بإغلاق شاشة التركيز ثم فتح التطبيق.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>الزر</td><td>النص والوقت يتحدّثان كل ثانية.</td></tr><tr><td>الرجوع</td><td>يعيد فتح شاشة التركيز بنفس الوقت.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr23">
+<h3>23. قائمة المهمة</h3>
+<figure><img src="23-task-menu.png" alt="قائمة المهمة" loading="lazy"><figcaption>لقطة حقيقية: قائمة «⋯» في صف المهمة.</figcaption></figure>
+<dl><dt>الشكل</dt><dd>قائمة صغيرة بجانب الصف، بخلفية بيضاء وظل خفيف.</dd><dt>البنود</dt><dd>«Focus 25 min»، «Move to another day»، «Delete task» بالأحمر #c74f4a.</dd></dl>
+<p class="add">الأول يبدأ جلسة مرتبطة بالمهمة، والثاني يفتح اختيار يوم، والثالث يحذف بعد تأكيد.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>البنود</td><td>نفس الثلاثة ونفس الترتيب ونفس لون الحذف.</td></tr><tr><td>الأثر</td><td>«Focus 25 min» يبدأ جلسة بهذه المهمة.</td></tr></tbody></table>
+</div>
+<div class="scr" id="scr24">
+<h3>24. Settings، الوضع الليلي</h3>
+<figure><img src="24-settings-dark.png" alt="Settings، الوضع الليلي" loading="lazy"><figcaption>لقطة حقيقية بعد تبديل الثيم إلى Dark ثم إعادته إلى Light.</figcaption></figure>
+<dl><dt>الخلفية</dt><dd>#000000، والبطاقات #0c1a15، والخطوط #1a2f27.</dd><dt>النص</dt><dd>#f2f4f3 للعناوين و#9aa2a0 للشرح.</dd><dt>المحدد</dt><dd>الكبسولة المحددة بخلفية #10251f ونص #35cfa2.</dd><dt>الباقي</dt><dd>نفس ترتيب الصفوف ونفس الأحجام تمامًا.</dd></dl>
+<p class="add">الثيم الليلي ليس نسخة ثانية من التصميم بل نفس الشاشة بمتغيّرات ألوان أخرى، وأي شاشة جديدة يجب أن تعمل في الوضعين.</p>
+<table class="ck"><thead><tr><th>بند التحقق</th><th>كيف يُتحقق</th></tr></thead><tbody><tr><td>كل شاشة</td><td>تُلتقط مرتين: فاتح وليلي.</td></tr><tr><td>التباين</td><td>نفس مستويات التباين بلا نص رمادي على أسود.</td></tr></tbody></table>
+</div>
+
+<h3 style="margin-top:26px">ما يجب أن يوجد في كل صورة تحقّق لاحقًا</h3>
+<table class="ck"><thead><tr><th>البند</th><th>المطلوب</th></tr></thead><tbody>
+<tr><td>المقاس</td><td>لقطة من الجهاز نفسه بعرض 390 بكسل أو أقرب مقاس، لا صورة مركّبة.</td></tr>
+<tr><td>البيانات</td><td>نفس البيانات في اللقطتين: نفس المهام ونفس الدقائق ونفس الأرقام.</td></tr>
+<tr><td>الحالة</td><td>نفس الحالة: نفس اليوم، نفس التبويب، نفس الثيم، نفس الفتح أو الطيّ.</td></tr>
+<tr><td>الأرقام</td><td>كل رقم ظاهر يُطابق نظيره، بما فيه العدّادات والحلقات والأشرطة.</td></tr>
+<tr><td>اللون</td><td>القيم السداسية أعلاه تُقرأ من الشاشة نفسها لا من العين.</td></tr>
+</tbody></table>
 
 <h2 class="sec">2. كيف نُثبت التطابق بدل أن ندّعيه</h2>
 
