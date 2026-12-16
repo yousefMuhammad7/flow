@@ -3951,8 +3951,6 @@
         <button type="button" class="mr-btn" data-act="bring" data-id="${esc(t.id)}">Bring to today</button>
       </div>`).join('');
     const more = open && list.length > 5 ? `<button type="button" class="mr-see" data-act="missed-open">See all ${list.length}${icon('chev')}</button>` : '';
-    const parkedN = (store.tasks || []).filter(t => t && t.parked && !t.done).length;
-    const parkedLine = parkedN ? `<button type="button" class="mr-see" data-act="missed-open">${parkedN} parked${icon('chev')}</button>` : '';
     return `<section class="block missed-block${open ? ' open' : ''}">
       <div class="block-head missed-head">
         <h2><button type="button" class="mh-title" data-act="missed-open">Missed</button></h2>
@@ -3964,7 +3962,6 @@
       ${list.length ? `<div class="list-card">
         ${rows}
         ${more}
-        ${parkedLine}
       </div>` : ''}
       ${open && list.length ? `<div class="missed-acts">
         <button type="button" class="miss-act" data-act="plan">Plan my day</button>
@@ -3976,15 +3973,6 @@
 
   function missedView() {
     const list = missedTasks();
-    const parkedList = (store.tasks || []).filter(t => t && t.parked && !t.done)
-      .sort((a, b) => Number(b.parked || 0) - Number(a.parked || 0));
-    const parkedBlock = parkedList.length ? `<section class="block"><div class="list-card mv-card">
-      <div class="mv-dayhead"><span class="mv-date">Parked</span><span class="mv-frozen">waiting, not counted</span></div>
-      ${parkedList.map(t => `<div class="missed-row">
-        <span class="mr-main"><b dir="auto">${esc(tTitle(t))}</b><small>${t.tag && t.tag !== 'General' ? esc(t.tag) : 'Task'} · out of the day</small></span>
-        <button type="button" class="mr-btn" data-act="unpark" data-id="${esc(t.id)}">Bring to today</button>
-      </div>`).join('')}
-    </div></section>` : '';
     const byDay = {};
     list.forEach(t => { (byDay[t.date] = byDay[t.date] || []).push(t); });
     const days = Object.keys(byDay).sort();
@@ -4002,10 +3990,9 @@
       <div>
         <button class="mv-back" data-act="missed-back" aria-label="Back">${icon('back')}</button>
         <h1>Missed</h1>
-        <p class="head-sub">${list.length} waiting${parkedList.length ? ' · ' + parkedList.length + ' parked' : ''} · study items move forward on their own</p>
+        <p class="head-sub">${list.length} waiting · study items move forward on their own</p>
       </div>
     </header>
-    ${parkedBlock}
     ${(list.length || ((store.lastPlan || S.lastPlan) || []).length) ? `<div class="mv-actions">
       ${list.length ? `<button type="button" class="btn-main" data-act="plan">Plan my day</button>` : ''}
       ${((store.lastPlan || S.lastPlan) || []).length ? `<button type="button" class="btn-ghost" data-act="plan-undo">Undo last plan</button>` : ''}
@@ -8040,8 +8027,10 @@
      Nothing is deleted: the row keeps its id and its contents and loses only
      its day, with a newer timestamp. That is the move the rest of the app
      already makes, and it is what carries the change across sync, so the other
-     device cannot put the row back on today. A row he pulled back himself is
-     pinned and is never parked again. */
+     device cannot put the row back on today.
+     A parked row is not missed work and is not shown anywhere: it is back in
+     its source's own queue, and takeParked() brings it out on the day its
+     predecessor is ticked, oldest first. */
   function parkOverflow() {
     let n = 0;
     SOURCES.forEach(def => {
@@ -8741,14 +8730,6 @@
       if (act === 'bring') {
         const t = (store.tasks || []).find(x => x.id === subAct.dataset.id);
         if (t) { t.date = TODAY; t.carried = true; t.u = Date.now(); save(); render(); toast('Brought to today'); }
-        return;
-      }
-      if (act === 'unpark') {
-        const t = (store.tasks || []).find(x => x.id === subAct.dataset.id);
-        if (t) {
-          t.date = TODAY; t.pinned = 1; delete t.parked; delete t.parkedFrom;
-          t.u = Date.now(); save(); render(); toast('Brought to today');
-        }
         return;
       }
       if (act === 'plan') { openSheet('plan'); return; }
