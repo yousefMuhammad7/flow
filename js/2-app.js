@@ -2701,10 +2701,21 @@
     if (spent.length) toast('Freeze used on ' + shortDate(spent[spent.length - 1]) + ' · streak kept');
   }
 
+  /* a day is kept when he sat a session on it, when he froze it, or when he
+     ticked everything it held. His rule, Dec 16: a finished day is a finished
+     day, timer or no timer, so the flame agrees with the calendar instead of
+     contradicting it. */
+  function allTicked(ds) {
+    const list = tasksOn(ds).filter(t => t && !t.skipped && !isDayMarker(t));
+    /* three rows is what a day holds. A day left with fewer has had work moved
+       off it by the old rollover, and what is left over is only the ticked part,
+       so it must never pass for a finished day. */
+    return list.length >= 3 && list.every(t => t.done);
+  }
   function streak() {
     let n = 0;
     let d = new Date();
-    const kept = ds => sessionsOn(ds).length > 0 || isFrozen(ds);
+    const kept = ds => sessionsOn(ds).length > 0 || isFrozen(ds) || allTicked(ds);
     if (!kept(iso(d))) d = addDays(d, -1);
     for (let i = 0; i < 400; i++) {
       if (kept(iso(d))) { n++; d = addDays(d, -1); }
