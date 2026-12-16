@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منطق التطبيق كما هو في الكود</title>
+<style>
+  :root{--ink:#12211c;--faint:#5e6e66;--line:#e3ebe6;--brand:#0f9f7a;--amber:#b9751c;--coral:#c74f4a;--bg:#fbfaf7}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Kufi Arabic","Segoe UI",system-ui,sans-serif;line-height:1.85;font-size:16px}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 72px}
+  h1{font-size:26px;line-height:1.5;margin:0 0 6px}
+  .sub{color:var(--faint);font-size:14px;margin:0 0 26px}
+  .r{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 14px}
+  .r h2{font-size:17px;margin:0 0 10px;display:flex;gap:8px;align-items:baseline}
+  .r h2 span{color:var(--brand);font-size:13px;font-weight:600}
+  .r p{margin:0 0 6px}
+  .k{color:var(--faint);font-size:13px;font-weight:600;margin-inline-end:6px}
+  .leak .k{color:var(--coral)}
+  .ask .k{color:var(--amber)}
+  .loc{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--faint);margin-top:8px}
+  h3{font-size:19px;margin:34px 0 12px}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+  th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#f3f7f5;font-size:13px;color:var(--faint)}
+  tr:last-child td{border-bottom:0}
+  .en{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--faint);display:block}
+  .note{background:#fff7ea;border:1px solid #f0dcb8;border-radius:14px;padding:14px 16px;margin:22px 0;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>منطق التطبيق كما هو في الكود</h1>
+<p class="sub">Where I'm At · الإصدار 1.20.13 · كل سطر هنا مأخوذ من الكود المنشور، لا من نية.</p>
+
+<div class="r">
+  <h2>1. حد اليوم <span>day boundary</span></h2>
+  <p><span class="k">القاعدة</span>اليوم يبدأ عند منتصف الليل أو عند 6 صباحًا، حسب إعداد واحد.</p>
+  <p><span class="k">الآن</span>الإعداد عندك منتصف الليل. كل شيء يُحسب على هذا الأساس: التاسكات، الدقائق، التقويم.</p>
+  <p class="leak"><span class="k">التسرّب</span>الاستريك وحده يحسب من تاريخ الجهاز الحقيقي لا من اليوم المحسوب. لو حوّلت الإعداد إلى 6 صباحًا، فالاستريك سيقرأ صفرًا بين منتصف الليل و6 الفجر.</p>
+  <p class="ask"><span class="k">قرارك</span>منتصف الليل أم 6 صباحًا؟ أيًّا كان، سأوحّد الاستريك على نفس الأساس.</p>
+  <p class="loc">js/2-app.js:33 · 2704</p>
+</div>
+
+<div class="r">
+  <h2>2. المهام الثلاثة ومصادرها <span>three sources</span></h2>
+  <p><span class="k">القاعدة</span>كل يوم ثلاثة صفوف: واحد CCNA، واحد MCSA، واحد كتاب.</p>
+  <p><span class="k">الآن</span>المصادر مثبتة: CCNA يبدأ من 21، MCSA من 18، الكتاب من صفحة 216، وكل بلوك 15 صفحة.</p>
+  <p class="leak"><span class="k">التسرّب</span>لا شيء في الكود يفرض «صف واحد لكل مصدر» إلا داخل الترحيل. أي صف يدخل من طريق آخر يفلت من القاعدة.</p>
+  <p class="ask"><span class="k">قرارك</span>هل تبقى أرقام البداية كما هي (21 / 18 / 216)؟</p>
+  <p class="loc">js/2-app.js:7875</p>
+</div>
+
+<div class="r">
+  <h2>3. كيف يتقدّم المصدر <span>advance</span></h2>
+  <p><span class="k">القاعدة</span>المصدر لا ينتقل للعنصر التالي إلا بعد ما تُعلَّم الحالية.</p>
+  <p><span class="k">الآن</span>الترحيل ينقل صف أمس غير المنجز إلى اليوم، ويكتب عنصرًا جديدًا فقط إذا كان السابق منجزًا أو غير موجود.</p>
+  <p class="leak"><span class="k">التسرّب</span>الترحيل يتوقّف عن المصدر بالكامل إذا وجد في اليوم صفًّا ليس من كتابة الخطة نفسها. هذا بالضبط ما أنتج خمسة صفوف.</p>
+  <p class="ask"><span class="k">قرارك</span>لا شيء. أُصلح في 1.20.11.</p>
+  <p class="loc">js/2-app.js:7946</p>
+</div>
+
+<div class="r">
+  <h2>4. الترحيل والصفوف المنتظرة <span>rollover · queue</span></h2>
+  <p><span class="k">القاعدة</span>المتأخر ينتقل لليوم، والذي لم يأتِ دوره يبقى في طابور مصدره ولا يظهر.</p>
+  <p><span class="k">الآن</span>كل فتح: الصف الذي لا يزال مستحقًا يبقى على اليوم، وما هو قبله يخرج من اليوم ويبقى في الطابور، ويعود يوم يُعلَّم سابقه.</p>
+  <p class="leak"><span class="k">التسرّب</span>الصفوف القديمة التي بلا معرّف خطة لا تُنظَّف أبدًا، فتبقى عالقة في أيامها القديمة وتظهر في «Missed» للأبد.</p>
+  <p class="ask"><span class="k">قرارك</span>هل أُنهي الصفوف القديمة العالقة نهائيًا، أم تبقى في Missed؟</p>
+  <p class="loc">js/2-app.js:3766 · 8010</p>
+</div>
+
+<div class="r">
+  <h2>5. المؤقّت والجلسة <span>timer · session</span></h2>
+  <p><span class="k">القاعدة</span>الجلسة تُحفظ من أول ثانية، ودقائقها تُكتب عند الإيقاف أو النهاية.</p>
+  <p><span class="k">الآن</span>سجل الجلسة الحالية يُكتب عند البدء ويُستعاد بعد أي إعادة تحميل، والدقائق تُسجَّل عند الإيقاف أو إغلاق الجلسة، وأي جلسة أقل من دقيقة لا تُكتب.</p>
+  <p class="leak"><span class="k">التسرّب</span>الدقائق لا تُكتب أثناء الجلسة. لو أُغلق التطبيق قسرًا أو فرغ الجهاز، آخر فترة لم تُسجَّل بعد.</p>
+  <p class="ask"><span class="k">قرارك</span>أحفظ الدقائق كل دقيقة أثناء الجلسة؟ سطر صغير، ويمنع ضياع أي جزء.</p>
+  <p class="loc">js/2-app.js:2078 · 7623 · 7670</p>
+</div>
+
+<div class="r">
+  <h2>6. ما يُحسب يومًا منتهيًا <span>finished day</span></h2>
+  <p><span class="k">القاعدة</span>اليوم منتهٍ إذا علّمت مهامه، أو فيه جلسة، أو استخدمت عليه فريز.</p>
+  <p><span class="k">الآن</span>يوم بثلاث مهام وكلها متعلّمة يُحسب منتهيًا حتى بدون مؤقّت. هذا ما أُضيف في 1.20.12.</p>
+  <p class="leak"><span class="k">التسرّب</span>الأيام التي نُقلت صفوفها قبل هذا الإصدار لن تُعاد قراءتها: لا يوجد فيها صفوف أصلًا، فتبقى فارغة.</p>
+  <p class="ask"><span class="k">قرارك</span>هل تقبل أن أيام ما قبل 1.20.13 تبقى فارغة؟ لا يمكن استرجاعها من البيانات الموجودة.</p>
+  <p class="loc">js/2-app.js:2708</p>
+</div>
+
+<div class="r">
+  <h2>7. الاستريك والفريز <span>streak · freeze</span></h2>
+  <p><span class="k">القاعدة</span>أيام متتالية محفوظة، والفريز يعوّض يومًا ضائعًا، وأقصى ثلاثة.</p>
+  <p><span class="k">الآن</span>الفريز يُكتسب كل خمسة أيام دراسة، ويُصرف على يوم فائت بلا جلسة.</p>
+  <p class="leak"><span class="k">التسرّب</span>احتساب «يوم دراسة» لصالح الفريز ما زال يعتمد على الجلسات فقط، لا على المهام المتعلّمة، فيتعارض مع قاعدة اليوم المنتهي.</p>
+  <p class="ask"><span class="k">قرارك</span>هل يُكتسب الفريز أيضًا باليوم الذي علّمت مهامه بلا مؤقّت؟</p>
+  <p class="loc">js/2-app.js:2624 · 2652 · 2665</p>
+</div>
+
+<div class="r">
+  <h2>8. حالات التقويم <span>calendar states</span></h2>
+  <p><span class="k">القاعدة</span>كل يوم في التقويم له حالة واحدة واضحة.</p>
+  <p><span class="k">الآن</span>منتهٍ، أو مخطط، أو فائت، أو مجمّد، أو فارغ. المنتهي هو نفسه الذي يعتمده الاستريك الآن.</p>
+  <p class="leak"><span class="k">التسرّب</span>«فائت» تُطلق على أي يوم سابق فيه صفوف غير منجزة، حتى لو كانت الصفوف قد نُقلت منه لاحقًا.</p>
+  <p class="ask"><span class="k">قرارك</span>هل يكفيك هذا؟ أم تريد «نُقل» كحالة منفصلة؟</p>
+  <p class="loc">js/2-app.js:2719</p>
+</div>
+
+<div class="r">
+  <h2>9. مولّد الخطة والتغذية <span>plan generator · feed</span></h2>
+  <p><span class="k">القاعدة</span>الخطة اليومية تُبنى من ثلاثة مصادر، والغد عرض لا صف محفوظ.</p>
+  <p><span class="k">الآن</span>التطبيق يولّد الصفوف بنفسه. التغذية الخارجية فيها 30 عنصرًا، ثلاثة فقط بشكل خطة، وكلها بتاريخ 9 ديسمبر.</p>
+  <p class="leak"><span class="k">التسرّب</span>لا يوجد صف خطة واحد من التغذية منذ 9 ديسمبر، والتطبيق يسجّل خطأً صامتًا كل يوم في الـ console.</p>
+  <p class="ask"><span class="k">قرارك</span>نُبقي التوليد داخل التطبيق (أبسط وأضمن)، أم نُعيد التغذية لتكتب الخطة؟</p>
+  <p class="loc">js/2-app.js:7895 · 7937 · 8047</p>
+</div>
+
+<div class="r">
+  <h2>10. المزامنة بين اللابتوب والموبايل <span>sync</span></h2>
+  <p><span class="k">القاعدة</span>الجهازان يتشاركان نفس المستند، ولا يمحو أحدهما الآخر.</p>
+  <p><span class="k">الآن</span>الكتابة تُرسل بعد ثانيتين ونصف، والقراءة كل 30 ثانية أثناء فتح التطبيق وعند فتحه. الدمج بالمعرّف والأحدث يفوز، والنسخة الأصغر لا تستبدل الأكبر.</p>
+  <p class="leak"><span class="k">التسرّب</span>لا شيء في الكود — لكن هذا يعمل فقط إذا كان متصفح اللابتوب مربوطًا بنفس المستند. إن لم يكن، دقائق اللابتوب لا تصل للموبايل أبدًا.</p>
+  <p class="ask"><span class="k">قرارك</span>نفتح اللابتوب ونتأكد من صف الربط في الإعدادات؟ هذه هي النقطة الوحيدة.</p>
+  <p class="loc">js/2-app.js:1745 · 1877 · 1966</p>
+</div>
+
+<div class="r">
+  <h2>11. الإشعارات <span>notifications</span></h2>
+  <p><span class="k">القاعدة</span>سطر كل ساعة من 4 عصرًا إلى 6 صباحًا، حسب حالتك، مع تنبيه مسائي.</p>
+  <p><span class="k">الآن</span>الحالة تُقرأ وقت بناء الجدول: سحب للبدء، اهتمام لو غبت، إنقاذ الاستريك عند الإغلاق، تهنئة عند الهدف.</p>
+  <p class="leak"><span class="k">التسرّب</span>التنبيه المسائي يعتبر مهمة واحدة متعلّمة «شيئًا مسجّلًا» ويسكت، بينما الاستريك كان يقرأ صفرًا. تناقض صغير انتهى مع 1.20.12.</p>
+  <p class="ask"><span class="k">قرارك</span>لا شيء.</p>
+  <p class="loc">js/2-app.js:288 · 1152 · 5236</p>
+</div>
+
+<div class="r">
+  <h2>12. إعادة التحميل والبناء الجديد <span>reload · update</span></h2>
+  <p><span class="k">القاعدة</span>التحديث لا يقطع جلسة ولا يقطع إدخالًا.</p>
+  <p><span class="k">الآن</span>الفحص كل 3 دقائق وعند العودة للتطبيق، ويُمنع تمامًا أثناء جلسة أو صفحة تركيز أو نافذة مفتوحة أو كتابة. الجلسة الجارية تُستعاد بعد أي إعادة تحميل.</p>
+  <p class="leak"><span class="k">التسرّب</span>لا شيء معروف. تحقّقت منه الليلة سطرًا سطرًا.</p>
+  <p class="ask"><span class="k">قرارك</span>لا شيء.</p>
+  <p class="loc">js/2-app.js:2058 · 9507 · 9827</p>
+</div>
+
+<div class="r">
+  <h2>13. الحذف <span>tombstones</span></h2>
+  <p><span class="k">القاعدة</span>لا شيء من بياناتك يُحذف تلقائيًا.</p>
+  <p><span class="k">الآن</span>التطبيق يعلّم صفًا محذوفًا بعلامة، والمزامنة تنشر الحذف للجهاز الآخر. هذا هو المسار نفسه الذي أسقط صفوفك في 8 ديسمبر.</p>
+  <p class="leak"><span class="k">التسرّب</span>أي حذف تلقائي يمر من هنا. الحماية الوحيدة أننا لم نستخدمه الليلة.</p>
+  <p class="ask"><span class="k">قرارك</span>أُلغي الحذف التلقائي تمامًا، ويبقى الحذف بيدك فقط؟ أنا أرشّح نعم.</p>
+  <p class="loc">js/2-app.js:1745 · 9552</p>
+</div>
+
+<h3>ترتيب الإصلاح، والاختبار الذي يثبت كل واحد</h3>
+<table>
+  <tr><th>الترتيب</th><th>الإصلاح</th><th>الاختبار الذي يثبته</th></tr>
+  <tr><td>1</td><td>توحيد الاستريك على أساس اليوم المحسوب، لا تاريخ الجهاز</td><td>اضبط 6 صباحًا، والساعة 4 فجرًا، وأمس فيه جلسة: الاستريك يعرض ما قبل أمس، لا صفرًا</td></tr>
+  <tr><td>2</td><td>الفريز يُكتسب بنفس تعريف اليوم المنتهي</td><td>يوم بثلاث مهام متعلّمة بلا جلسة يزيد عدّاد الفريز</td></tr>
+  <tr><td>3</td><td>حفظ الدقائق كل دقيقة أثناء الجلسة</td><td>ابدأ جلسة، أغلق التطبيق بعد 3 دقائق، أعد الفتح: الدقائق موجودة</td></tr>
+  <tr><td>4</td><td>إنهاء الصفوف القديمة العالقة</td><td>صف خطة قديم غير منجز لا يظهر في Missed بعد فتح التطبيق</td></tr>
+  <tr><td>5</td><td>إلغاء الحذف التلقائي</td><td>جهاز بنسخة قديمة لا يحذف صفًا من الجهاز الآخر</td></tr>
+  <tr><td>6</td><td>ربط اللابتوب (خارج الكود)</td><td>جلسة على اللابتوب تظهر على الموبايل خلال دقيقة</td></tr>
+</table>
+
+<div class="note">
+  كل بند أعلاه مقروء من الكود المنشور 1.20.13. ما لم أستطع التحقق منه من هنا: حالة الربط على اللابتوب، ومحتوى صفوف اليوم على هاتفك وقت فتح التطبيق. لم أغيّر أي كود لهذا المستند.
+</div>
+</div>
+</body>
+</html>
