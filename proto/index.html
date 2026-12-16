@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef3f0">
+<title>تجربة — where i'm at</title>
+<link rel="stylesheet" href="proto.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="wordmark">where i'm at<i>.</i></div>
+    <span class="demo-badge">تجربة</span>
+  </div>
+
+  <div class="switch">
+    <p class="switch-label">الشكل</p>
+    <div class="seg" id="chars">
+      <button data-char="cat" aria-pressed="true">قطة</button>
+      <button data-char="lantern" aria-pressed="false">فانوس</button>
+      <button data-char="duck" aria-pressed="false">البطة</button>
+    </div>
+  </div>
+
+  <div class="switch">
+    <p class="switch-label">التجربة</p>
+    <div class="seg" id="tabs">
+      <button data-tab="session" aria-pressed="true">جلسة</button>
+      <button data-tab="coach" aria-pressed="false">المدرب</button>
+      <button data-tab="away" aria-pressed="false">سبت الشاشة</button>
+      <button data-tab="adhan" aria-pressed="false">الأذان</button>
+    </div>
+  </div>
+
+  <!-- stage -->
+  <div class="stage mood-idle" id="stage">
+    <div class="who" id="who">قطة</div>
+
+    <!-- cat -->
+    <div class="character" id="char-cat">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <g stroke="#2a2320" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+          <path id="catTail" d="M136 176c24 5 38-8 40-26 1-10-6-16-13-14-6 2-8 8-4 12" fill="none"/>
+          <path d="M58 182c-5-36 10-58 42-58s47 22 42 58z" fill="#d9a86c"/>
+          <path d="M100 132c15 0 24 13 24 31 0 12-10 19-24 19s-24-7-24-19c0-18 9-31 24-31z" fill="#f3d6b6" stroke="none"/>
+          <ellipse cx="86" cy="176" rx="12" ry="7" fill="#f3d6b6"/>
+          <ellipse cx="114" cy="176" rx="12" ry="7" fill="#f3d6b6"/>
+          <path d="M76 150v12M124 150v12" stroke="#b8874f" stroke-width="3" fill="none"/>
+          <g id="catEars">
+            <path d="M64 68 58 24 96 50z" fill="#d9a86c"/>
+            <path d="M136 68 142 24 104 50z" fill="#d9a86c"/>
+            <path d="M70 61 67 36 88 50z" fill="#e0897c" stroke="none"/>
+            <path d="M130 61 133 36 112 50z" fill="#e0897c" stroke="none"/>
+          </g>
+          <ellipse cx="100" cy="88" rx="44" ry="38" fill="#d9a86c"/>
+          <path d="M100 54v11M87 57l3 10M113 57l-3 10" stroke="#b8874f" stroke-width="3" fill="none"/>
+          <ellipse cx="100" cy="106" rx="18" ry="12" fill="#f8e8d4" stroke="none"/>
+          <g id="catEyesOpen">
+            <ellipse cx="84" cy="86" rx="8.5" ry="9.5" fill="#2a2320" stroke="none"/>
+            <ellipse cx="116" cy="86" rx="8.5" ry="9.5" fill="#2a2320" stroke="none"/>
+            <circle cx="86.5" cy="82.5" r="2.7" fill="#fff" stroke="none"/>
+            <circle cx="118.5" cy="82.5" r="2.7" fill="#fff" stroke="none"/>
+          </g>
+          <g id="catEyesHappy" stroke="#2a2320" stroke-width="3.8" fill="none" opacity="0">
+            <path d="M76 88c3-7 12-7 15 0"/>
+            <path d="M109 88c3-7 12-7 15 0"/>
+          </g>
+          <g id="catEyesSad" stroke="#2a2320" stroke-width="3.6" fill="none" opacity="0">
+            <path d="M76 86h16"/><path d="M108 86h16"/>
+          </g>
+          <path d="M100 98l-5 5h10z" fill="#e0897c"/>
+          <path d="M100 103v4M100 107c-3 4-8 4-10 0M100 107c3 4 8 4 10 0" fill="none" stroke-width="2.6"/>
+          <path d="M74 100 55 96M74 106l-19 2M126 100l19-4M126 106l19 2" fill="none" stroke-width="2.2" opacity=".75"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- lantern -->
+    <div class="character hide" id="char-lantern">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <defs>
+          <radialGradient id="glow" cx="50%" cy="52%" r="50%">
+            <stop offset="0%" stop-color="#ffd479" stop-opacity=".85"/>
+            <stop offset="60%" stop-color="#ffc65c" stop-opacity=".28"/>
+            <stop offset="100%" stop-color="#ffc65c" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle id="lanternGlow" cx="100" cy="104" r="94" fill="url(#glow)" opacity=".55"/>
+        <g stroke="#6b4a1f" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M100 12v10" fill="none"/>
+          <path d="M88 30h24l-4-8H92z" fill="#c99a4e"/>
+          <path d="M72 34h56l10 12H62z" fill="#d9a85a"/>
+          <!-- glass body -->
+          <path d="M66 46h68l10 104H56z" fill="#f7c96b"/>
+          <!-- glass inner light -->
+          <path d="M74 54h52l7 88H67z" fill="#ffdf9e" stroke="none"/>
+          <!-- frame lines -->
+          <path d="M100 46v104" fill="none" stroke-width="2.6" opacity=".55"/>
+          <path d="M78 50l-6 96M122 50l6 96" fill="none" stroke-width="2.2" opacity=".45"/>
+          <!-- face -->
+          <g id="lanternFace" stroke="#6b4a1f" stroke-width="3.2" fill="none">
+            <circle cx="86" cy="92" r="3.6" fill="#6b4a1f"/>
+            <circle cx="114" cy="92" r="3.6" fill="#6b4a1f"/>
+            <path id="lanternMouth" d="M90 110c4 5 16 5 20 0"/>
+          </g>
+          <!-- base -->
+          <path d="M52 150h96l-6 16H58z" fill="#c99a4e"/>
+          <path d="M62 166h76l-4 10H66z" fill="#d9a85a"/>
+          <path d="M96 176v8h8v-8" fill="#c99a4e"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- duck -->
+    <div class="character hide" id="char-duck">
+      <div class="duckframe">
+        <video id="duckvid" muted loop playsinline autoplay poster="assets/duck/duck-tired-alpha.webp">
+          <source src="assets/duck/duck-loop-light.webm" type="video/webm">
+          <source src="assets/duck/duck-loop-light.mp4" type="video/mp4">
+        </video>
+        <div class="tired" id="duckTired"></div>
+      </div>
+    </div>
+
+    <!-- away mock app + adhan overlay live inside the stage -->
+    <div class="mock-app" id="mockApp">
+      <div class="apps"><i></i><i></i><i></i></div>
+      <div class="big">انت بره التطبيق</div>
+      <div class="away" id="awayClock">0 ثانية</div>
+    </div>
+    <div class="adhan" id="adhanOverlay">
+      <div class="name" id="adhanName">المغرب</div>
+      <div class="small" id="adhanSmall">المؤقت وقف</div>
+    </div>
+  </div>
+
+  <div class="bubble" id="bubble">أهلاً. أنا هنا.</div>
+
+  <!-- ── session ─────────────────────────────────── -->
+  <section class="panel" id="p-session">
+    <h2>جلسة</h2>
+    <div class="timer">
+      <div class="ring">
+        <svg viewBox="0 0 120 120">
+          <circle class="track" cx="60" cy="60" r="52"/>
+          <circle class="prog" id="ringProg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0"/>
+        </svg>
+        <div class="num" id="clock">25:00</div>
+      </div>
+      <div class="timer-side">
+        <div class="mins" id="minsLine">٢٥ دقيقة</div>
+        <div class="state" id="stateLine">لسه مابدأتش</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn btn-primary" id="btnStart">ابدأ ٢٥ دقيقة</button>
+      <button class="btn btn-primary hide" id="btnDone">خلصت</button>
+      <button class="btn btn-ghost hide" id="btnStop">وقّف</button>
+    </div>
+    <label class="speed"><input type="checkbox" id="fast"> سرعة ×٢٠ — للتجربة بس</label>
+  </section>
+
+  <!-- ── coach ───────────────────────────────────── -->
+  <section class="panel hide" id="p-coach">
+    <h2>المدرب</h2>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div style="flex:1">
+        <div style="font-size:19px;font-weight:700" id="coachTask">كورس CCNA — فيديو ٢١</div>
+        <div style="font-size:12.5px;color:var(--faint)" id="coachSub">١٠ دقايق بس، مش أكتر</div>
+      </div>
+    </div>
+    <ul class="day" id="dayList">
+      <li data-k="1"><span class="dot"></span>مراجعة SOC — ٢٠ دقيقة</li>
+      <li data-k="2"><span class="dot"></span>كتاب، صفحة ٢١٦–٢٣٠</li>
+      <li data-k="3" class="keep"><span class="dot"></span>كورس CCNA — فيديو ٢١</li>
+      <li data-k="4"><span class="dot"></span>مشروع التخرج — جزء صغير</li>
+      <li data-k="5"><span class="dot"></span>تمرين نطق ١٠ دقايق</li>
+    </ul>
+    <div class="replan-chip" id="replanChip">الخطة اتغيّرت</div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn btn-primary" id="btnAccept">ماشي، ابدأ</button>
+      <button class="btn btn-ghost" id="btnRefuse">مش هعملها</button>
+      <button class="btn btn-ghost" id="btnLate">عدّي الوقت</button>
+    </div>
+  </section>
+
+  <!-- ── away ────────────────────────────────────── -->
+  <section class="panel hide" id="p-away">
+    <h2>سبت الشاشة</h2>
+    <p style="margin:0 0 12px;font-size:13.5px;color:var(--ink2);line-height:1.7">
+      ده تمثيل: انت بتدوس إنك روحت، وبعد شوية بترجع. في التطبيق الحقيقي ده بيجي من إذن
+      <b>استخدام التطبيقات</b> في أندرويد، وصفحة ويب ما تقدرش توصله.
+    </p>
+    <div class="row">
+      <button class="btn btn-primary" id="btnLeave">روح إنستجرام</button>
+      <button class="btn btn-dark hide" id="btnBack">رجعت</button>
+    </div>
+  </section>
+
+  <!-- ── adhan ───────────────────────────────────── -->
+  <section class="panel hide" id="p-adhan">
+    <h2>الأذان</h2>
+    <p style="margin:0 0 12px;font-size:13.5px;color:var(--ink2);line-height:1.7">
+      وقت الصلاة الشاشة تهدى، المؤقت يقف، وبعدين تكمل من نفس الثانية.
+    </p>
+    <div class="row">
+      <button class="btn btn-primary" id="btnAdhan">الأذان</button>
+      <button class="btn btn-dark hide" id="btnResume">كمّل</button>
+    </div>
+    <div class="note" id="adhanNote">المؤقت بيقف على <b id="adhanAt">25:00</b>.</div>
+  </section>
+
+  <p class="foot">دي تجربة مستقلة عن التطبيق. مفيش بياناتك هنا، ومفيش حاجة بتتسجّل.</p>
+</div>
+<script src="proto.js"></script>
+</body>
+</html>
