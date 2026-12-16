@@ -3940,6 +3940,8 @@
         <button type="button" class="mr-btn" data-act="bring" data-id="${esc(t.id)}">Bring to today</button>
       </div>`).join('');
     const more = open && list.length > 5 ? `<button type="button" class="mr-see" data-act="missed-open">See all ${list.length}${icon('chev')}</button>` : '';
+    const parkedN = (store.tasks || []).filter(t => t && t.parked && !t.done).length;
+    const parkedLine = parkedN ? `<button type="button" class="mr-see" data-act="missed-open">${parkedN} parked${icon('chev')}</button>` : '';
     return `<section class="block missed-block${open ? ' open' : ''}">
       <div class="block-head missed-head">
         <h2><button type="button" class="mh-title" data-act="missed-open">Missed</button></h2>
@@ -3951,6 +3953,7 @@
       ${list.length ? `<div class="list-card">
         ${rows}
         ${more}
+        ${parkedLine}
       </div>` : ''}
       ${open && list.length ? `<div class="missed-acts">
         <button type="button" class="miss-act" data-act="plan">Plan my day</button>
@@ -3962,6 +3965,15 @@
 
   function missedView() {
     const list = missedTasks();
+    const parkedList = (store.tasks || []).filter(t => t && t.parked && !t.done)
+      .sort((a, b) => Number(b.parked || 0) - Number(a.parked || 0));
+    const parkedBlock = parkedList.length ? `<section class="block"><div class="list-card mv-card">
+      <div class="mv-dayhead"><span class="mv-date">Parked</span><span class="mv-frozen">waiting, not counted</span></div>
+      ${parkedList.map(t => `<div class="missed-row">
+        <span class="mr-main"><b dir="auto">${esc(tTitle(t))}</b><small>${t.tag && t.tag !== 'General' ? esc(t.tag) : 'Task'} · out of the day</small></span>
+        <button type="button" class="mr-btn" data-act="unpark" data-id="${esc(t.id)}">Bring to today</button>
+      </div>`).join('')}
+    </div></section>` : '';
     const byDay = {};
     list.forEach(t => { (byDay[t.date] = byDay[t.date] || []).push(t); });
     const days = Object.keys(byDay).sort();
@@ -3979,9 +3991,10 @@
       <div>
         <button class="mv-back" data-act="missed-back" aria-label="Back">${icon('back')}</button>
         <h1>Missed</h1>
-        <p class="head-sub">${list.length} waiting · study items move forward on their own</p>
+        <p class="head-sub">${list.length} waiting${parkedList.length ? ' · ' + parkedList.length + ' parked' : ''} · study items move forward on their own</p>
       </div>
     </header>
+    ${parkedBlock}
     ${(list.length || ((store.lastPlan || S.lastPlan) || []).length) ? `<div class="mv-actions">
       ${list.length ? `<button type="button" class="btn-main" data-act="plan">Plan my day</button>` : ''}
       ${((store.lastPlan || S.lastPlan) || []).length ? `<button type="button" class="btn-ghost" data-act="plan-undo">Undo last plan</button>` : ''}
@@ -7981,9 +7994,9 @@
         return;
       }
       if (onToday.length) return;   // one row per source per day
-      if (!onPrev.length) { addSourceRow(def.key, TODAY); return; }
+      if (!onPrev.length) { if (!takeParked(def.key)) addSourceRow(def.key, TODAY); return; }
       const done = onPrev.filter(t => t.done)[0];
-      if (done) { addSourceRow(def.key, TODAY); return; }
+      if (done) { if (!takeParked(def.key)) addSourceRow(def.key, TODAY); return; }
       const row = onPrev[0];
       row.date = TODAY;
       row.u = Date.now();
@@ -7995,12 +8008,68 @@
     save();
     return moved + gone;
   }
+  /* one row per source on today, and no more. The extras are parked, never
+     deleted: the row keeps its id and everything it holds and loses only its
+     day, so it leaves every day view and still travels with sync. The oldest
+     unfinished row of a source keeps today, because that is the item he still
+     owes; the newer one is the row the plan wrote ahead of time. A row he pulls
+     back himself is pinned, and this never parks it again. */
+  function srcNum(t) {
+    const key = srcOf(t);
+    if (!key) return 0;
+    const def = SOURCES.filter(s => s.key === key)[0];
+    const m = String((t && t.title) || '').match(def.re);
+    if (!m) return 0;
+    return Number(key === 'book' ? m[2] : m[1]) || 0;
+  }
+  /* his rule, restated Dec 16: three sources run in parallel, one row each on
+     the day, and a source only moves on to its next item once the one it holds
+     is ticked. So the row he still owes is the one that stays on today, and
+     anything newer for that source is ahead of it and comes out of the day.
+     Nothing is deleted: the row keeps its id and its contents and loses only
+     its day, with a newer timestamp. That is the move the rest of the app
+     already makes, and it is what carries the change across sync, so the other
+     device cannot put the row back on today. A row he pulled back himself is
+     pinned and is never parked again. */
+  function parkOverflow() {
+    let n = 0;
+    SOURCES.forEach(def => {
+      const mine = (store.tasks || []).filter(t => t && !t.skipped && !t.pinned && srcOf(t) === def.key);
+      const open = mine.filter(t => !t.done).sort((a, b) => srcNum(a) - srcNum(b));
+      if (!open.length) return;
+      const keep = open[0];
+      if (keep.date !== TODAY) { keep.date = TODAY; keep.u = Date.now(); n++; }
+      open.slice(1).forEach(t => {
+        if (t.date !== TODAY) return;
+        t.parked = Date.now();
+        t.parkedFrom = TODAY;
+        t.date = '';
+        t.u = Date.now();
+        n++;
+      });
+    });
+    return n;
+  }
+  /* when a source finally moves on, the row it already has for that item comes
+     back rather than a new one being written, so nothing is duplicated */
+  function takeParked(key) {
+    const rows = (store.tasks || []).filter(t => t && t.parked && !t.done && srcOf(t) === key)
+      .sort((a, b) => srcNum(a) - srcNum(b));
+    if (!rows.length) return false;
+    const t = rows[0];
+    t.date = TODAY; delete t.parked; delete t.parkedFrom; t.u = Date.now();
+    return true;
+  }
   function reconcileMorning() {
-    if (String(store.reconDay || '') === TODAY && Number(store.rollV || 0) === ROLL_V) return 0;
+    const parked = parkOverflow();
+    if (String(store.reconDay || '') === TODAY && Number(store.rollV || 0) === ROLL_V) {
+      if (parked) save();
+      return parked;
+    }
     const moved = rollSources();
     const gone = expireOld();
     save();
-    return moved + gone;
+    return moved + gone + parked;
   }
   /* ── a line from his worker becomes today's task ─────────
      the same list already writes the notification cards. A line never seen
@@ -8661,6 +8730,14 @@
       if (act === 'bring') {
         const t = (store.tasks || []).find(x => x.id === subAct.dataset.id);
         if (t) { t.date = TODAY; t.carried = true; t.u = Date.now(); save(); render(); toast('Brought to today'); }
+        return;
+      }
+      if (act === 'unpark') {
+        const t = (store.tasks || []).find(x => x.id === subAct.dataset.id);
+        if (t) {
+          t.date = TODAY; t.pinned = 1; delete t.parked; delete t.parkedFrom;
+          t.u = Date.now(); save(); render(); toast('Brought to today');
+        }
         return;
       }
       if (act === 'plan') { openSheet('plan'); return; }
