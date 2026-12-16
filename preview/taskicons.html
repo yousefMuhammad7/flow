@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow task row colour, two ways</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/4-flow.css">
+<style>
+  html, body { margin: 0; padding: 0; background: var(--bg); }
+  .stage { width: 390px; min-height: 844px; overflow: hidden; }
+  .scroll { padding: 14px 14px 0; box-sizing: border-box; }
+  .pv-top { padding: 8px 2px 10px; }
+  .pv-mark { font-family: var(--hand); font-size: 27px; font-weight: 700; color: var(--ink); }
+  .pv-mark i { font-style: normal; color: var(--brand); }
+  /* the only new pieces: a coloured icon chip, and a small coloured mark */
+  .ttag.ico { display: inline-flex; align-items: center; gap: 0; padding: 4px 7px; }
+  .ttag.ico svg { width: 12px; height: 12px; }
+  .tmark { display: inline-flex; align-items: center; }
+  .tmark svg { width: 12px; height: 12px; }
+  .tname { font-size: 11px; font-weight: 700; letter-spacing: .01em; }
+  .trk-book { color: var(--brand); background: var(--brand-tint); }
+  .trk-ccna { color: var(--indigo); background: rgba(82, 84, 201, .10); }
+  .trk-mcsa { color: var(--amber); background: rgba(185, 117, 28, .11); }
+</style>
+</head>
+<body>
+<div class="stage"><div class="scroll" id="app"></div></div>
+<script>
+const V = new URLSearchParams(location.search).get('v') || 'A';
+const ROWS = [
+  { title: 'Book p.216-230', tag: 'Book', est: 25, cls: 'book', icon: 'book', colour: 'var(--brand)' },
+  { title: 'CCNA video 21', tag: 'CCNA', est: 60, cls: 'ccna', icon: 'path', colour: 'var(--indigo)' },
+  { title: 'MCSA video 18', tag: 'MCSA', est: 60, cls: 'mcsa', icon: 'video', colour: 'var(--amber)' }
+];
+const meta = r => {
+  if (V === 'A') {
+    return `<span class="ttag ico trk-${r.cls}" aria-label="${r.tag}"><svg class="ic" aria-hidden="true"><use href="#i-${r.icon}"/></svg></span>
+      <span class="tname" style="color:${r.colour}">${r.tag}</span><i class="tdot" aria-hidden="true"></i><span class="test">${r.est}m</span>`;
+  }
+  return `<span class="ttag">${r.tag}</span><i class="tdot" aria-hidden="true"></i>
+    <span class="tmark" style="color:${r.colour}" aria-hidden="true"><svg class="ic"><use href="#i-${r.icon}"/></svg></span><span class="test">${r.est}m</span>`;
+};
+document.getElementById('app').innerHTML = `
+  <div class="pv-top"><span class="pv-mark">where i'm at<i>.</i></span></div>
+  <section class="block">
+    <div class="block-head"><h2>Tasks</h2></div>
+    <ul class="tasklist">
+      ${ROWS.map(r => `
+        <li class="task" data-id="t-${r.cls}">
+          <div class="task-row">
+            <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+            <div class="tmain">
+              <span class="ttitle" dir="auto">${r.title}</span>
+              <div class="tmeta">${meta(r)}</div>
+            </div>
+            <button class="tmore" aria-label="Task actions"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+        </li>`).join('')}
+    </ul>
+  </section>`;
+fetch('../index.html').then(r => r.text()).then(html => {
+  const m = html.match(/<svg class="sprite"[\s\S]*?<\/svg>/);
+  if (m) { const d = document.createElement('div'); d.innerHTML = m[0]; document.body.insertBefore(d, document.body.firstChild); }
+  window.__ready = true;
+});
+</script>
+</body>
+</html>

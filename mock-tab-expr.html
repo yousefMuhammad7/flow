@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mock-tab-expr.html</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg0:#070c0e;--ink:#f2f4f3;--ink2:#c8cecb;--muted:#9aa2a0;--faint:#7d8583;
+        --line:#1a2f27;--brand:#35cfa2;--brandTint:#10251f;--brandEdge:rgba(53,207,162,.45);
+        --warm:#d9a24a;--warmEdge:rgba(217,162,74,.55)}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:844px;overflow:hidden;background:var(--bg0)}
+  body:before{content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(70% 45% at 50% 38%, #12241d 0%, rgba(18,36,29,0) 70%)}
+  .screen{position:relative;height:844px;max-width:390px;margin:0 auto;display:flex;flex-direction:column;padding:34px 30px 30px}
+  .tabs{display:flex;gap:20px;margin:4px 0 0}
+  .tab{position:relative;font:500 13.5px/1 Sora,system-ui,sans-serif;color:var(--faint);padding-bottom:9px}
+  .tab.on{font-weight:600;color:var(--ink)}
+  .tab.on:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--brand)}
+  .tab .n{font:600 10px/1 Sora,system-ui,sans-serif;color:var(--brand);margin-left:6px;vertical-align:2px}
+  .stage{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;position:relative}
+  .stageL{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;position:relative}
+  .bucket{font:600 10px/1 Sora,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--brand);opacity:.85}
+  .word{margin:18px 0 0;font:600 54px/1.04 Sora,system-ui,sans-serif;letter-spacing:-2px;color:var(--ink)}
+  .ar{margin:22px 0 0;font:500 26px/1.5 'Cairo','Noto Naskh Arabic',sans-serif;color:var(--ink);direction:rtl}
+  .ex{margin:20px 0 0;max-width:20em;font:400 14.5px/1.65 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .ex b{color:var(--ink);font-weight:600}
+  .hint{margin:26px 0 0;font:500 12px/1 Sora,system-ui,sans-serif;color:var(--faint);display:flex;align-items:center;gap:8px}
+  .hint svg{width:15px;height:15px;opacity:.7}
+  .bottom{padding-top:6px;position:relative}
+  .dots{display:flex;justify-content:center;gap:5px;margin:0 0 12px}
+  .dots i{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.16)}
+  .dots i.done{background:rgba(53,207,162,.45)}
+  .dots i.now{width:14px;border-radius:3px;background:var(--brand)}
+  .count{text-align:center;font:600 11.5px/1 Sora,system-ui,sans-serif;letter-spacing:.04em;color:var(--faint);font-variant-numeric:tabular-nums}
+  .sess{font:500 11px/1 Sora,system-ui,sans-serif;color:var(--faint);letter-spacing:.04em;margin:0 0 24px;font-variant-numeric:tabular-nums}
+  .end{position:absolute;right:0;bottom:0;font:500 11px/1 Sora,system-ui,sans-serif;color:var(--faint)}
+  .undo{position:absolute;right:0;bottom:0;font:600 11px/1 Sora,system-ui,sans-serif;color:var(--brand);display:flex;align-items:center;gap:5px}
+  .undo svg{width:12px;height:12px}
+  /* swipe */
+  .card{display:flex;flex-direction:column;align-items:center;text-align:center}
+  .card.right{transform:translateX(34px) rotate(3.4deg)}
+  .card.left{transform:translateX(-34px) rotate(-3.4deg)}
+  .mark{position:absolute;display:flex;align-items:center;gap:11px;opacity:.96}
+  .mark.r{right:0;top:34px;flex-direction:row-reverse}
+  .mark.l{left:0;top:34px}
+  .mark .disc{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .mark .disc.k{background:var(--brand);color:#062018;box-shadow:0 0 26px rgba(53,207,162,.38)}
+  .mark .disc.n{background:var(--warm);color:#241a06;box-shadow:0 0 26px rgba(217,162,74,.26)}
+  .mark .disc svg{width:21px;height:21px}
+  .mark .lb{font:600 9.5px/1 Sora,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+  .mark.r .lb{color:var(--brand)}
+  .mark.l .lb{color:var(--warm)}
+  /* structures */
+  .kind{font:600 10px/1 Sora,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--brand);opacity:.85}
+  .phrase{margin:14px 0 0;font:600 42px/1.05 Sora,system-ui,sans-serif;letter-spacing:-1.6px;color:var(--ink)}
+  .ipa{margin:10px 0 0;font:400 12.5px/1 Sora,system-ui,sans-serif;color:var(--faint)}
+  .when{margin:14px 0 0;max-width:24em;font:400 13.5px/1.6 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .lbl{margin:20px 0 0;font:600 9.5px/1 Sora,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+  .sar{margin:9px 0 0;font:500 19px/1.55 'Cairo','Noto Naskh Arabic',sans-serif;color:var(--ink);direction:rtl}
+  .sex{margin:9px 0 0;max-width:26em;font:400 13px/1.6 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .sex b{color:var(--ink);font-weight:600}
+  .say{display:flex;align-items:center;gap:11px;margin:24px 0 0}
+  .say .mic{width:30px;height:30px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .say .mic svg{width:15px;height:15px;color:#062018}
+  .say b{font:600 13px/1.2 Sora,system-ui,sans-serif;color:var(--ink)}
+  .acts{display:flex;align-items:center;gap:26px;margin:22px 0 0}
+  .acts .yes{font:600 13px/1 Sora,system-ui,sans-serif;color:var(--brand)}
+  .acts .no{font:500 13px/1 Sora,system-ui,sans-serif;color:var(--faint)}
+  /* voice */
+  .switch{display:flex;gap:22px;margin:16px 0 0}
+  .sw{position:relative;font:500 13px/1 'Cairo',sans-serif;color:var(--faint);padding-bottom:8px;direction:rtl}
+  .sw.on{font-weight:600;color:var(--ink)}
+  .sw.on:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--brand)}
+  .arprompt{margin:16px 0 0;max-width:15em;font:600 23px/1.85 'Cairo','Noto Naskh Arabic',sans-serif;color:var(--ink);direction:rtl;text-align:right;align-self:flex-end}
+  .wave{display:flex;align-items:center;gap:3px;height:44px;margin:34px 0 0}
+  .wave i{width:3px;border-radius:2px;background:var(--brand)}
+  .rec{display:flex;align-items:center;gap:9px;margin:16px 0 0}
+  .rec .dot{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 12px rgba(53,207,162,.7)}
+  .rec .tm{font:500 12.5px/1 Sora,system-ui,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
+  .stop{display:flex;align-items:center;gap:12px;margin:28px 0 0}
+  .stop .disc{width:50px;height:50px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(53,207,162,.3)}
+  .stop .disc span{width:13px;height:13px;border-radius:3px;background:#062018;display:block}
+  .stop em{font:500 12.5px/1 Sora,system-ui,sans-serif;color:var(--faint);font-style:normal}
+  .pct{margin:26px 0 0;font:600 88px/1 Sora,system-ui,sans-serif;letter-spacing:-4px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .of{font:500 12px/1 Sora,system-ui,sans-serif;color:var(--faint);margin:12px 0 0}
+  .ssent{margin:24px 0 0;max-width:17em;font:400 17px/1.75 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .miss{color:var(--warm);border-bottom:1.5px solid var(--warmEdge);padding-bottom:1px;font-weight:600}
+  .tar{margin:12px 0 0;max-width:19em;font:500 14px/1.8 'Cairo','Noto Naskh Arabic',sans-serif;color:var(--faint);direction:rtl;text-align:right;align-self:flex-end}
+  .acts2{display:flex;align-items:center;gap:22px;margin:30px 0 0}
+  .acts2 .go{font:600 13px/1 Sora,system-ui,sans-serif;color:var(--brand)}
+  .acts2 .nx{font:500 13px/1 Sora,system-ui,sans-serif;color:var(--faint)}
+  /* review */
+  .big{margin:0;font:600 27px/1.15 Sora,system-ui,sans-serif;letter-spacing:-.7px;color:var(--ink)}
+  .grp{margin:26px 0 0;font:600 9.5px/1 Sora,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--brand);opacity:.8}
+  .rows{margin:8px 0 0;width:100%}
+  .row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:11px 0}
+  .row .w{font:400 14.5px/1.45 Sora,system-ui,sans-serif;color:var(--ink2);max-width:17em}
+  .row .w b{color:var(--ink);font-weight:600}
+  .row .a{font:500 14.5px/1.4 'Cairo','Noto Naskh Arabic',sans-serif;color:var(--muted);direction:rtl}
+  .rowp{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:11px 0}
+  .rowp .w{font:500 14px/1.45 Sora,system-ui,sans-serif;color:var(--ink2);max-width:16em}
+  .rowp .sc{font:600 13px/1 Sora,system-ui,sans-serif;color:var(--warm);font-variant-numeric:tabular-nums}
+</style></head><body>
+<div class="screen">
+<div class="tabs"><span class="tab ">Words</span><span class="tab on">Expressions</span><span class="tab ">Voice</span><span class="tab ">Review<span class="n">5</span></span></div>
+  <div class="stageL">
+    <div class="kind">Phrasal verb</div>
+    <div class="phrase">follow up</div>
+    <p class="ipa">/ˈfɒl.əʊ ʌp/ · FOL-oh up</p>
+    <p class="when">Use it when you sent something and you are still waiting for an answer.</p>
+    <p class="lbl">Meaning</p>
+    <p class="sar">يتابع</p>
+    <p class="lbl">Your life</p>
+    <p class="sex">I <b>followed up</b> on the application I sent last week, and they asked for the CV again.</p>
+    <p class="lbl">Watch out</p>
+    <p class="sex">Not <b>follow up to</b>. You follow up <b>on</b> a thing, and follow up <b>with</b> a person.</p>
+    <div class="say"><div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></div><b>Say it yourself</b></div>
+    <div class="acts"><span class="yes">Got it</span><span class="no">Again</span></div>
+  </div>
+  <div class="bottom"><div class="dots"><i class="now"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div>
+    <div class="count">1 of 6 expressions</div>
+  </div>
+</div></body></html>

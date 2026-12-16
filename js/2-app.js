@@ -5386,6 +5386,23 @@
     return 'Off · tap to allow';
   }
 
+  /* the three checks that decide whether the status chip can appear: whether the
+     app is allowed to post promoted notifications at all, whether the card the
+     wrapper built qualifies structurally, and whether the system actually
+     promoted the one it posted */
+  function chipState() {
+    const b = nativeBridge();
+    if (!b || typeof b.promoState !== 'function') return 'Only in the app';
+    let raw = null;
+    try { raw = b.promoState(); } catch (e) { return 'Only in the app'; }
+    if (typeof raw !== 'string' || raw.charAt(0) !== '{') return 'Only in the app';
+    let o = null;
+    try { o = JSON.parse(raw); } catch (e) { return 'Only in the app'; }
+    if (!o || typeof o !== 'object') return 'Only in the app';
+    const w = (v) => v === true ? 'yes' : v === false ? 'no' : 'unknown';
+    return 'Allowed ' + w(o.allowed) + ' \u00b7 promoted ' + w(o.flagged) + ' \u00b7 qualifies ' + w(o.qualifies);
+  }
+
   function settingsView() {
     pairRefresh();
     const name = (prefs.name || '').trim() || profileName();
@@ -5477,6 +5494,10 @@
         <div class="set-line">
           <span class="set-lbl">Notifications</span>
           <span class="set-val">${esc(notifState())}</span>
+        </div>
+        <div class="set-line">
+          <span class="set-lbl">Status chip</span>
+          <span class="set-val">${esc(chipState())}</span>
         </div>
         <div class="ghost-row tight">
           ${allowBtn}
@@ -5605,7 +5626,7 @@
     const b = nativeBridge();
     if (!b) return [];
     const names = ['setAlarms', 'studyStart', 'studyPause', 'studyResume', 'studyStop',
-      'notifState', 'askNotif', 'testNotification', 'notifSettings', 'notifLog',
+      'notifState', 'promoState', 'askNotif', 'testNotification', 'notifSettings', 'notifLog',
       'version', 'platform', 'pair', 'setSyncKey', 'toast', 'http', 'saveFile'];
     const out = [];
     for (let i = 0; i < names.length; i++) {

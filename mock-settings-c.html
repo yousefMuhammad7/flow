@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings — current</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg0:#080d0f; --bg1:#0c1518;
+    --card:#121b1e; --card2:#162124;
+    --ink:#f2f6f4; --ink2:#b9c6c2; --faint:#7f918c;
+    --mint:#3fd8a8; --mintSoft:rgba(63,216,168,.16); --mintEdge:rgba(63,216,168,.5);
+    --line:rgba(255,255,255,.05);
+  }
+  html,body{margin:0;background:
+    radial-gradient(120% 60% at 50% -10%, #12201f 0%, rgba(18,32,31,0) 60%),
+    linear-gradient(180deg,var(--bg1) 0%, var(--bg0) 55%, var(--bg0) 100%);
+    background-attachment:fixed;min-height:100%}
+  .wrap{max-width:390px;margin:0 auto;padding:30px 20px 40px}
+  .top{padding:0 2px}
+  h1{font:600 33px/1.06 Sora,system-ui,sans-serif;letter-spacing:-1px;color:var(--ink);margin:0}
+  .sub{margin:10px 0 0;max-width:31ch;font:400 13px/1.55 Sora,system-ui,sans-serif;color:var(--faint)}
+
+  .g{margin-top:30px}
+  .gl{font:600 17px/1.2 Sora,system-ui,sans-serif;letter-spacing:-.2px;color:var(--ink);margin:0 2px}
+  .gw{margin:5px 2px 0;font:400 12.5px/1.5 Sora,system-ui,sans-serif;color:var(--faint)}
+  .card{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:22px;
+        box-shadow:0 12px 30px -18px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.03);overflow:hidden}
+
+  .r{display:flex;align-items:center;gap:14px;padding:17px 18px;min-height:60px;box-sizing:border-box;position:relative}
+  .r + .r:before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:var(--line)}
+  .k{flex:1;min-width:0;font:500 15px/1.25 Sora,system-ui,sans-serif;color:var(--ink);letter-spacing:-.1px}
+  .k small{display:block;margin-top:5px;font:400 12.5px/1.4 Sora,system-ui,sans-serif;color:var(--faint);letter-spacing:0}
+  .v{font:600 15px/1 Sora,system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .v em{font-style:normal;font-weight:400;color:var(--faint);font-size:12.5px;margin-left:3px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px var(--mintSoft);flex:0 0 auto}
+  .ch{width:8px;height:8px;border-right:1.7px solid var(--faint);border-top:1.7px solid var(--faint);transform:rotate(45deg);opacity:.65}
+
+  /* a control, not three chips: one track, one raised selection */
+  .seg{display:inline-flex;padding:4px;border-radius:14px;background:rgba(255,255,255,.055);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+  .seg button{appearance:none;border:0;background:none;padding:9px 15px;border-radius:10px;font:600 13px/1 Sora,system-ui,sans-serif;color:var(--faint);transition:none}
+  .seg button.on{background:var(--mintSoft);color:var(--mint);box-shadow:inset 0 0 0 1px var(--mintEdge), 0 2px 8px -4px rgba(63,216,168,.5)}
+
+  .foot{margin:10px 4px 0;font:400 11.5px/1.5 Sora,system-ui,sans-serif;color:var(--faint)}
+  .quiet .gl{font-size:15px;font-weight:500;color:var(--ink2)}
+  .quiet .card{margin-top:12px;background:var(--card2);border-color:rgba(255,255,255,.035);box-shadow:none}
+  .quiet .r{min-height:52px;padding:15px 18px}
+  .quiet .k{font-weight:400;font-size:14px;color:var(--ink2)}
+  .danger .k{color:#e0928b}
+  .pair .v{color:var(--mint);font-weight:600}
+</style></head>
+<body><div class="wrap">
+
+  <div class="top">
+    <h1>Settings</h1>
+    <p class="sub">Five things you can change, and one thing that can see your plan.</p>
+  </div>
+
+  <div class="g">
+    <p class="gl">How it looks</p>
+    <p class="gw">Only this device. Nothing here syncs.</p>
+    <div class="card">
+      <div class="r"><span class="k">Theme</span><span class="seg"><button>Light</button><button class="on">Dark</button><button>Auto</button></span></div>
+      <div class="r"><span class="k">Font</span><span class="seg"><button class="on">Hand</button><button>Clean</button><button>Plain</button></span></div>
+      <div class="r"><span class="k">Text size</span><span class="seg"><button>S</button><button class="on">M</button><button>L</button></span></div>
+    </div>
+  </div>
+
+  <div class="g">
+    <p class="gl">Your focus</p>
+    <p class="gw">How long a session runs, and what a good day counts as.</p>
+    <div class="card">
+      <div class="r"><span class="k">Session length</span><span class="v">45<em>min</em></span></div>
+      <div class="r"><span class="k">Daily goal</span><span class="v">120<em>min</em></span></div>
+      <div class="r"><span class="k">Short break</span><span class="v">5<em>min</em></span></div>
+      <div class="r"><span class="k">Long break</span><span class="v">15<em>min</em></span></div>
+      <div class="r"><span class="k">Day starts<small>What still counts as last night</small></span><span class="v">Midnight</span></div>
+      <div class="r"><span class="k">Streak freezes</span><span class="v">2<em>left</em></span></div>
+    </div>
+  </div>
+
+  <div class="g">
+    <p class="gl">Reminders</p>
+    <p class="gw">What arrives on your phone, and when.</p>
+    <div class="card">
+      <div class="r"><i class="dot"></i><span class="k">Notifications on</span><span class="v"><em style="margin:0">Android</em></span></div>
+      <div class="r"><span class="k">Study item 1</span><span class="v">4:00 PM</span></div>
+      <div class="r"><span class="k">Study item 2</span><span class="v">8:00 PM</span></div>
+      <div class="r"><span class="k">Study item 3</span><span class="v">12:00 AM</span></div>
+      <div class="r"><span class="k">Daily plan</span><span class="v">9:00 PM</span></div>
+      <div class="r"><span class="k">Send a test notification</span><span class="ch"></span></div>
+    </div>
+  </div>
+
+  <div class="g">
+    <p class="gl">Your data</p>
+    <p class="gw">Where your plan lives, and how to keep a copy.</p>
+    <div class="card">
+      <div class="r"><i class="dot"></i><span class="k">Synced with the server</span><span class="v"><em style="margin:0">05:49</em></span></div>
+      <div class="r"><span class="k">Sync now</span><span class="ch"></span></div>
+      <div class="r"><span class="k">Add another device<small>Shows a link to paste on the other device</small></span><span class="ch"></span></div>
+      <div class="r"><span class="k">Paste a link from another device</span><span class="ch"></span></div>
+      <div class="r"><span class="k">Save a copy<small>A file you can put back later</small></span><span class="ch"></span></div>
+      <div class="r"><span class="k">Put a copy back</span><span class="ch"></span></div>
+    </div>
+    <p class="foot">7 tasks · 11 sessions · 14 courses · 182 applications on this device</p>
+  </div>
+
+  <div class="g">
+    <p class="gl">Instinct</p>
+    <p class="gw">The only thing outside this app that can see or change your plan.</p>
+    <div class="card pair">
+      <div class="r"><i class="dot"></i><span class="k">Paired with Instinct</span><span class="v">On</span></div>
+      <div class="r"><span class="k">Unpair this device<small>Access stops straight away</small></span><span class="ch"></span></div>
+    </div>
+  </div>
+
+  <div class="g quiet">
+    <p class="gl">If something looks wrong</p>
+    <div class="card">
+      <div class="r"><span class="k">Go back to before the last sync</span><span class="ch"></span></div>
+      <div class="r"><span class="k">Bring back notes from before the sync</span><span class="ch"></span></div>
+      <div class="r"><span class="k">Sync from the old app<small>Up to date · 13 Dec 05:49</small></span><span class="ch"></span></div>
+      <div class="r danger"><span class="k">Replace everything<small>Clears this copy and re-copies from your live app</small></span><span class="ch"></span></div>
+    </div>
+  </div>
+
+  <div class="g quiet">
+    <p class="gl">About</p>
+    <div class="card">
+      <div class="r"><span class="k">Page<small>1.19.32 · v134 · 13 Dec 2026</small></span><span class="v">Copy</span></div>
+      <div class="r"><span class="k">Installed app</span><span class="v">not detected</span></div>
+      <div class="r"><span class="k">Wrapper</span><span class="v">none</span></div>
+      <div class="r"><span class="k">Store</span><span class="v">on this device</span></div>
+    </div>
+  </div>
+
+</div></body></html>

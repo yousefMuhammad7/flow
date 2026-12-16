@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings B</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0a0f11;--card:#0f1618;--hair:rgba(255,255,255,.045);--ink:#f1f4f3;--ink2:#9fadaa;--faint:#6f7f7b;--mint:#4ad9ab}
+  html,body{margin:0;background:var(--bg)}
+  .wrap{max-width:390px;margin:0 auto;padding:26px 20px 36px}
+  h1{font:600 23px/1.15 Sora,system-ui,sans-serif;letter-spacing:-.3px;color:var(--ink);margin:0}
+  .sub{margin:7px 0 0;max-width:34ch;font:400 12px/1.55 Sora,system-ui,sans-serif;color:var(--faint)}
+  .g{margin-top:30px}
+  .lab{display:flex;align-items:center;gap:12px;font:600 12px/1 Sora,system-ui,sans-serif;color:var(--mint);letter-spacing:.01em}
+  .lab:after{content:"";flex:1;height:1px;background:var(--hair)}
+  .why{margin:7px 0 0;font:400 11.5px/1.5 Sora,system-ui,sans-serif;color:var(--faint)}
+  .card{margin-top:12px;background:var(--card);border-radius:14px;overflow:hidden}
+  .r{display:flex;align-items:center;gap:12px;padding:13px 15px;border-top:1px solid var(--hair);min-height:46px;box-sizing:border-box}
+  .r:first-child{border-top:0}
+  .k{flex:1;min-width:0;font:400 13.5px/1.25 Sora,system-ui,sans-serif;color:var(--ink)}
+  .k small{display:block;margin-top:3px;font:400 11px/1.35 Sora,system-ui,sans-serif;color:var(--faint)}
+  .v{font:500 12.5px/1 Sora,system-ui,sans-serif;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .v em{font-style:normal;color:var(--faint);font-size:11px;margin-left:3px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--mint);flex:0 0 auto}
+  .ch{width:6px;height:6px;border-right:1.4px solid var(--faint);border-top:1.4px solid var(--faint);transform:rotate(45deg);opacity:.55}
+  .seg{display:inline-flex;gap:14px}
+  .seg button{appearance:none;border:0;background:none;padding:6px 0 7px;font:600 12px/1 Sora,system-ui,sans-serif;color:var(--faint);position:relative}
+  .seg button.on{color:var(--ink)}
+  .seg button.on:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--mint)}
+  .foot{margin:9px 1px 0;font:400 10.5px/1.5 Sora,system-ui,sans-serif;color:var(--faint)}
+  .quiet .lab{color:var(--faint);font-weight:500}
+  .quiet .r{min-height:42px;padding:11px 15px}
+  .quiet .k{font-size:13px;color:var(--ink2)}
+  .danger .k{color:#cf827b}
+</style></head><body><div class="wrap">
+<h1>Settings</h1>
+<p class="sub">Five things you can change, and one thing that can see your plan.</p>
+
+  <div class="g">
+    <div class="lab">How it looks</div>
+    <div class="why">Only this device. Nothing here syncs.</div>
+    <div class="card">
+      <div class="r"><span class="k">Theme</span><span class="seg"><button>Light</button><button class="on">Dark</button><button>Auto</button></span></div>
+      <div class="r"><span class="k">Font</span><span class="seg"><button class="on">Hand</button><button>Clean</button><button>Plain</button></span></div>
+      <div class="r"><span class="k">Text size</span><span class="seg"><button>S</button><button class="on">M</button><button>L</button></span></div>
+    </div>
+  </div>
+
+  <div class="g">
+    <div class="lab">Your focus</div>
+    <div class="why">How long a session runs, and what a good day counts as.</div>
+    <div class="card">
+      <div class="r"><span class="k">Session length</span><span class="v">45<em>min</em></span></div>
+      <div class="r"><span class="k">Daily goal</span><span class="v">120<em>min</em></span></div>
+      <div class="r"><span class="k">Short break</span><span class="v">5<em>min</em></span></div>
+      <div class="r"><span class="k">Long break</span><span class="v">15<em>min</em></span></div>
+      <div class="r"><span class="k">Day starts<small>What still counts as last night</small></span><span class="v">Midnight</span></div>
+      <div class="r"><span class="k">Streak freezes</span><span class="v">2<em>left</em></span></div>
+    </div>
+  </div>
+
+  <div class="g">
+    <div class="lab">Reminders</div>
+    <div class="why">What arrives on your phone, and when.</div>
+    <div class="card">
+      <div class="r state"><i class="dot"></i><span class="k">Notifications on</span><span class="v">Android</span></div>
+      <div class="r"><span class="k">Study item 1</span><span class="v">4:00 PM</span></div>
+      <div class="r"><span class="k">Study item 2</span><span class="v">8:00 PM</span></div>
+      <div class="r"><span class="k">Study item 3</span><span class="v">12:00 AM</span></div>
+      <div class="r"><span class="k">Daily plan</span><span class="v">9:00 PM</span></div>
+      <div class="r"><span class="k">Send a test notification</span><span class="ch"></span></div>
+    </div>
+  </div>
+
+  <div class="g">
+    <div class="lab">Your data</div>
+    <div class="why">Where your plan lives, and how to keep a copy.</div>
+    <div class="card">
+      <div class="r state"><i class="dot"></i><span class="k">Synced with the server</span><span class="v">05:49</span></div>
+      <div class="r"><span class="k">Sync now</span><span class="ch"></span></div>
+      <div class="r"><span class="k">Add another device<small>Shows a link to paste on the other device</small></span><span class="ch"></span></div>
+      <div class="r"><span class="k">Paste a link from another device</span><span class="ch"></span></div>
+      <div class="r"><span class="k">Save a copy<small>A file you can put back later</small></span><span class="ch"></span></div>
+      <div class="r"><span class="k">Put a copy back</span><span class="ch"></span></div>
+    </div>
+    <div class="foot">On this device: 7 tasks · 11 sessions · 14 courses · 182 applications</div>
+  </div>
+
+  <div class="g">
+    <div class="lab">Instinct</div>
+    <div class="why">The only thing outside this app that can see or change your plan.</div>
+    <div class="card">
+      <div class="r state"><i class="dot"></i><span class="k">Paired with Instinct</span><span class="v">On</span></div>
+      <div class="r"><span class="k">Unpair this device<small>Access stops straight away</small></span><span class="ch"></span></div>
+    </div>
+  </div>
+
+  <div class="g quiet">
+    <div class="lab">If something looks wrong</div>
+    <div class="card">
+      <div class="r"><span class="k">Go back to before the last sync</span><span class="ch"></span></div>
+      <div class="r"><span class="k">Bring back notes from before the sync</span><span class="ch"></span></div>
+      <div class="r"><span class="k">Sync from the old app<small>Up to date · 13 Dec 05:49</small></span><span class="ch"></span></div>
+      <div class="r danger"><span class="k">Replace everything<small>Clears this copy and re-copies from your live app</small></span><span class="ch"></span></div>
+    </div>
+  </div>
+
+  <div class="g quiet">
+    <div class="lab">About</div>
+    <div class="card">
+      <div class="r"><span class="k">Page<small>1.19.32 · v134 · 13 Dec 2026</small></span><span class="v">Copy</span></div>
+      <div class="r"><span class="k">Installed app</span><span class="v">not detected</span></div>
+      <div class="r"><span class="k">Wrapper</span><span class="v">none</span></div>
+      <div class="r"><span class="k">Store</span><span class="v">on this device</span></div>
+    </div>
+  </div>
+
+</div></body></html>

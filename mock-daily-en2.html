@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English — daily, bigger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg0:#080d0f; --card:#0c1a15; --card2:#0d1f1a;
+    --ink:#f2f4f3; --ink2:#c8cecb; --muted:#9aa2a0; --faint:#7d8583;
+    --line:#1a2f27; --line2:#234035;
+    --brand:#35cfa2; --brandTint:#10251f; --brandEdge:rgba(53,207,162,.45);
+  }
+  html,body{margin:0;background:var(--bg0);min-height:100%}
+  body:before{content:"";position:fixed;left:0;right:0;top:0;height:640px;pointer-events:none;
+    background:radial-gradient(120% 100% at 50% 0%, #12211b 0%, rgba(18,33,27,0) 72%)}
+  .wrap{position:relative;max-width:390px;margin:0 auto;padding:26px 18px 40px}
+  .date{font:600 12px/1 Sora,system-ui,sans-serif;letter-spacing:.02em;color:var(--brand)}
+  h1{font:600 33px/1.06 Sora,system-ui,sans-serif;letter-spacing:-1px;color:var(--ink);margin:9px 0 0}
+  .sub{margin:9px 0 0;max-width:32ch;font:400 13px/1.55 Sora,system-ui,sans-serif;color:var(--faint)}
+
+  .card{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:22px;
+        box-shadow:0 16px 34px -24px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.035);overflow:hidden}
+  .gl{display:flex;align-items:baseline;gap:10px;margin:30px 2px 0;font:600 17px/1.2 Sora,system-ui,sans-serif;letter-spacing:-.2px;color:var(--ink)}
+  .gl span{margin-left:auto;font:500 12.5px/1 Sora,system-ui,sans-serif;color:var(--faint)}
+  .gw{margin:5px 2px 0;font:400 12.5px/1.5 Sora,system-ui,sans-serif;color:var(--faint)}
+
+  .prog{display:flex;align-items:center;padding:16px 18px 10px}
+  .prog b{font:600 15px/1 Sora,system-ui,sans-serif;color:var(--ink)}
+  .prog span{margin-left:auto;font:600 15px/1 Sora,system-ui,sans-serif;color:var(--brand);font-variant-numeric:tabular-nums}
+  .track{height:6px;margin:0 18px 16px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden}
+  .track i{display:block;height:100%;width:11%;border-radius:6px;background:var(--brand)}
+
+  /* one entry, closed */
+  .e{display:flex;align-items:center;gap:12px;padding:16px 18px;position:relative}
+  .e + .e:before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:var(--line)}
+  .e .t{flex:1;min-width:0;font:600 17px/1.2 Sora,system-ui,sans-serif;letter-spacing:-.2px;color:var(--ink)}
+  .e .n{font:500 11.5px/1 Sora,system-ui,sans-serif;color:var(--faint);font-variant-numeric:tabular-nums}
+  .e .ch{width:14px;height:14px;opacity:.4}
+
+  /* one entry, open */
+  .e.open{display:block;padding:19px 18px 18px;background:rgba(53,207,162,.035)}
+  .e.open .t{font-size:21px;color:var(--ink)}
+  .ar{margin:8px 0 0;font:500 15px/1.6 'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif;color:var(--ink2);direction:rtl;text-align:right}
+  .ex{margin:13px 0 0;padding-left:11px;border-left:2px solid var(--brandEdge);font:400 13px/1.6 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .ex b{color:var(--ink);font-weight:600}
+  .acts{display:flex;gap:10px;margin-top:15px}
+  .acts button{appearance:none;border:0;flex:1;padding:12px 0;border-radius:12px;font:600 13px/1 Sora,system-ui,sans-serif}
+  .acts .yes{background:var(--brandTint);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brandEdge)}
+  .acts .no{background:rgba(255,255,255,.05);color:var(--faint)}
+
+  /* review rows */
+  .rv{display:flex;align-items:center;gap:12px;padding:14px 18px;position:relative}
+  .rv + .rv:before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:var(--line)}
+  .rv .t{flex:1;font:500 15px/1.2 Sora,system-ui,sans-serif;color:var(--ink)}
+  .rv .n{font:500 12px/1 Sora,system-ui,sans-serif;color:var(--faint);font-variant-numeric:tabular-nums}
+  .rv.open{background:rgba(53,207,162,.05)}
+  .rv.open .t{color:var(--brand)}
+  .rv.open .a{font:400 13.5px/1.5 'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif;color:var(--ink2);direction:rtl;text-align:right;margin:6px 0 0}
+  .start{display:flex;align-items:center;gap:12px;padding:16px 18px;border-top:1px solid var(--line)}
+  .start b{font:600 15px/1 Sora,system-ui,sans-serif;color:var(--ink)}
+  .start small{display:block;margin-top:4px;font:400 12.5px/1.4 Sora,system-ui,sans-serif;color:var(--faint)}
+  .start .go{margin-left:auto;padding:12px 20px;border-radius:14px;background:var(--brand);color:#062018;font:600 13.5px/1 Sora,system-ui,sans-serif;border:0}
+  .foot{margin:26px 2px 0;font:400 11.5px/1.5 Sora,system-ui,sans-serif;color:var(--faint)}
+</style></head>
+<body><div class="wrap">
+
+  <p class="date">Sunday 13 December</p>
+  <h1>English</h1>
+  <p class="sub">Ten new today, eight to review. About twelve minutes, out loud.</p>
+
+  <div class="card">
+    <div class="prog"><b>Today</b><span>2 of 18</span></div>
+    <div class="track"><i></i></div>
+  </div>
+
+  <p class="gl">Words<span>6</span></p>
+  <p class="gw">Six single words from your sessions, each with the sentence you would actually say.</p>
+  <div class="card">
+    <div class="e open">
+      <div class="t">gaze</div>
+      <p class="ar">يُحدّق · يطيل النظر</p>
+      <p class="ex">I sat on the <b>roof</b> with my coffee and <b>gazed</b> at the street for ten minutes.</p>
+      <div class="acts"><button class="yes">Knew it</button><button class="no">Again</button></div>
+    </div>
+    <div class="e"><span class="t">soreness</span><span class="n">2</span><svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></div>
+    <div class="e"><span class="t">vacancy</span><span class="n">3</span><svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></div>
+    <div class="e"><span class="t">breach</span><span class="n">4</span><svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></div>
+    <div class="e"><span class="t">glow</span><span class="n">5</span><svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></div>
+    <div class="e"><span class="t">calm</span><span class="n">6</span><svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></div>
+  </div>
+
+  <p class="gl">Expressions<span>4</span></p>
+  <p class="gw">Whole phrases you already reached for, so they come out as one piece.</p>
+  <div class="card">
+    <div class="e open">
+      <div class="t">least privilege</div>
+      <p class="ar">أقل صلاحيات ممكنة</p>
+      <p class="ex">At work, <b>least privilege</b> means the support account can read but not change.</p>
+      <div class="acts"><button class="yes">Knew it</button><button class="no">Again</button></div>
+    </div>
+    <div class="e"><span class="t">lateral movement</span><span class="n">2</span><svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></div>
+    <div class="e"><span class="t">warm up</span><span class="n">3</span><svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></div>
+    <div class="e"><span class="t">apply for</span><span class="n">4</span><svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></div>
+  </div>
+
+  <p class="gl">Review<span>8</span></p>
+  <p class="gw">Older words, newest first. Say each one out loud before you check it.</p>
+  <div class="card">
+    <div class="rv open">
+      <div style="flex:1"><div class="t">crescent</div><p class="a">الهلال</p></div>
+      <span class="n">1 of 8</span>
+    </div>
+    <div class="rv"><span class="t">empty</span><span class="n">2 of 8</span></div>
+    <div class="rv"><span class="t">tiny</span><span class="n">3 of 8</span></div>
+    <div class="rv"><span class="t">admire</span><span class="n">4 of 8</span></div>
+    <div class="rv"><span class="t">rep</span><span class="n">5 of 8</span></div>
+    <div class="rv"><span class="t">resume</span><span class="n">6 of 8</span></div>
+    <div class="rv"><span class="t">bypass</span><span class="n">7 of 8</span></div>
+    <div class="rv"><span class="t">segmentation</span><span class="n">8 of 8</span></div>
+    <div class="start">
+      <span><b>Start review</b><small>Eight words, about four minutes</small></span>
+      <button class="go">Start</button>
+    </div>
+  </div>
+
+  <p class="foot">Everything here comes from your own sessions and the mistakes you made in them. No dictionary words.</p>
+
+</div></body></html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English minute</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg0:#080d0f;--card:#0c1a15;--card2:#0a1512;--ink:#f2f4f3;--ink2:#c8cecb;--muted:#9aa2a0;--faint:#7d8583;
+        --line:#1a2f27;--brand:#35cfa2;--brandTint:#10251f;--brandEdge:rgba(53,207,162,.45)}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg0);height:844px;overflow:hidden}
+  body:before{content:"";position:fixed;left:0;right:0;top:0;height:560px;pointer-events:none;
+    background:radial-gradient(120% 100% at 50% 0%, #12211b 0%, rgba(18,33,27,0) 72%)}
+  .wrap{position:relative;max-width:390px;margin:0 auto;padding:26px 22px 0;height:844px}
+  .date{font:600 12px/1 Sora,system-ui,sans-serif;color:var(--brand)}
+  h1{font:600 32px/1.06 Sora,system-ui,sans-serif;letter-spacing:-1px;color:var(--ink);margin:10px 0 0}
+  .sub{margin:10px 0 0;max-width:30ch;font:400 13px/1.6 Sora,system-ui,sans-serif;color:var(--faint)}
+  .gl{display:flex;align-items:baseline;gap:10px;margin:34px 2px 0;font:600 17px/1.2 Sora,system-ui,sans-serif;letter-spacing:-.2px;color:var(--ink)}
+  .gl span{margin-left:auto;font:600 13px/1 Sora,system-ui,sans-serif;color:var(--brand);font-variant-numeric:tabular-nums}
+  .gw{margin:7px 2px 0;font:400 12.5px/1.55 Sora,system-ui,sans-serif;color:var(--faint)}
+  .card{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:24px;
+        box-shadow:0 18px 40px -28px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.035);overflow:hidden}
+  .w{padding:14px 18px 13px;position:relative}
+  .w + .w:before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:rgba(26,47,39,.75)}
+  .wt{display:flex;align-items:baseline;gap:10px}
+  .ww{font:600 15.5px/1.25 Sora,system-ui,sans-serif;letter-spacing:-.15px;color:var(--ink)}
+  .wl{margin-left:auto;font:600 9.5px/1 Sora,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+  .wa{margin:6px 0 0;font:500 14px/1.55 'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif;color:var(--ink2);direction:rtl;text-align:right}
+  .we{margin:6px 0 0;font:400 11.5px/1.4 Sora,system-ui,sans-serif;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .more{padding:15px 18px;text-align:center;font:600 12px/1 Sora,system-ui,sans-serif;color:var(--faint);border-top:1px solid var(--line)}
+  /* deck */
+  .lesson{display:flex;align-items:flex-start;gap:12px;margin:16px 0 16px}
+  .lesson .wk{font:600 12px/1 Sora,system-ui,sans-serif;color:var(--brand)}
+  .lesson .th{margin:9px 0 0;font:600 22px/1.2 Sora,system-ui,sans-serif;letter-spacing:-.5px;color:var(--ink)}
+  .ring{position:relative;width:46px;height:46px;flex:0 0 auto;margin-left:auto}
+  .ring svg{width:46px;height:46px;transform:rotate(-90deg)}
+  .ring .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 12px/1 Sora,system-ui,sans-serif;color:var(--ink)}
+  .stack{position:relative;padding-bottom:20px}
+  .ghost{position:absolute;left:18px;right:18px;height:40px;border-radius:20px;background:var(--card2);border:1px solid var(--line)}
+  .ghost.g1{top:calc(100% - 34px);opacity:.5}
+  .ghost.g2{top:calc(100% - 26px);left:32px;right:32px;opacity:.22}
+  .c{position:relative;border-radius:24px;background:var(--card);border:1px solid var(--line);
+     box-shadow:0 22px 50px -28px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.04);padding:22px 20px 18px}
+  .kind{font:600 10.5px/1 Sora,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--brand);opacity:.9}
+  .hero{margin:13px 0 0;font:600 36px/1.06 Sora,system-ui,sans-serif;letter-spacing:-1.3px;color:var(--ink)}
+  .ipa{margin:9px 0 0;font:400 12.5px/1 Sora,system-ui,sans-serif;color:var(--faint)}
+  .when{margin:13px 0 0;font:400 13.5px/1.55 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .lbl{margin:16px 0 0;font:600 10px/1 Sora,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+  .ar{margin:8px 0 0;font:500 19px/1.6 'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif;color:var(--ink);direction:rtl;text-align:right}
+  .ex{margin:9px 0 0;padding-left:12px;border-left:2px solid var(--brandEdge);font:400 13.5px/1.6 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .ex b{color:var(--ink);font-weight:600}
+  .warn{margin:8px 0 0;font:400 13px/1.55 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .warn b{color:var(--ink);font-weight:600}
+  .say{display:flex;align-items:center;gap:12px;margin:17px 0 0;padding:13px 15px;border-radius:15px;background:var(--brandTint);border:1px solid var(--brandEdge)}
+  .say .mic{width:32px;height:32px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .say .mic svg{width:16px;height:16px;color:#062018}
+  .say b{font:600 13.5px/1.2 Sora,system-ui,sans-serif;color:var(--ink)}
+  .say small{display:block;margin-top:3px;font:400 11.5px/1.4 Sora,system-ui,sans-serif;color:var(--faint)}
+  .acts{display:flex;gap:10px;margin-top:14px}
+  .acts button{appearance:none;border:0;flex:1;padding:13px 0;border-radius:13px;font:600 13px/1 Sora,system-ui,sans-serif}
+  .acts .yes{background:var(--brandTint);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brandEdge)}
+  .acts .no{background:rgba(255,255,255,.05);color:var(--faint)}
+  .next{margin:13px 0 0;display:flex;align-items:center;justify-content:center;gap:8px;font:600 13px/1 Sora,system-ui,sans-serif;color:var(--ink2)}
+  /* minute */
+  .sp{padding:24px 22px 22px}
+  .sp .h{margin:13px 0 0;font:600 27px/1.14 Sora,system-ui,sans-serif;letter-spacing:-.8px;color:var(--ink)}
+  .sp .p{margin:13px 0 0;font:400 13.5px/1.7 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .sp .use{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+  .sp .use span{padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.05);font:500 12px/1 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .sp .rec{display:flex;align-items:center;gap:14px;margin:22px 0 0;padding:16px;border-radius:18px;background:var(--brandTint);border:1px solid var(--brandEdge)}
+  .sp .mic{width:46px;height:46px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .sp .mic svg{width:20px;height:20px;color:#062018}
+  .sp .rec b{font:600 15px/1.2 Sora,system-ui,sans-serif;color:var(--ink)}
+  .sp .rec small{display:block;margin-top:4px;font:400 12.5px/1.4 Sora,system-ui,sans-serif;color:var(--faint)}
+  .sp .done{margin:16px 0 0;font:400 12px/1.5 Sora,system-ui,sans-serif;color:var(--faint)}
+</style></head><body><div class="wrap">
+  <p class="date">Minute · 60 seconds</p>
+  <h1>Now say it</h1>
+  <p class="sub">The last step of the day, and the only one that counts.</p>
+  <div class="card" style="margin-top:30px">
+    <div class="sp">
+      <div class="kind">One minute, out loud</div>
+      <p class="p">The job you applied for last week. What the vacancy asked for, why you are a strong fit, and what you will follow up on tomorrow.</p>
+      <p class="lbl">Use these</p>
+      <div class="use"><span>follow up</span><span>go through</span><span>a strong fit for</span><span>however</span></div>
+      <div class="rec">
+        <div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></div>
+        <span><b>Record your minute</b><small>Listen back before you keep it</small></span>
+      </div>
+      <p class="done">The day counts when the minute is recorded, not when the words are read.</p>
+    </div>
+  </div>
+</div></body></html>

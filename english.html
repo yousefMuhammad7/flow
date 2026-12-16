@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070c0e">
+<title>English</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg0:#070c0e; --ink:#f2f4f3; --ink2:#c8cecb; --muted:#9aa2a0; --faint:#7d8583;
+  --brand:#35cfa2; --warm:#d9a24a;
+  --rule:rgba(255,255,255,.09); --brandRule:rgba(53,207,162,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg0);overscroll-behavior:none}
+body{font-family:Sora,system-ui,sans-serif;color:var(--ink)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(70% 45% at 50% 34%, #12241d 0%, rgba(18,36,29,0) 70%)}
+.app{position:relative;min-height:100dvh;max-width:430px;margin:0 auto;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 26px) 28px calc(env(safe-area-inset-bottom) + 22px)}
+@media (min-width:520px){.app{max-width:420px;padding-left:30px;padding-right:30px}}
+
+/* ---- tabs ---- */
+.tabs{display:flex;gap:19px;margin:2px 0 0;flex:0 0 auto}
+.card .senses{display:inline-block;width:auto;text-align:left;margin:0 auto}
+.tab{position:relative;font:500 13.5px/1 Sora,system-ui,sans-serif;color:var(--faint);padding:0 0 9px;background:none;border:0;cursor:pointer}
+.tab.on{font-weight:600;color:var(--ink)}
+.tab.on:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--brand)}
+
+/* ---- section marks ---- */
+.lbl{font:600 10px/1 Sora,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--brand);opacity:.85;margin:0}
+.lbl.g{color:var(--faint);opacity:1}
+
+/* ---- screens ---- */
+#stage{flex:1;display:flex;flex-direction:column;position:relative;min-height:0}
+.sc{display:none;flex:1;flex-direction:column;min-height:0}
+.sc.on{display:flex;animation:in .16s ease-out both}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sc.on{animation:none}*{transition:none!important}}
+
+.stage{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;position:relative}
+.stageL{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;position:relative}
+.stageT{flex:1;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;text-align:left;position:relative;padding-top:26px}
+
+/* ---- type scale ---- */
+.d1{margin:18px 0 0;font:600 54px/1.04 Sora,system-ui,sans-serif;letter-spacing:-2px;color:var(--ink)}
+.h1{margin:0;font:600 42px/1.05 Sora,system-ui,sans-serif;letter-spacing:-1.6px;color:var(--ink)}
+.h2{margin:0;font:600 27px/1.15 Sora,system-ui,sans-serif;letter-spacing:-.7px;color:var(--ink)}
+.bd{margin:0;font:400 17px/1.75 Sora,system-ui,sans-serif;color:var(--ink2)}
+.bd b{color:var(--ink);font-weight:600}
+.bd2{margin:0;font:400 14.5px/1.6 Sora,system-ui,sans-serif;color:var(--ink2)}
+.bd2 b{color:var(--ink);font-weight:600}
+.sm{margin:0;font:400 12.5px/1.5 Sora,system-ui,sans-serif;color:var(--muted)}
+.ar{margin:0;font:500 20px/1.7 'Cairo','Noto Naskh Arabic',sans-serif;color:var(--ink);direction:rtl;text-align:right}
+.ipa{font:400 12.5px/1 Sora,system-ui,sans-serif;color:var(--faint);margin:10px 0 0}
+.warm{color:var(--warm);border-bottom:1.5px solid rgba(217,162,74,.5);padding-bottom:1px}
+.counts{font:500 11px/1 Sora,system-ui,sans-serif;color:var(--faint);letter-spacing:.04em;font-variant-numeric:tabular-nums;margin:0}
+.pct{margin:0;font:600 76px/1 Sora,system-ui,sans-serif;letter-spacing:-3px;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* ---- bottom ---- */
+.bottom{padding-top:10px;position:relative;flex:0 0 auto;min-height:26px}
+.cnt{text-align:center;font:600 11.5px/1 Sora,system-ui,sans-serif;letter-spacing:.04em;color:var(--faint);font-variant-numeric:tabular-nums}
+.aside{position:absolute;right:0;bottom:0;font:500 11px/1 Sora,system-ui,sans-serif;color:var(--faint);background:none;border:0;cursor:pointer}
+.dots{display:flex;justify-content:center;gap:5px;margin:0 0 12px}
+.dots i{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.16)}
+.dots i.done{background:rgba(53,207,162,.45)}
+.dots i.now{width:14px;border-radius:3px;background:var(--brand)}
+
+/* ---- rows ---- */
+.rows{width:100%;margin:8px 0 0}
+.row{display:flex;align-items:baseline;gap:14px;padding:26px 0;border-bottom:1px solid var(--rule);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;cursor:pointer;font-family:inherit}
+.row:last-child{border-bottom:0}
+.row .w{font:400 14.5px/1.45 Sora,system-ui,sans-serif;color:var(--ink2);max-width:17em}
+.row .w b{color:var(--ink);font-weight:600}
+.row .a{font:500 14.5px/1.4 'Cairo','Noto Naskh Arabic',sans-serif;color:var(--muted);direction:rtl;margin-left:auto}
+.row .plus{font:500 15px/1 Sora,sans-serif;color:var(--brand);margin-left:auto}
+.row .n{font:600 13px/1 Sora,sans-serif;color:var(--faint);font-variant-numeric:tabular-nums;margin-left:auto}
+.row .k{font:500 15px/1.3 Sora,system-ui,sans-serif;color:var(--ink)}
+.row .d{font:400 12.5px/1.3 Sora,system-ui,sans-serif;color:var(--faint);margin-left:auto;text-align:right}
+.row .next{font:600 10px/1 Sora,system-ui,sans-serif;color:var(--brand);margin-left:auto;letter-spacing:.14em;text-transform:uppercase}
+
+/* ---- actions ---- */
+.go{font:600 14px/1 Sora,system-ui,sans-serif;color:var(--brand);background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
+.go2{font:500 14px/1 Sora,system-ui,sans-serif;color:var(--faint);background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
+.acts{display:flex;align-items:center;gap:26px;margin:28px 0 0;flex-wrap:wrap}
+.back{display:flex;align-items:center;gap:7px;font:500 13px/1 Sora,system-ui,sans-serif;color:var(--warm);margin:22px 0 20px;background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
+.back svg{width:14px;height:14px}
+
+/* ---- field ---- */
+.field{display:flex;align-items:center;gap:9px;padding:0 0 11px;border-bottom:1px solid var(--brandRule);margin:22px 0 0;width:100%}
+.field input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--ink);font:500 19px/1.4 Sora,system-ui,sans-serif;padding:0;letter-spacing:-.3px}
+.field input::placeholder{color:var(--faint);font-weight:400;font-size:16px}
+.field .caret{width:1.5px;height:20px;background:var(--brand);flex:0 0 auto}
+.field.ta{align-items:flex-start}
+.field textarea{flex:1;min-width:0;background:none;border:0;outline:none;resize:none;overflow:hidden;color:var(--ink);font:500 16px/1.55 Sora,system-ui,sans-serif;padding:0;margin:0;height:50px}
+.field .clr{background:none;border:0;padding:0;margin-left:auto;font:400 18px/1 Sora,sans-serif;color:var(--faint);cursor:pointer}
+
+/* ---- senses ---- */
+.senses{margin:6px 0 0;width:100%}
+.sense{display:flex;align-items:baseline;gap:12px;padding:6px 0}
+.sense .i{font:600 11px/1 Sora,sans-serif;color:var(--faint);font-variant-numeric:tabular-nums;width:12px}
+.sense .t{font:500 18px/1.6 'Cairo','Noto Naskh Arabic',sans-serif;color:var(--ink);direction:rtl}
+
+/* ---- filters ---- */
+.filters{display:flex;gap:18px;margin:22px 0 0}
+.fl{position:relative;font:500 12.5px/1 Sora,system-ui,sans-serif;color:var(--faint);padding:0 0 7px;background:none;border:0;cursor:pointer;font-family:inherit}
+.fl.on{font-weight:600;color:var(--ink)}
+.fl.on:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--brand)}
+
+/* ---- play / record ---- */
+.play{display:flex;align-items:center;gap:14px}
+.play .disc{width:44px;height:44px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#062018;box-shadow:0 0 26px rgba(53,207,162,.3);border:0;cursor:pointer}
+.play .disc svg{width:18px;height:18px}
+.play .sp{font:500 13px/1 Sora,system-ui,sans-serif;color:var(--faint)}
+.wave{display:flex;align-items:center;gap:3px;height:40px;margin:26px 0 0}
+.wave i{width:3px;border-radius:2px;background:var(--brand)}
+.rec{display:flex;align-items:center;gap:9px;margin:14px 0 0}
+.rec .dot{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 12px rgba(53,207,162,.7)}
+.rec .tm{font:500 12.5px/1 Sora,system-ui,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
+.stop{display:flex;align-items:center;gap:12px;margin:24px 0 0}
+.stop .disc{width:50px;height:50px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(53,207,162,.3);border:0;cursor:pointer}
+.stop .disc span{width:13px;height:13px;border-radius:3px;background:#062018;display:block}
+.stop em{font:500 12.5px/1 Sora,system-ui,sans-serif;color:var(--faint);font-style:normal}
+</style>
+<style>
+/* ---- the card: drag + marks ---- */
+.cardwrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;touch-action:pan-y;user-select:none}
+.card{position:relative;width:100%;text-align:center;will-change:transform}
+.card.gone{transition:transform .18s ease-out,opacity .18s ease-out}
+.mark{position:absolute;top:50%;transform:translateY(-50%);font:600 10px/1 Sora,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:0;transition:opacity .1s linear}
+.mark.yes{left:0;color:var(--brand)}
+.mark.no{right:0;color:var(--warm)}
+.turn{font:500 11px/1 Sora,system-ui,sans-serif;color:var(--faint);letter-spacing:.02em}
+/* ---- meter: the one bar in the app, used for speech only ---- */
+.meter{display:flex;align-items:baseline;gap:22px;margin:26px 0 0}
+.meter div{display:flex;flex-direction:column;gap:7px}
+.meter b{font:600 30px/1 Sora,system-ui,sans-serif;letter-spacing:-1px;color:var(--ink);font-variant-numeric:tabular-nums}
+.meter span{font:600 9.5px/1 Sora,system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--faint)}
+.diff{margin:14px 0 0;max-width:21em;font:400 15px/1.7 Sora,system-ui,sans-serif;color:var(--ink2)}
+.diff s{color:var(--warm);text-decoration-thickness:1.5px;text-decoration-color:rgba(217,162,74,.6)}
+.diff u{color:var(--brand);text-decoration:none;border-bottom:1.5px solid rgba(53,207,162,.5)}
+.ladder{margin:10px 0 0;width:100%}
+.step{display:flex;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.step:last-child{border-bottom:0}
+.step .n{font:600 11px/1 Sora,sans-serif;color:var(--faint);width:16px;font-variant-numeric:tabular-nums}
+.step .t{font:400 14px/1.4 Sora,system-ui,sans-serif;color:var(--faint)}
+.step.done .n{color:var(--brand)}
+.step.done .t{color:var(--ink2)}
+.step.now .t{color:var(--ink);font-weight:500}
+.step.now .n{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-go="today">Today</button>
+    <button class="tab" data-go="practice">Practice</button>
+    <button class="tab" data-go="library">Library</button>
+    <button class="tab" data-go="lookup">Look up</button>
+  </nav>
+  <div id="stage">
+    <!-- ============ TODAY ============ -->
+    <section class="sc on" id="s-today" data-tab="today">
+      <div class="stageT" style="padding-top:20px">
+        <div class="rows" style="margin-top:0">
+          <button class="row" data-go="card"><span class="k">Cards</span><span class="next">Next</span></button>
+          <button class="row" data-go="dictation"><span class="k">Dictation</span><span class="d">3 sentences</span></button>
+          <button class="row" data-go="reading"><span class="k">Reading</span><span class="d">2 texts</span></button>
+          <button class="row" data-go="rewrite"><span class="k">Rewrite</span><span class="d">1 sentence</span></button>
+          <button class="row" data-go="sayit"><span class="k">Say it</span><span class="d">2 rounds</span></button>
+          <button class="row" data-go="grammar"><span class="k">Grammar</span><span class="d">1 error to fix</span></button>
+        </div>
+      </div>
+      <div class="bottom">
+        <div class="cnt">6 things · about 14 minutes</div>
+        <div class="cnt" style="margin-top:9px;font-weight:500;letter-spacing:.02em;opacity:.62">tap one to begin</div>
+      </div>
+    </section>
+
+    <!-- ============ PRACTICE ============ -->
+    <section class="sc" id="s-practice" data-tab="practice">
+      <div class="stageT">
+        <div class="h2">Practice</div>
+        <p class="counts" style="margin:12px 0 0">whatever you want more of</p>
+        <div class="rows" style="margin-top:20px">
+          <button class="row" data-go="card"><span class="k">Cards</span><span class="d">20 due</span></button>
+          <button class="row" data-go="dictation"><span class="k">Dictation</span><span class="d">3 waiting · 3 speeds</span></button>
+          <button class="row" data-go="reading"><span class="k">Reading</span><span class="d">2 texts · 94% and 91%</span></button>
+          <button class="row" data-go="rewrite"><span class="k">Rewrite</span><span class="d">1 waiting</span></button>
+          <button class="row" data-go="sayit"><span class="k">Say it</span><span class="d">4/3/2 · 2 rounds</span></button>
+          <button class="row" data-go="grammar"><span class="k">Grammar</span><span class="d">1 error · 4 of 10 structures</span></button>
+        </div>
+      </div>
+      <div class="bottom"><div class="cnt">tap one to practise it on its own</div></div>
+    </section>
+
+    <!-- ============ LIBRARY ============ -->
+    <section class="sc" id="s-library" data-tab="library">
+      <div class="stageT" style="padding-top:18px">
+        <div class="field" style="margin-top:0">
+          <input id="q" type="text" inputmode="search" placeholder="Search your bank" autocomplete="off">
+          <span class="clr" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>
+        </div>
+        <div class="h2" style="margin:24px 0 0">214 in your bank</div>
+        <p class="counts" style="margin:12px 0 0">38 due · 96 known</p>
+        <div class="filters"><button class="fl on">All</button><button class="fl">Words</button><button class="fl">Expressions</button><button class="fl">Pieces</button></div>
+        <div class="rows">
+          <button class="row" data-go="lookup"><span class="w">borrow</span><span class="a">يستلف</span></button>
+          <button class="row" data-go="lookup"><span class="w">follow up</span><span class="a">يتابع</span></button>
+          <button class="row" data-go="lookup"><span class="w">however</span><span class="a">لكن</span></button>
+          <button class="row" data-go="reading"><span class="w">Let me <b>go through</b> your CV first.</span><span class="n">86%</span></button>
+        </div>
+      </div>
+      <div class="bottom"><div class="cnt">tap a word to open it</div></div>
+    </section>
+
+    <!-- ============ LOOK UP: a word ============ -->
+    <section class="sc" id="s-lookup" data-tab="lookup">
+      <div class="stageT" style="padding-top:18px">
+        <div class="field" style="margin-top:0">
+          <input id="q2" type="text" placeholder="Type a word" value="borrow" autocomplete="off" spellcheck="false">
+          <span class="clr" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>
+        </div>
+        <div class="h1" style="margin:28px 0 0">borrow</div>
+        <p class="ipa">verb · /ˈbɒr.əʊ/ · BOR-oh</p>
+        <p class="lbl" style="margin:26px 0 0">Meaning</p>
+        <div class="senses">
+          <div class="sense"><span class="i">1</span><span class="t">يستلف</span></div>
+          <div class="sense"><span class="i">2</span><span class="t">يستعير</span></div>
+        </div>
+        <p class="lbl" style="margin:22px 0 0">Your sentence</p>
+        <p class="bd2" style="margin:10px 0 0;max-width:20em">Can I <b>borrow</b> your charger for ten minutes?</p>
+        <div class="acts"><button class="go" data-go="add">Add this sense</button><button class="go2" data-speak="borrow">Hear it</button></div>
+        <div class="acts" style="margin-top:20px"><button class="go2" data-go="sentence">Looking up a whole sentence?</button></div>
+      </div>
+    </section>
+
+    <!-- ============ LOOK UP: a sentence ============ -->
+    <section class="sc" id="s-sentence" data-tab="lookup">
+      <button class="back" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg>Back</button>
+      <div class="stageT" style="padding-top:0">
+        <div class="field ta" style="margin-top:0">
+          <textarea rows="2" autocomplete="off" spellcheck="false">Can I borrow your charger for ten minutes?</textarea>
+          <span class="clr" aria-hidden="true">×</span>
+        </div>
+        <p class="lbl g" style="margin:24px 0 0">Arabic</p>
+        <p class="ar" style="margin:10px 0 0;align-self:flex-end;max-width:18em">هل يمكنني أن أستلف الشاحن عشر دقائق؟</p>
+        <p class="lbl" style="margin:28px 0 0">Not in your bank</p>
+        <div class="rows">
+          <button class="row" data-go="add"><span class="w">borrow</span><span class="a">يستلف</span><span class="plus">+</span></button>
+          <button class="row" data-go="add"><span class="w">charger</span><span class="a">الشاحن</span><span class="plus">+</span></button>
+        </div>
+        <p class="sm" style="margin:18px 0 0;color:var(--faint)">Tap a word to add it with this sentence</p>
+      </div>
+    </section>
+
+    <!-- ============ ADD ============ -->
+    <section class="sc" id="s-add" data-tab="lookup">
+      <button class="back" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg>Back</button>
+      <div class="stageT" style="padding-top:0">
+        <p class="lbl">Add</p>
+        <div class="h1" style="margin:14px 0 0">borrow</div>
+        <p class="sm" style="margin:12px 0 0;color:var(--faint)">from a sentence you were reading</p>
+        <p class="lbl g" style="margin:28px 0 0">Your sentence</p>
+        <p class="bd2" style="margin:10px 0 0;max-width:20em">Can I <b>borrow</b> your charger for ten minutes?</p>
+        <p class="lbl g" style="margin:26px 0 0">Filled for you</p>
+        <div class="rows">
+          <div class="row" style="cursor:default"><span class="w">meaning</span><span class="a">يستلف</span></div>
+          <div class="row" style="cursor:default"><span class="w">say it</span><span class="a" style="color:var(--faint);font-family:Sora;direction:ltr">BOR-oh</span></div>
+        </div>
+        <div class="acts"><button class="go" data-go="today">Add to Today</button><button class="go2" data-go="sentence">Change the sentence</button></div>
+      </div>
+    </section>
+    <!-- ============ CARD ============ -->
+    <section class="sc" id="s-card" data-tab="today">
+      <div class="cardwrap" id="wrap">
+        <span class="mark yes" id="mark-yes">Known</span>
+        <span class="mark no" id="mark-no">Not yet</span>
+        <div class="card" id="card">
+          <p class="counts" id="c-count">12 due · 8 new</p>
+          <p class="lbl" id="c-tag" style="margin:26px 0 0">Everyday</p>
+          <div class="d1" id="c-word">borrow</div>
+          <div id="c-body"></div>
+        </div>
+      </div>
+      <div class="bottom">
+        <div class="dots" id="c-dots"></div>
+        <div class="cnt" id="c-n">3 of 20</div>
+        <button class="aside" data-go="today">End</button>
+      </div>
+    </section>
+
+    <!-- ============ DICTATION ============ -->
+    <section class="sc" id="s-dictation" data-tab="today">
+      <div class="stageL">
+        <p class="lbl">Dictation · 1 of 3</p>
+        <div class="play" style="margin:20px 0 0">
+          <button class="disc" data-speak="I sent my CV last week and I am still waiting to hear back." data-rate="1" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+          <button class="go" data-speak="I sent my CV last week and I am still waiting to hear back." data-rate="1">Play</button>
+          <button class="go2" data-speak="I sent my CV last week and I am still waiting to hear back." data-rate="0.65">Slower</button>
+        </div>
+        <div class="field" style="margin-top:36px">
+          <input id="d-in" type="text" placeholder="Type what you hear" autocomplete="off" spellcheck="false">
+          <span class="caret"></span>
+        </div>
+        <p class="sm" style="margin:14px 0 0;color:var(--faint)">Tap Check when you have it</p>
+        <div class="acts"><button class="go" data-go="dictation2">Check</button><button class="go2" data-speak="I sent my CV last week and I am still waiting to hear back." data-rate="1">Replay</button></div>
+      </div>
+      <div class="bottom"><div class="cnt">1 of 3</div><button class="aside" data-go="today">End</button></div>
+    </section>
+
+    <!-- ============ DICTATION: result ============ -->
+    <section class="sc" id="s-dictation2" data-tab="today">
+      <button class="back" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg>Back</button>
+      <div class="stageL" style="justify-content:flex-start">
+        <p class="lbl">Dictation · 1 of 3 · 4 of 5 words</p>
+        <p class="bd" style="margin:22px 0 0;max-width:19em">I sent my CV last week and I am still <u>waiting to hear back</u>.</p>
+        <p class="sm" style="margin:18px 0 0;color:var(--faint)">You wrote “I am still” and stopped there.</p>
+        <div class="acts"><button class="go" data-go="dictation3">Next</button><button class="go2" data-speak="I sent my CV last week and I am still waiting to hear back." data-rate="0.65">Hear it slower</button></div>
+      </div>
+      <div class="bottom"><div class="cnt">1 of 3</div><button class="aside" data-go="today">End</button></div>
+    </section>
+
+    <!-- ============ DICTATION: speed ladder ============ -->
+    <section class="sc" id="s-dictation3" data-tab="today">
+      <button class="back" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg>Back</button>
+      <div class="stageL" style="justify-content:flex-start">
+        <p class="lbl">Dictation · 2 of 3</p>
+        <p class="bd2" style="margin:14px 0 0;max-width:20em;color:var(--faint)">Same sentence, three speeds. You clear it at the speed you can still write.</p>
+        <div class="play" style="margin:26px 0 0">
+          <button class="disc" data-speak="I sent my CV last week and I am still waiting to hear back." data-rate="0.65" aria-label="Play slower"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+          <button class="go" data-speak="I sent my CV last week and I am still waiting to hear back." data-rate="0.65">Slow</button>
+          <button class="go2" data-speak="I sent my CV last week and I am still waiting to hear back." data-rate="0.9">Normal</button>
+          <button class="go2" data-speak="I sent my CV last week and I am still waiting to hear back." data-rate="1.15">Fast</button>
+        </div>
+        <div class="ladder">
+          <div class="step done"><span class="n">01</span><span class="t">Slow, one sentence</span></div>
+          <div class="step done"><span class="n">02</span><span class="t">Normal, one sentence</span></div>
+          <div class="step now"><span class="n">03</span><span class="t">Fast, one sentence</span></div>
+          <div class="step"><span class="n">04</span><span class="t">Two sentences together</span></div>
+        </div>
+      </div>
+      <div class="bottom"><div class="cnt">2 of 3</div><button class="aside" data-go="today">End</button></div>
+    </section>
+
+    <!-- ============ READING: coverage ============ -->
+    <section class="sc" id="s-reading" data-tab="library">
+      <button class="back" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg>Back</button>
+      <div class="stageT" style="padding-top:0">
+        <p class="lbl g">Text · 412 words</p>
+        <p class="pct" style="margin:12px 0 0">94%</p>
+        <p class="sm" style="margin:8px 0 0;color:var(--faint)">of this text you already know</p>
+        <p class="bd2" style="margin:24px 0 0;max-width:20em">Analysts in a <span class="warm">triage</span> queue decide which alerts deserve attention first, and they <span class="warm">escalate</span> only what survives that filter.</p>
+        <p class="lbl" style="margin:22px 0 0">Not in your bank</p>
+        <div class="rows">
+          <button class="row" data-go="add"><span class="w">triage</span><span class="a">فرز</span><span class="plus">+</span></button>
+          <button class="row" data-go="add"><span class="w">escalate</span><span class="a">يُصعّد</span><span class="plus">+</span></button>
+        </div>
+        <div class="acts"><button class="go" data-go="read">Read it</button><button class="go2" data-go="add">Add both</button></div>
+      </div>
+    </section>
+
+    <!-- ============ READING: the text ============ -->
+    <section class="sc" id="s-read" data-tab="library">
+      <button class="back" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg>Back</button>
+      <div class="stageT" style="padding-top:0">
+        <p class="lbl g">Text · 412 words · 94%</p>
+        <p class="bd" style="margin:20px 0 0">Analysts in a <span class="warm">triage</span> queue decide which alerts deserve attention first, and they <span class="warm">escalate</span> only what survives that filter.</p>
+        <p class="bd" style="margin:16px 0 0;color:var(--ink2)">The rest of the queue waits, and nothing is lost by waiting. What is lost is the hour you spend on an alert that never mattered.</p>
+        <div class="acts"><button class="go" data-go="reading">Add the two words</button><button class="go2" data-go="library">Done</button></div>
+      </div>
+      <div class="bottom"><div class="cnt">2 texts waiting</div><button class="aside" data-go="today">End</button></div>
+    </section>
+    <!-- ============ REWRITE ============ -->
+    <section class="sc" id="s-rewrite" data-tab="today">
+      <div class="stageT">
+        <p class="lbl">Rewrite · 1 of 2</p>
+        <p class="bd2" style="margin:22px 0 0;max-width:20em">I am <span class="warm">waiting the answer</span> from the company <span class="warm">since</span> one week.</p>
+        <p class="sm" style="margin:16px 0 0;color:var(--faint)">Say the same thing in one clean sentence.</p>
+        <div class="field" style="margin-top:30px">
+          <input id="r-in" type="text" placeholder="Write it again" autocomplete="off" spellcheck="false">
+          <span class="caret"></span>
+        </div>
+        <div class="acts"><button class="go" data-go="rewrite2">Check</button><button class="go2" data-go="rewrite2">Show me</button></div>
+      </div>
+      <div class="bottom"><div class="cnt">1 of 2</div><button class="aside" data-go="today">End</button></div>
+    </section>
+
+    <!-- ============ REWRITE: model answer ============ -->
+    <section class="sc" id="s-rewrite2" data-tab="today">
+      <button class="back" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg>Back</button>
+      <div class="stageT" style="padding-top:0">
+        <p class="lbl">Rewrite · 1 of 2</p>
+        <p class="sm" style="margin:22px 0 0;color:var(--faint)">Yours</p>
+        <p class="bd2" style="margin:8px 0 0;max-width:20em;color:var(--muted)">I am waiting the answer from the company since one week.</p>
+        <p class="lbl" style="margin:26px 0 0">One way to say it</p>
+        <p class="bd" style="margin:10px 0 0;max-width:19em">I<b>’ve been waiting</b> <u>for</u> an answer from the company <u>for</u> a week.</p>
+        <p class="sm" style="margin:18px 0 0;color:var(--faint);max-width:20em">Wait for a thing, for a length of time. Have been waiting because it started before now.</p>
+        <div class="acts"><button class="go" data-go="sayit">Say it out loud</button><button class="go2" data-go="today">Next</button></div>
+      </div>
+      <div class="bottom"><div class="cnt">1 of 2</div><button class="aside" data-go="today">End</button></div>
+    </section>
+
+    <!-- ============ SAY IT: recording ============ -->
+    <section class="sc" id="s-sayit" data-tab="practice">
+      <div class="stageL">
+        <p class="lbl">Say it in English</p>
+        <p class="ar" style="margin:18px 0 0;font-size:23px;line-height:1.85;align-self:flex-end;max-width:15em">أرسلت سيرتي الذاتية الأسبوع الماضي، وما زلت أنتظر الرد.</p>
+        <div class="wave"><i style="height:14px;opacity:.62"></i><i style="height:22px;opacity:.75"></i><i style="height:32px;opacity:.9"></i><i style="height:18px;opacity:.72"></i><i style="height:26px;opacity:.83"></i><i style="height:38px;opacity:1"></i><i style="height:24px;opacity:.8"></i><i style="height:16px;opacity:.7"></i><i style="height:28px;opacity:.85"></i><i style="height:36px;opacity:.95"></i><i style="height:20px;opacity:.75"></i><i style="height:12px;opacity:.6"></i><i style="height:26px;opacity:.83"></i><i style="height:34px;opacity:.93"></i><i style="height:40px;opacity:1"></i><i style="height:22px;opacity:.78"></i><i style="height:14px;opacity:.62"></i><i style="height:26px;opacity:.83"></i><i style="height:32px;opacity:.9"></i><i style="height:18px;opacity:.72"></i><i style="height:24px;opacity:.8"></i><i style="height:38px;opacity:1"></i><i style="height:28px;opacity:.85"></i><i style="height:16px;opacity:.7"></i><i style="height:22px;opacity:.78"></i><i style="height:30px;opacity:.88"></i><i style="height:20px;opacity:.75"></i><i style="height:12px;opacity:.6"></i><i style="height:24px;opacity:.8"></i><i style="height:18px;opacity:.72"></i></div>
+        <div class="rec"><span class="dot"></span><span class="tm" id="rec-t">Recording 0:12</span></div>
+        <div class="stop"><button class="disc" data-go="sayit2" aria-label="Stop"><span></span></button><em>Tap to stop</em></div>
+      </div>
+      <div class="bottom"><div class="cnt">3 of 9 pieces</div><button class="aside" data-go="today">End</button></div>
+    </section>
+
+    <!-- ============ SAY IT: the numbers ============ -->
+    <section class="sc" id="s-sayit2" data-tab="practice">
+      <button class="back" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg>Back</button>
+      <div class="stageT" style="padding-top:0">
+        <p class="lbl">Say it · round 1 of 2</p>
+        <div class="meter">
+          <div><b>96</b><span>words a minute</span></div>
+          <div><b>2.4s</b><span>longest pause</span></div>
+          <div><b>11</b><span>words in a run</span></div>
+        </div>
+        <p class="lbl" style="margin:28px 0 0">You said</p>
+        <p class="bd2" style="margin:10px 0 0;max-width:20em">I sent my CV last week and I am still waiting for the answer.</p>
+        <p class="sm" style="margin:16px 0 0;color:var(--faint);max-width:20em">Two words came out flat and you stopped before “hear back”. Say it again in 40 seconds instead of 60.</p>
+        <div class="acts"><button class="go" data-go="sayit">Say it again</button><button class="go2" data-go="today">Next</button></div>
+      </div>
+      <div class="bottom"><div class="cnt">round 1 of 2</div><button class="aside" data-go="today">End</button></div>
+    </section>
+
+    <!-- ============ GRAMMAR ============ -->
+    <section class="sc" id="s-grammar" data-tab="practice">
+      <div class="stageT">
+        <p class="lbl">Grammar · error of the week</p>
+        <p class="bd" style="margin:22px 0 0;max-width:19em">I am <span class="warm">waiting the answer</span> from the company <span class="warm">since</span> one week.</p>
+        <p class="lbl" style="margin:26px 0 0">The rule</p>
+        <p class="bd2" style="margin:10px 0 0;max-width:20em">Wait <b>for</b> a thing. <b>For</b> a length of time, <b>since</b> a point in time. And it started before now, so: have been waiting.</p>
+        <p class="lbl g" style="margin:26px 0 0">Structures</p>
+        <div class="ladder">
+          <div class="step done"><span class="n">03</span><span class="t">Present perfect</span></div>
+          <div class="step done"><span class="n">04</span><span class="t">for / since</span></div>
+          <div class="step now"><span class="n">05</span><span class="t">Present perfect continuous</span></div>
+          <div class="step"><span class="n">06</span><span class="t">Reported speech</span></div>
+        </div>
+        <div class="acts"><button class="go" data-go="rewrite">Fix it yourself</button><button class="go2" data-go="practice">Later</button></div>
+      </div>
+      <div class="bottom"><div class="cnt">4 of 10 structures</div><button class="aside" data-go="today">End</button></div>
+    </section>
+  </div><!-- /stage -->
+</div><!-- /app -->
+<script>
+(function(){
+  var screens={}, cur=null;
+  [].forEach.call(document.querySelectorAll('.sc'),function(s){screens[s.id.slice(2)]=s;});
+  var tabs=[].slice.call(document.querySelectorAll('#tabs .tab'));
+
+  function setTab(t){tabs.forEach(function(b){b.classList.toggle('on',b.dataset.go===t);});}
+  function paint(id){
+    if(!screens[id]) return;
+    if(cur&&cur!==id) screens[cur].classList.remove('on');
+    screens[id].classList.add('on'); cur=id;
+    setTab(screens[id].dataset.tab||'today');
+    window.scrollTo(0,0);
+  }
+  function show(id){
+    if(!screens[id]) return;
+    paint(id);
+    try{history.pushState({s:id},'');}catch(err){}
+  }
+  function back(){ try{history.back();}catch(err){} }
+  window.addEventListener('popstate',function(e){
+    var s=e.state&&e.state.s;
+    if(s&&screens[s]) paint(s);
+  });
+  function speak(text,rate){
+    try{
+      if(!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      var u=new SpeechSynthesisUtterance(text);
+      u.lang='en-GB'; u.rate=rate||1;
+      window.speechSynthesis.speak(u);
+    }catch(err){}
+  }
+
+  document.addEventListener('click',function(e){
+    var g=e.target.closest('[data-go]');
+    if(g){ show(g.dataset.go); return; }
+    if(e.target.closest('[data-back]')){ back(); return; }
+    var sp=e.target.closest('[data-speak]');
+    if(sp){ speak(sp.dataset.speak, parseFloat(sp.dataset.rate||'1')); return; }
+    if(e.target.closest('[data-next]')){ ci=(ci+1)%cards.length; turned=false; renderCard(); return; }
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape') back();
+    if(cur==='card'&&e.key==='ArrowRight'){ci=(ci+1)%cards.length;turned=false;renderCard();}
+    if(cur==='card'&&e.key==='ArrowLeft'){ci=(ci+1)%cards.length;turned=false;renderCard();}
+  });
+
+  /* ---- the card ---- */
+  var cards=[
+    {tag:'Everyday',word:'borrow',sent:'Can I <b>borrow</b> your charger for ten minutes?',ipa:'verb · /ˈbɒr.əʊ/ · BOR-oh',senses:['يستلف','يستعير'],n:'3 of 20'},
+    {tag:'Work',word:'follow up',sent:'I’ll <b>follow up</b> with them on Monday.',ipa:'phrasal verb · /ˌfɒl.əʊ ˈʌp/',senses:['يتابع','يُذكّر'],n:'4 of 20'},
+    {tag:'Writing',word:'however',sent:'<b>However</b>, the role was already filled.',ipa:'adverb · /haʊˈev.ə/',senses:['لكن','مع ذلك'],n:'5 of 20'}
+  ];
+  var ci=0, turned=false;
+  var card=document.getElementById('card'), wrap=document.getElementById('wrap');
+  var my=document.getElementById('mark-yes'), mn=document.getElementById('mark-no');
+
+  function dots(){
+    var h='';
+    for(var i=0;i<20;i++){
+      if(i<ci+2) h+='<i class="done"></i>';
+      else if(i===ci+2) h+='<i class="now"></i>';
+      else h+='<i></i>';
+    }
+    document.getElementById('c-dots').innerHTML=h;
+  }
+  function renderCard(){
+    var c=cards[ci];
+    document.getElementById('c-tag').textContent=c.tag;
+    document.getElementById('c-word').textContent=c.word;
+    document.getElementById('c-n').textContent=c.n;
+    var body=document.getElementById('c-body');
+    if(!turned){
+      body.innerHTML='<p class="bd" style="margin:22px 0 0;max-width:19em">'+c.sent+'</p>'+
+        '<p class="sm" style="margin:26px 0 0;color:var(--faint)">Tap for the meaning · swipe for the next</p>';
+    }else{
+      body.innerHTML='<p class="ipa" style="margin:12px 0 0">'+c.ipa+'</p>'+
+        '<p class="lbl" style="margin:22px 0 0">Meaning</p>'+
+        '<div class="senses">'+c.senses.map(function(s,i){
+          return '<div class="sense"><span class="i">'+(i+1)+'</span><span class="t">'+s+'</span></div>';
+        }).join('')+'</div>'+
+        '<p class="bd2" style="margin:20px 0 0;max-width:19em">'+c.sent+'</p>'+
+        '<div class="acts" style="justify-content:center"><button class="go2" data-speak="'+c.word+'">Hear it</button><button class="go" data-next>Next</button></div>';
+    }
+    dots();
+  }
+
+  var down=false, sx=0, dx=0;
+  wrap.addEventListener('pointerdown',function(e){
+    if(e.target.closest('button')) return;
+    down=true; sx=e.clientX; dx=0; card.style.transition='none';
+  });
+  wrap.addEventListener('pointermove',function(e){
+    if(!down) return;
+    dx=e.clientX-sx;
+    var deg=Math.max(-3.4,Math.min(3.4,dx/60));
+    card.style.transform='translateX('+dx+'px) rotate('+deg+'deg)';
+    my.style.opacity=Math.min(1,Math.max(0,dx/90));
+    mn.style.opacity=Math.min(1,Math.max(0,-dx/90));
+  });
+  function endDrag(){
+    if(!down) return; down=false;
+    my.style.opacity=0; mn.style.opacity=0;
+    if(Math.abs(dx)>90){
+      var dir=dx>0?1:-1;
+      card.style.transition='transform .18s ease-out,opacity .18s ease-out';
+      card.style.transform='translateX('+(dir*430)+'px) rotate('+(dir*3.4)+'deg)';
+      card.style.opacity='0';
+      setTimeout(function(){
+        ci=(ci+1)%cards.length; turned=false; renderCard();
+        card.style.transition='none'; card.style.transform='none';
+        requestAnimationFrame(function(){
+          card.style.transition='opacity .16s ease-out'; card.style.opacity='1';
+        });
+      },190);
+    }else{
+      card.style.transition='transform .18s ease-out'; card.style.transform='none';
+    }
+  }
+  wrap.addEventListener('pointerup',endDrag);
+  wrap.addEventListener('pointercancel',endDrag);
+  wrap.addEventListener('click',function(e){
+    if(e.target.closest('button')) return;
+    if(Math.abs(dx)>8) return;
+    turned=!turned; renderCard();
+  });
+
+  renderCard();
+  paint('today');
+  try{history.replaceState({s:'today'},'');}catch(err){}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English — the path</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg0:#080d0f; --card:#0c1a15; --card2:#0d1f1a;
+    --ink:#f2f4f3; --ink2:#c8cecb; --muted:#9aa2a0; --faint:#7d8583;
+    --line:#1a2f27; --brand:#35cfa2; --brandTint:#10251f; --brandEdge:rgba(53,207,162,.45);
+  }
+  html,body{margin:0;background:var(--bg0);min-height:100%}
+  body:before{content:"";position:fixed;left:0;right:0;top:0;height:620px;pointer-events:none;
+    background:radial-gradient(120% 100% at 50% 0%, #12211b 0%, rgba(18,33,27,0) 72%)}
+  .wrap{position:relative;max-width:390px;margin:0 auto;padding:26px 18px 40px}
+  .date{font:600 12px/1 Sora,system-ui,sans-serif;color:var(--brand)}
+  h1{font:600 33px/1.06 Sora,system-ui,sans-serif;letter-spacing:-1px;color:var(--ink);margin:9px 0 0}
+  .sub{margin:9px 0 0;max-width:32ch;font:400 13px/1.55 Sora,system-ui,sans-serif;color:var(--faint)}
+
+  .card{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:22px;
+        box-shadow:0 16px 34px -24px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.035);overflow:hidden}
+  .gl{display:flex;align-items:baseline;gap:10px;margin:30px 2px 0;font:600 17px/1.2 Sora,system-ui,sans-serif;letter-spacing:-.2px;color:var(--ink)}
+  .gl span{margin-left:auto;font:500 12.5px/1 Sora,system-ui,sans-serif;color:var(--faint)}
+  .gw{margin:5px 2px 0;font:400 12.5px/1.5 Sora,system-ui,sans-serif;color:var(--faint)}
+
+  /* the week */
+  .wk{padding:17px 18px 0}
+  .wk .top{display:flex;align-items:baseline;gap:10px}
+  .wk .top b{font:600 15px/1 Sora,system-ui,sans-serif;color:var(--ink)}
+  .wk .top span{margin-left:auto;font:600 15px/1 Sora,system-ui,sans-serif;color:var(--brand);font-variant-numeric:tabular-nums}
+  .wk .theme{margin:7px 0 0;font:400 13px/1.5 Sora,system-ui,sans-serif;color:var(--faint)}
+  .dots{display:flex;gap:7px;margin:16px 18px 18px}
+  .dots i{flex:1;height:5px;border-radius:5px;background:rgba(255,255,255,.07)}
+  .dots i.done{background:var(--brand)}
+  .dots i.now{background:var(--brand);opacity:.35}
+  .track{height:6px;margin:16px 18px 16px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden}
+  .track i{display:block;height:100%;width:29%;border-radius:6px;background:var(--brand)}
+
+  /* an item */
+  .it{padding:16px 18px;position:relative}
+  .it + .it:before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:var(--line)}
+  .it .t{font:600 17px/1.25 Sora,system-ui,sans-serif;letter-spacing:-.2px;color:var(--ink)}
+  .it .kind{font:500 10.5px/1 Sora,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+  .it .ar{margin:6px 0 0;font:500 14px/1.6 'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif;color:var(--ink2);direction:rtl;text-align:right}
+  .it .ex{margin:11px 0 0;padding-left:11px;border-left:2px solid var(--brandEdge);font:400 12.5px/1.6 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .it .ex b{color:var(--ink);font-weight:600}
+  .it .acts{display:flex;gap:10px;margin-top:13px}
+  .it .acts button{appearance:none;border:0;flex:1;padding:11px 0;border-radius:12px;font:600 13px/1 Sora,system-ui,sans-serif}
+  .it .acts .yes{background:var(--brandTint);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brandEdge)}
+  .it .acts .no{background:rgba(255,255,255,.05);color:var(--faint)}
+  .it.open{background:rgba(53,207,162,.035)}
+
+  /* speak */
+  .sp{padding:18px}
+  .sp .h{font:600 15px/1.2 Sora,system-ui,sans-serif;color:var(--ink)}
+  .sp .p{margin:8px 0 0;font:400 13px/1.6 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .sp .use{display:flex;flex-wrap:wrap;gap:6px;margin:13px 0 0}
+  .sp .use span{padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.05);font:500 11.5px/1 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .sp .rec{display:flex;align-items:center;gap:13px;margin:16px 0 0;padding:14px;border-radius:16px;background:var(--brandTint);border:1px solid var(--brandEdge)}
+  .sp .mic{width:38px;height:38px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .sp .mic svg{width:18px;height:18px;color:#062018}
+  .sp .rec b{font:600 14px/1.2 Sora,system-ui,sans-serif;color:var(--ink)}
+  .sp .rec small{display:block;margin-top:4px;font:400 12px/1.4 Sora,system-ui,sans-serif;color:var(--faint)}
+
+  /* review rows */
+  .rv{display:flex;align-items:center;gap:12px;padding:14px 18px;position:relative}
+  .rv + .rv:before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:var(--line)}
+  .rv .t{flex:1;font:500 14.5px/1.2 Sora,system-ui,sans-serif;color:var(--ink)}
+  .rv .n{font:500 11.5px/1 Sora,system-ui,sans-serif;color:var(--faint)}
+  .rv .a{font:400 13px/1.5 'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif;color:var(--faint);direction:rtl;text-align:right;margin-top:5px}
+  .foot{margin:24px 2px 0;font:400 11.5px/1.5 Sora,system-ui,sans-serif;color:var(--faint)}
+</style></head>
+<body><div class="wrap">
+
+  <p class="date">Sunday 13 December · Week 3</p>
+  <h1>English</h1>
+  <p class="sub">Day 2 of 7. Six structures, one minute out loud, four to review.</p>
+
+  <div class="card">
+    <div class="wk">
+      <div class="top"><b>Week 3 of 8</b><span>12 of 42</span></div>
+      <p class="theme">Work and interviews. How to say what you did and why you fit.</p>
+    </div>
+    <div class="dots"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+
+  <p class="gl">Today<span>six structures</span></p>
+  <p class="gw">Phrasal verbs, then two collocations, then the two connectors that make a sentence longer.</p>
+  <div class="card">
+    <div class="it open">
+      <div class="kind">Phrasal verb</div>
+      <div class="t">follow up</div>
+      <p class="ar">يتابع بعد التواصل</p>
+      <p class="ex">I <b>followed up</b> on the application I sent to PwC, and they asked for the CV again.</p>
+      <div class="acts"><button class="yes">Knew it</button><button class="no">Again</button></div>
+    </div>
+    <div class="it">
+      <div class="kind">Phrasal verb</div>
+      <div class="t">go through</div>
+      <p class="ar">يراجع الشيء بالتفصيل</p>
+      <p class="ex">I <b>went through</b> the job description twice before the interview.</p>
+    </div>
+    <div class="it">
+      <div class="kind">Collocation</div>
+      <div class="t">a strong fit for</div>
+      <p class="ar">مناسب بقوة لـ</p>
+      <p class="ex">My support experience makes me <b>a strong fit for</b> this role.</p>
+    </div>
+    <div class="it">
+      <div class="kind">Collocation</div>
+      <div class="t">gain experience</div>
+      <p class="ar">يكتسب خبرة</p>
+      <p class="ex">I want to <b>gain experience</b> in a SOC before I move to Dubai.</p>
+    </div>
+    <div class="it">
+      <div class="kind">Connector</div>
+      <div class="t">however</div>
+      <p class="ar">مع ذلك · لكن</p>
+      <p class="ex">The vacancy asked for two years, <b>however</b> I applied anyway.</p>
+    </div>
+    <div class="it">
+      <div class="kind">Connector</div>
+      <div class="t">whereas</div>
+      <p class="ar">بينما · على عكس</p>
+      <p class="ex">I study well at night, <b>whereas</b> mornings are hard for me.</p>
+    </div>
+  </div>
+
+  <p class="gl">Speak it<span>60 seconds</span></p>
+  <div class="card">
+    <div class="sp">
+      <div class="h">One minute, out loud</div>
+      <p class="p">The job you applied for last week. What the vacancy asked for, why you are a strong fit, and what you will follow up on tomorrow.</p>
+      <div class="use"><span>follow up</span><span>go through</span><span>a strong fit for</span><span>however</span></div>
+      <div class="rec">
+        <div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></div>
+        <span><b>Record your minute</b><small>You can listen back before you keep it</small></span>
+      </div>
+    </div>
+  </div>
+
+  <p class="gl">Review<span>four</span></p>
+  <p class="gw">Yesterday's connectors, so they stay in reach.</p>
+  <div class="card">
+    <div class="rv"><div style="flex:1"><div class="t">on the other hand</div><p class="a">من ناحية أخرى</p></div><span class="n">1 of 4</span></div>
+    <div class="rv"><span class="t">carry out</span><span class="n">2 of 4</span></div>
+    <div class="rv"><span class="t">in terms of</span><span class="n">3 of 4</span></div>
+    <div class="rv"><span class="t">make progress</span><span class="n">4 of 4</span></div>
+  </div>
+
+  <p class="foot">Eight weeks, one theme each. Every item comes from your own sessions, and the minute is where the day's structures get used.</p>
+
+</div></body></html>

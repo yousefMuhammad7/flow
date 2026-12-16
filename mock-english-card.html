@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English — card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg0:#080d0f; --card:#0c1a15; --card2:#0a1512;
+    --ink:#f2f4f3; --ink2:#c8cecb; --muted:#9aa2a0; --faint:#7d8583;
+    --line:#1a2f27; --brand:#35cfa2; --brandTint:#10251f; --brandEdge:rgba(53,207,162,.45);
+  }
+  html,body{margin:0;background:var(--bg0)}
+  .wrap{max-width:390px;margin:0 auto;padding:22px 18px 34px}
+  .cap{margin:26px 2px 10px;font:600 10.5px/1 Sora,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+  .cap:first-child{margin-top:0}
+
+  .screen{position:relative;padding:20px 18px 18px;border-radius:26px;
+    background:radial-gradient(120% 90% at 50% 0%, #12211b 0%, rgba(18,33,27,0) 70%), #070c0e;
+    border:1px solid var(--line);overflow:hidden}
+
+  /* lesson header */
+  .lesson .wk{font:600 12px/1 Sora,system-ui,sans-serif;color:var(--brand)}
+  .lesson .th{margin:8px 0 0;font:600 22px/1.2 Sora,system-ui,sans-serif;letter-spacing:-.5px;color:var(--ink)}
+  .lesson{display:flex;align-items:flex-start;gap:12px;margin-bottom:18px}
+  .ring{position:relative;width:46px;height:46px;flex:0 0 auto;margin-left:auto}
+  .ring svg{width:46px;height:46px;transform:rotate(-90deg)}
+  .ring .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 12px/1 Sora,system-ui,sans-serif;color:var(--ink)}
+
+  /* the stack */
+  .stack{position:relative;padding-bottom:16px}
+  .ghost{position:absolute;left:16px;right:16px;height:44px;border-radius:20px;background:var(--card2);border:1px solid var(--line)}
+  .ghost.g1{top:calc(100% - 30px);opacity:.5}
+  .ghost.g2{top:calc(100% - 22px);left:30px;right:30px;opacity:.22}
+  .c{position:relative;border-radius:24px;background:var(--card);border:1px solid var(--line);
+     box-shadow:0 22px 50px -28px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.04);
+     padding:26px 22px 22px;min-height:300px;display:flex;flex-direction:column}
+  .c.flash{justify-content:center;min-height:272px}
+  .c.flash .hero{margin-top:18px}
+
+  .kind{font:600 10.5px/1 Sora,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--brand);opacity:.85}
+  .hero{margin:16px 0 0;font:600 38px/1.08 Sora,system-ui,sans-serif;letter-spacing:-1.4px;color:var(--ink)}
+  .hint{margin:26px 0 0;padding-top:0;display:flex;align-items:center;gap:9px;font:500 13px/1 Sora,system-ui,sans-serif;color:var(--faint)}
+  .hint .eye{width:16px;height:16px;opacity:.7}
+  .ar{margin:14px 0 0;font:500 19px/1.65 'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif;color:var(--ink);direction:rtl;text-align:right}
+  .ex{margin:16px 0 0;padding-left:13px;border-left:2px solid var(--brandEdge);font:400 14px/1.65 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .ex b{color:var(--ink);font-weight:600}
+  .acts{display:flex;gap:10px;margin-top:20px}
+  .acts button{appearance:none;border:0;flex:1;padding:14px 0;border-radius:14px;font:600 13.5px/1 Sora,system-ui,sans-serif}
+  .acts .yes{background:var(--brandTint);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brandEdge)}
+  .acts .no{background:rgba(255,255,255,.05);color:var(--faint)}
+  .next{margin:14px 0 0;display:flex;align-items:center;justify-content:center;gap:8px;font:600 13px/1 Sora,system-ui,sans-serif;color:var(--ink2)}
+
+  /* speaking step */
+  .sp{padding:22px}
+  .sp .k{font:600 10.5px/1 Sora,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--brand);opacity:.85}
+  .sp .h{margin:14px 0 0;font:600 26px/1.15 Sora,system-ui,sans-serif;letter-spacing:-.7px;color:var(--ink)}
+  .sp .p{margin:12px 0 0;font:400 14px/1.65 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .sp .use{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0 0}
+  .sp .use span{padding:7px 11px;border-radius:10px;background:rgba(255,255,255,.05);font:500 12px/1 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .sp .rec{display:flex;align-items:center;gap:14px;margin:20px 0 0;padding:15px;border-radius:18px;background:var(--brandTint);border:1px solid var(--brandEdge)}
+  .sp .mic{width:44px;height:44px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .sp .mic svg{width:20px;height:20px;color:#062018}
+  .sp .rec b{font:600 15px/1.2 Sora,system-ui,sans-serif;color:var(--ink)}
+  .sp .rec small{display:block;margin-top:4px;font:400 12.5px/1.4 Sora,system-ui,sans-serif;color:var(--faint)}
+</style></head>
+<body><div class="wrap">
+
+  <p class="cap">Before the tap</p>
+  <div class="screen">
+    <div class="lesson">
+      <div>
+        <div class="wk">Week 3 · Work and interviews</div>
+        <p class="th">Day 2</p>
+      </div>
+      <div class="ring">
+        <svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3.5"/>
+          <circle cx="23" cy="23" r="19" fill="none" stroke="#35cfa2" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="99.5"/></svg>
+        <span class="n">1/6</span>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="c flash">
+        <div class="kind">Phrasal verb</div>
+        <div class="hero">follow up</div>
+        <div class="hint"><svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2.6 12S6 5.8 12 5.8 21.4 12 21.4 12 18 18.2 12 18.2 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.6"/></svg>Tap to reveal the meaning</div>
+      </div>
+      <div class="ghost g1"></div><div class="ghost g2"></div>
+    </div>
+  </div>
+
+  <p class="cap">After the tap</p>
+  <div class="screen">
+    <div class="lesson">
+      <div>
+        <div class="wk">Week 3 · Work and interviews</div>
+        <p class="th">Day 2</p>
+      </div>
+      <div class="ring">
+        <svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3.5"/>
+          <circle cx="23" cy="23" r="19" fill="none" stroke="#35cfa2" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="99.5"/></svg>
+        <span class="n">1/6</span>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="c">
+        <div class="kind">Phrasal verb</div>
+        <div class="hero">follow up</div>
+        <p class="ar">يتابع بعد التواصل</p>
+        <p class="ex">I <b>followed up</b> on the application I sent to PwC, and they asked for the CV again.</p>
+        <div class="acts"><button class="yes">Got it</button><button class="no">Again</button></div>
+        <div class="next">Next structure<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></div>
+      </div>
+      <div class="ghost g1"></div><div class="ghost g2"></div>
+    </div>
+  </div>
+
+  <p class="cap">After the sixth</p>
+  <div class="screen">
+    <div class="lesson">
+      <div>
+        <div class="wk">Week 3 · Work and interviews</div>
+        <p class="th">Day 2</p>
+      </div>
+      <div class="ring">
+        <svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3.5"/>
+          <circle cx="23" cy="23" r="19" fill="none" stroke="#35cfa2" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="0"/></svg>
+        <span class="n">6/6</span>
+      </div>
+    </div>
+    <div class="c sp">
+      <div class="k">Now say it</div>
+      <div class="h">One minute, out loud</div>
+      <p class="p">The job you applied for last week. What the vacancy asked for, why you are a strong fit, and what you will follow up on tomorrow.</p>
+      <div class="use"><span>follow up</span><span>go through</span><span>a strong fit for</span><span>however</span></div>
+      <div class="rec">
+        <div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></div>
+        <span><b>Record your minute</b><small>Listen back before you keep it</small></span>
+      </div>
+    </div>
+  </div>
+
+</div></body></html>

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow motion preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/4-flow.css">
+<link rel="stylesheet" href="1-flow-dark.css">
+<style>
+  /* preview scaffolding only: a fixed phone stage and two stacked copies of the
+     screen, one light and one carrying the app's own dark rules, so the theme
+     change is a single cross-fade instead of a flash. Everything inside them is
+     the app's own markup and the app's own stylesheet. */
+  html, body { margin: 0; padding: 0; background: #0e1512; }
+  .stage { position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg); }
+  .layer { position: absolute; inset: 0; }
+  #darkLayer { opacity: 0; }
+  .scroll { position: absolute; inset: 0; overflow: hidden; padding: 0 14px; box-sizing: border-box; }
+  .pv-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 16px 2px 8px; }
+  .pv-mark { font-family: var(--hand); font-size: 27px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
+  .pv-mark i { font-style: normal; color: var(--brand); }
+  .tcheck path { stroke-dasharray: 26; stroke-dashoffset: 26; }
+  /* the dark chip carries a 1px border and the light one does not, which makes a
+     row 4px taller in dark. Both sides get the border here so the two frames of
+     the cross-fade line up exactly. */
+  #lightLayer .ttag { border: 1px solid transparent; }
+  #lightLayer .hero { border: 1px solid transparent; }
+  #pvsheet { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 70; border-radius: 22px;
+    background: var(--surface); border: 1px solid var(--line-2); box-shadow: 0 -12px 40px rgba(6,16,12,.18);
+    padding: 14px 18px 18px; transform: translateY(240px); }
+  #pvsheet .sh-grip { width: 38px; height: 4px; border-radius: 99px; background: var(--line-2); margin: 0 auto 12px; }
+  #pvsheet .sh-row { display: flex; align-items: center; gap: 12px; }
+  #pvsheet .sh-tick { width: 38px; height: 38px; border-radius: 50%; background: var(--brand-tint); color: var(--brand);
+    display: grid; place-items: center; flex: 0 0 auto; }
+  #pvsheet .sh-tick svg { width: 20px; height: 20px; }
+  #pvsheet h3 { margin: 0; font-size: 17px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
+  #pvsheet p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+  #confetti { position: absolute; left: 50%; bottom: 196px; z-index: 71; width: 0; height: 0; }
+  #confetti i { position: absolute; width: 7px; height: 7px; display: block; }
+  #toastHost { position: absolute; inset: 0; z-index: 72; pointer-events: none; }
+  #toastHost .toast { position: absolute; }
+  #focusLayer { position: absolute; inset: 0; z-index: 80; opacity: 0; pointer-events: none; }
+  #focusLayer .duck-media img { width: 100%; height: auto; display: block; border-radius: 18px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div id="spriteHost"></div>
+  <div class="layer" id="lightLayer"></div>
+  <div class="layer theme-dark" id="darkLayer"></div>
+  <div id="toastHost"></div>
+  <div id="confetti"></div>
+  <div id="pvsheet">
+    <div class="sh-grip"></div>
+    <div class="sh-row">
+      <span class="sh-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></span>
+      <div><h3>Book p.216-230</h3><p>25 min · Book</p></div>
+    </div>
+  </div>
+  <div class="theme-dark" id="focusLayer"></div>
+</div>
+
+<script>
+const RING_C = (2 * Math.PI * 52).toFixed(1);
+const TASK = (id, title, tag, est) => `
+  <li class="task" id="${id}">
+    <div class="task-row">
+      <button class="tcheck" aria-pressed="false" aria-label="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg></button>
+      <div class="tmain">
+        <span class="ttitle" dir="auto">${title}</span>
+        <div class="tmeta"><span class="ttag">${tag}</span><i class="tdot" aria-hidden="true"></i><span class="test">${est}m</span></div>
+      </div>
+      <button class="tmore" aria-label="Task actions"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+    </div>
+  </li>`;
+
+const VIEW = (sfx) => `
+  <div class="scroll">
+    <div class="pv-top"><span class="pv-mark">where i'm at<i>.</i></span></div>
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <span class="hero-kicker">Today's focus</span>
+          <p class="hero-say">Deep in it.<br><span>Don't look up<i>.</i></span></p>
+          <span class="hero-note">3 open tasks</span>
+        </div>
+        <button type="button" class="ring" aria-label="58 of 120 minutes">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-track" cx="60" cy="60" r="52"/>
+            <circle class="ring-fill" cx="60" cy="60" r="52" stroke-dasharray="${RING_C}" stroke-dashoffset="${(326.73 * (1 - 58 / 120)).toFixed(1)}"/>
+          </svg>
+          <span class="ring-core"><b>58</b><span>of 120 min</span></span>
+        </button>
+      </div>
+      <dl class="hero-stats">
+        <div><dt>Left</dt><dd>62<small>m</small></dd></div>
+        <div><dt>Tasks</dt><dd>1<small>/3</small></dd></div>
+        <div><dt>Studied</dt><dd>58<small>m</small></dd></div>
+      </dl>
+      <button class="hero-cta" data-act="start"><span>Start 25 min</span></button>
+    </section>
+    <section class="block">
+      <div class="block-head"><h2>Tasks</h2></div>
+      <ul class="tasklist">
+        ${TASK('row1' + sfx, 'Book p.216-230', 'Book', 25)}
+        ${TASK('row2' + sfx, 'CCNA video 21', 'CCNA', 60)}
+        ${TASK('row3' + sfx, 'MCSA video 18', 'MCSA', 60)}
+      </ul>
+    </section>
+  </div>
+  <nav class="tabbar" aria-label="Sections">
+    <button class="tab on" data-tab="tasks"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-tasks"/></svg></span><span class="tab-lbl">Tasks</span></button>
+    <button class="tab" data-tab="apps"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-apps"/></svg></span><span class="tab-lbl">Apps</span></button>
+    <button class="tab" data-tab="courses"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-courses"/></svg></span><span class="tab-lbl">Courses</span></button>
+    <button class="tab" data-tab="drafts"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-drafts"/></svg></span><span class="tab-lbl">Drafts</span></button>
+    <button class="tab" data-tab="daily"><span class="tab-ico"><svg class="ic" aria-hidden="true"><use href="#i-daily"/></svg></span><span class="tab-lbl">Daily</span></button>
+  </nav>`;
+
+document.getElementById('lightLayer').innerHTML = VIEW('L');
+document.getElementById('darkLayer').innerHTML = VIEW('D');
+
+document.getElementById('focusLayer').innerHTML = `
+  <div class="focus-shell">
+    <header class="focus-top">
+      <button class="fclose" aria-label="Close focus"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <span class="focus-mode"><i></i>FOCUS MODE</span>
+      <span class="focus-live live">live</span>
+    </header>
+    <section class="focus-stage">
+      <button type="button" class="focus-duck" aria-label="Tap the duck">
+        <span class="duck-media"><img src="../assets/duck/duck-tired-alpha.webp" alt=""></span>
+        <span class="duck-tap" aria-hidden="true">tap me</span>
+        <span class="focus-whisper" id="whisperA">Deep in it. Don't look up.</span>
+        <span class="focus-whisper" id="whisperB">One page at a time.</span>
+      </button>
+    </section>
+    <div class="focus-time">
+      <b class="focus-clock">18:24</b>
+      <span class="focus-cap">left in this block</span>
+    </div>
+    <div class="focus-progress"><i style="width:26%"></i></div>
+    <div class="focus-task">
+      <span class="focus-kicker">Book p.216-230</span>
+      <h2 class="hand">the book is open.</h2>
+    </div>
+    <div class="focus-controls">
+      <button class="focus-primary"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span></button>
+      <button class="focus-secondary">+5 min</button>
+    </div>
+    <button class="focus-end">End session</button>
+    <p class="focus-foot">stay with it.</p>
+  </div>`;
+
+document.getElementById('toastHost').innerHTML = '<div class="toast" id="toast">Done</div>';
+
+// the app's own icon sprite, read from its page
+fetch('../index.html').then(r => r.text()).then(html => {
+  const m = html.match(/<svg class="sprite"[\s\S]*?<\/svg>/);
+  if (m) document.getElementById('spriteHost').innerHTML = m[0];
+  window.__ready = true;
+});
+
+const sheetEl = document.getElementById('pvsheet');
+const toastEl = document.getElementById('toast');
+const darkLayer = document.getElementById('darkLayer');
+const focusLayer = document.getElementById('focusLayer');
+
+const conf = document.getElementById('confetti');
+const parts = [];
+const COLORS = ['#2f9d74', '#63c9a6', '#c69a63', '#7f8ce0', '#e06a5a'];
+for (let i = 0; i < 16; i++) {
+  const d = document.createElement('i');
+  d.style.background = COLORS[i % COLORS.length];
+  d.style.borderRadius = i % 3 === 0 ? '50%' : '2px';
+  conf.appendChild(d);
+  parts.push({ el: d, dx: (Math.random() * 2 - 1) * 96, up: 54 + Math.random() * 62, spin: (Math.random() * 2 - 1) * 200, delay: Math.random() * 80 });
+}
+
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const seg = (t, a, b) => clamp01((t - a) / (b - a));
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+window.renderAt = function (t) {
+  // 1. the row is ticked, the sheet rises, the confetti goes with it
+  const tick = easeOut(seg(t, 200, 520));
+  const done = t >= 210;
+  ['#row1L', '#row1D'].forEach(sel => {
+    const row = document.querySelector(sel);
+    if (row) row.classList.toggle('done', done);
+    const p = document.querySelector(sel + ' .tcheck path');
+    if (p) p.style.strokeDashoffset = (26 * (1 - tick)).toFixed(2);
+  });
+  const rise = easeOut(seg(t, 450, 950));
+  const back = easeOut(seg(t, 2860, 3000));
+  sheetEl.style.transform = 'translateY(' + ((1 - rise + back) * 240).toFixed(1) + 'px)';
+  parts.forEach(p => {
+    const t0 = 800 + p.delay;
+    const k = seg(t, t0, t0 + 900);
+    if (k <= 0 || k >= 1) { p.el.style.opacity = '0'; return; }
+    const e = easeOut(k);
+    p.el.style.opacity = String(1 - k * k);
+    p.el.style.transform = 'translate(' + (p.dx * e).toFixed(1) + 'px,' + (-p.up * e + 150 * k * k).toFixed(1) + 'px) rotate(' + (p.spin * e).toFixed(0) + 'deg)';
+  });
+
+  // 2. the toast
+  const tin = easeOut(seg(t, 3200, 3400));
+  const tout = easeInOut(seg(t, 4880, 5300));
+  const vis = tin * (1 - tout);
+  toastEl.style.opacity = vis.toFixed(3);
+  toastEl.style.transform = 'translate(-50%, ' + (12 * (1 - vis)).toFixed(1) + 'px)';
+
+  // 3. the theme goes over in one transition
+  darkLayer.style.opacity = easeInOut(seg(t, 7100, 7580)).toFixed(3);
+
+  // 4. the duck card answers the state
+  focusLayer.style.opacity = easeOut(seg(t, 9000, 9500)).toFixed(3);
+  const cross = easeInOut(seg(t, 9680, 9900));
+  const a = document.getElementById('whisperA');
+  const b = document.getElementById('whisperB');
+  a.style.opacity = (1 - cross).toFixed(3);
+  b.style.opacity = cross.toFixed(3);
+  b.style.transform = 'translateY(' + (5 * (1 - cross)).toFixed(1) + 'px)';
+  const boop = seg(t, 9950, 10530);
+  let sc = 1, rot = 0;
+  if (boop > 0 && boop < 1) {
+    if (boop < .28) { const k = boop / .28; sc = 1 + .025 * k; rot = -.9 * k; }
+    else if (boop < .58) { const k = (boop - .28) / .30; sc = 1.025 - .04 * k; rot = -.9 + 1.6 * k; }
+    else { const k = (boop - .58) / .42; sc = .985 + .015 * k; rot = .7 - .7 * k; }
+  }
+  const media = document.querySelector('#focusLayer .duck-media');
+  if (media) media.style.transform = 'scale(' + sc.toFixed(4) + ') rotate(' + rot.toFixed(3) + 'deg)';
+};
+window.renderAt(0);
+</script>
+</body>
+</html>

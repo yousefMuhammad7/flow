@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>voice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg0:#070c0e;--ink:#f2f4f3;--ink2:#c8cecb;--muted:#9aa2a0;--faint:#7d8583;
+        --line:#1a2f27;--brand:#35cfa2;--brandTint:#10251f;--brandEdge:rgba(53,207,162,.45)}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:844px;overflow:hidden;background:var(--bg0)}
+  body:before{content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(70% 45% at 50% 38%, #12241d 0%, rgba(18,36,29,0) 70%)}
+  .screen{position:relative;height:844px;max-width:390px;margin:0 auto;display:flex;flex-direction:column;padding:34px 30px 30px}
+  .top{display:flex;align-items:baseline;gap:8px}
+  .top .wk{font:500 11px/1 Sora,system-ui,sans-serif;letter-spacing:.02em;color:var(--faint)}
+  .top .day{margin-left:auto;font:500 11px/1 Sora,system-ui,sans-serif;color:var(--faint)}
+  .stage{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+  .bucket{font:600 10px/1 Sora,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--brand);opacity:.85}
+  .word{margin:18px 0 0;font:600 54px/1.04 Sora,system-ui,sans-serif;letter-spacing:-2px;color:var(--ink)}
+  .ar{margin:22px 0 0;font:500 26px/1.5 'Cairo','Noto Naskh Arabic',sans-serif;color:var(--ink);direction:rtl}
+  .ex{margin:20px 0 0;max-width:20em;font:400 14.5px/1.65 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .ex b{color:var(--ink);font-weight:600}
+  .hint{margin:26px 0 0;font:500 12px/1 Sora,system-ui,sans-serif;color:var(--faint);display:flex;align-items:center;gap:8px}
+  .hint svg{width:15px;height:15px;opacity:.7}
+  .bottom{padding-top:6px}
+  .dots{display:flex;justify-content:center;gap:5px;margin:0 0 12px}
+  .dots i{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.16)}
+  .dots i.done{background:rgba(53,207,162,.45)}
+  .dots i.now{width:14px;border-radius:3px;background:var(--brand)}
+  .count{text-align:center;font:600 11.5px/1 Sora,system-ui,sans-serif;letter-spacing:.04em;color:var(--faint);font-variant-numeric:tabular-nums}
+  /* structures */
+  .kind{font:600 10px/1 Sora,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--brand);opacity:.85}
+  .phrase{margin:14px 0 0;font:600 42px/1.05 Sora,system-ui,sans-serif;letter-spacing:-1.6px;color:var(--ink)}
+  .ipa{margin:10px 0 0;font:400 12.5px/1 Sora,system-ui,sans-serif;color:var(--faint)}
+  .when{margin:14px 0 0;max-width:24em;font:400 13.5px/1.6 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .lbl{margin:20px 0 0;font:600 9.5px/1 Sora,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+  .sar{margin:9px 0 0;font:500 19px/1.55 'Cairo','Noto Naskh Arabic',sans-serif;color:var(--ink);direction:rtl}
+  .sex{margin:9px 0 0;max-width:26em;font:400 13px/1.6 Sora,system-ui,sans-serif;color:var(--ink2)}
+  .sex b{color:var(--ink);font-weight:600}
+  .say{display:flex;align-items:center;gap:11px;margin:22px 0 0;padding:12px 15px;border-radius:14px;background:var(--brandTint);border:1px solid var(--brandEdge)}
+  .say .mic{width:30px;height:30px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .say .mic svg{width:15px;height:15px;color:#062018}
+  .say b{font:600 13px/1.2 Sora,system-ui,sans-serif;color:var(--ink)}
+  .acts{display:flex;gap:10px;margin:16px 0 0;width:100%}
+  .acts button{appearance:none;border:0;flex:1;padding:13px 0;border-radius:13px;font:600 13px/1 Sora,system-ui,sans-serif}
+  .acts .yes{background:var(--brandTint);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brandEdge)}
+  .acts .no{background:rgba(255,255,255,.05);color:var(--faint)}
+  /* swipe state */
+  .slide{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%}
+  .gone{flex:1;text-align:right;opacity:.2;transform:translateX(-14px)}
+  .incoming{flex:1;text-align:left;opacity:.55;transform:translateX(14px)}
+  .slide .word{font-size:33px;letter-spacing:-1px}
+
+  .tabs{display:flex;gap:24px;margin:20px 0 0}
+  .tab{position:relative;font:500 13.5px/1 Sora,system-ui,sans-serif;color:var(--faint);padding-bottom:9px}
+  .tab.on{font-weight:600;color:var(--ink)}
+  .tab.on:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--brand)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+  .chips span{padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.05);font:500 12px/1 Sora,system-ui,sans-serif;color:var(--ink2)}
+</style></head><body>
+<div class="screen">
+<div class="top"><span class="wk">Week 3 · Work and interviews</span><span class="day">Day 2</span></div><div class="tabs"><span class="tab ">Words</span><span class="tab ">Expressions</span><span class="tab on">Voice</span></div>
+  <div class="stage" style="align-items:flex-start;text-align:left">
+    <div class="kind">Today's minute</div>
+    <div class="phrase" style="font-size:30px;letter-spacing:-.9px;line-height:1.2">One minute, out loud</div>
+    <p class="when" style="margin-top:16px;max-width:22em">The job you applied for last week. What the vacancy asked for, why you are a strong fit, and what you will follow up on tomorrow.</p>
+    <p class="lbl">Use these</p>
+    <div class="chips"><span>follow up</span><span>go through</span><span>a strong fit for</span><span>however</span></div>
+    <div class="say" style="margin-top:26px;padding:15px 16px">
+      <div class="mic" style="width:38px;height:38px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:18px;height:18px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></div>
+      <span><b>Record your minute</b><small style="display:block;margin-top:4px;font:400 12px/1.4 Sora,system-ui,sans-serif;color:var(--faint)">Listen back before you keep it</small></span>
+    </div>
+  </div>
+  <div class="bottom"><div class="count">Not recorded yet today</div></div>
+</div></body></html>

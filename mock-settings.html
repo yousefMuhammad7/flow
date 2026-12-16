@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/caveat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/4-flow.css?v=120">
+<style>
+  html,body{margin:0}
+  body[data-tab="settings"]{background:var(--bg);}
+  .ms-wrap{max-width:390px;margin:0 auto;padding:0 16px 28px}
+  .ms-head{padding:18px 2px 6px}
+  .ms-head h1{font-size:26px;margin:0;color:var(--ink);letter-spacing:-.2px}
+  .ms-head p{margin:6px 0 0;font-size:12.5px;color:var(--faint);line-height:1.4}
+  .ms-grp{margin-top:22px}
+  .ms-lab{display:flex;align-items:baseline;gap:8px;margin:0 2px 4px;font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--brand)}
+  .ms-why{margin:0 2px 9px;font-size:11.5px;line-height:1.45;color:var(--faint)}
+  .ms-card{background:var(--card);border:1px solid var(--line-2);border-radius:16px;overflow:hidden}
+  .ms-row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;background:none;border:0;border-top:1px solid var(--line-2);text-align:left;font:inherit}
+  .ms-row:first-child{border-top:0}
+  .ms-row .lb{flex:1;min-width:0;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .ms-row .lb small{display:block;margin-top:3px;font-size:11.5px;font-weight:500;color:var(--faint);line-height:1.3}
+  .ms-row .vl{font-size:12.5px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+  .ms-row .ic{width:15px;height:15px;color:var(--line-2);flex:0 0 auto}
+  .ms-row.danger .lb{color:#e2827b}
+  .ms-chips{display:flex;gap:6px;padding:11px 14px;border-top:1px solid var(--line-2);align-items:center;justify-content:space-between}
+  .ms-chips:first-child{border-top:0}
+  .ms-chips .lb{font-size:13.5px;font-weight:600;color:var(--ink)}
+  .ms-chips .set-chips{display:flex;gap:6px}
+  .ms-chip{padding:6px 11px;border-radius:9px;border:1px solid var(--line-2);background:none;color:var(--ink-2);font:inherit;font-size:12px;font-weight:600}
+  .ms-chip.on{background:var(--brand-tint);border-color:var(--brand);color:var(--brand-deep)}
+  .ms-state{display:flex;align-items:center;gap:9px;padding:13px 14px;border-top:1px solid var(--line-2)}
+  .ms-state:first-child{border-top:0}
+  .ms-dot{width:8px;height:8px;border-radius:50%;background:var(--brand);flex:0 0 auto}
+  .ms-dot.off{background:var(--line-2)}
+  .ms-state b{font-size:13.5px;color:var(--ink);font-weight:600}
+  .ms-state span{margin-left:auto;font-size:11.5px;color:var(--faint)}
+  .ms-foot{margin:9px 2px 0;font-size:11px;line-height:1.45;color:var(--faint)}
+  .ms-quiet .ms-lab{color:var(--faint)}
+  .ms-quiet .ms-card{border-color:var(--line-2)}
+  .ms-quiet .ms-row{padding:11px 14px}
+  .ms-quiet .ms-row .lb{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+  .ms-tab{position:sticky;bottom:0;margin-top:26px}
+</style>
+</head>
+<body data-tab="settings" data-sum="b">
+<div class="ms-wrap">
+
+  <div class="ms-head">
+    <h1>Settings</h1>
+    <p>Five things you can change, and one thing that can see your plan.</p>
+  </div>
+
+  <div class="ms-grp">
+    <div class="ms-lab">How it looks</div>
+    <div class="ms-why">Only this device. Nothing here syncs.</div>
+    <div class="ms-card">
+      <div class="ms-chips"><span class="lb">Theme</span><span class="set-chips"><button class="ms-chip">Light</button><button class="ms-chip on">Dark</button><button class="ms-chip">Auto</button></span></div>
+      <div class="ms-chips"><span class="lb">Font</span><span class="set-chips"><button class="ms-chip on">Hand</button><button class="ms-chip">Clean</button><button class="ms-chip">Plain</button></span></div>
+      <div class="ms-chips"><span class="lb">Text size</span><span class="set-chips"><button class="ms-chip">S</button><button class="ms-chip on">M</button><button class="ms-chip">L</button></span></div>
+    </div>
+  </div>
+
+  <div class="ms-grp">
+    <div class="ms-lab">Your focus</div>
+    <div class="ms-why">How long a session runs, and what a good day counts as.</div>
+    <div class="ms-card">
+      <div class="ms-row"><span class="lb">Session length</span><span class="vl">45m</span></div>
+      <div class="ms-row"><span class="lb">Daily goal</span><span class="vl">120m</span></div>
+      <div class="ms-row"><span class="lb">Short break</span><span class="vl">5m</span></div>
+      <div class="ms-row"><span class="lb">Long break</span><span class="vl">15m</span></div>
+      <div class="ms-row"><span class="lb">Day starts<small>What still counts as last night</small></span><span class="vl">Midnight</span></div>
+      <div class="ms-row"><span class="lb">Streak freezes</span><span class="vl">2 left</span></div>
+    </div>
+  </div>
+
+  <div class="ms-grp">
+    <div class="ms-lab">Reminders</div>
+    <div class="ms-why">What arrives on your phone, and when.</div>
+    <div class="ms-card">
+      <div class="ms-state"><i class="ms-dot"></i><b>Notifications on</b><span>Android</span></div>
+      <div class="ms-row"><span class="lb">Study item 1</span><span class="vl">4:00 PM</span></div>
+      <div class="ms-row"><span class="lb">Study item 2</span><span class="vl">8:00 PM</span></div>
+      <div class="ms-row"><span class="lb">Study item 3</span><span class="vl">12:00 AM</span></div>
+      <div class="ms-row"><span class="lb">Daily plan</span><span class="vl">9:00 PM</span></div>
+      <div class="ms-row"><span class="lb">Send a test notification</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></span></div>
+      <div class="ms-foot" style="padding:0 14px 13px">Five minutes after each study item, one learning card arrives. Nothing arrives between 6 AM and 4 PM.</div>
+    </div>
+  </div>
+
+  <div class="ms-grp">
+    <div class="ms-lab">Your data</div>
+    <div class="ms-why">Where your plan lives, and how to keep a copy.</div>
+    <div class="ms-card">
+      <div class="ms-state"><i class="ms-dot"></i><b>Synced with the server</b><span>05:49</span></div>
+      <div class="ms-row"><span class="lb">Sync now</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></span></div>
+      <div class="ms-row"><span class="lb">Add another device<small>Shows a link to paste on the other device</small></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></span></div>
+      <div class="ms-row"><span class="lb">Paste a link from another device</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></span></div>
+      <div class="ms-row"><span class="lb">Save a copy<small>A file you can put back later</small></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></span></div>
+      <div class="ms-row"><span class="lb">Put a copy back</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></span></div>
+      <div class="ms-foot" style="padding:0 14px 13px">On this device: 7 tasks · 11 sessions · 14 courses · 182 applications</div>
+    </div>
+  </div>
+
+  <div class="ms-grp">
+    <div class="ms-lab">Instinct</div>
+    <div class="ms-why">The only thing outside this app that can see or change your plan.</div>
+    <div class="ms-card">
+      <div class="ms-state"><i class="ms-dot"></i><b>Paired with Instinct</b><span>On</span></div>
+      <div class="ms-row"><span class="lb">Unpair this device<small>Access stops straight away</small></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></span></div>
+    </div>
+  </div>
+
+  <div class="ms-grp ms-quiet">
+    <div class="ms-lab">If something looks wrong</div>
+    <div class="ms-why">Put this device back the way it was.</div>
+    <div class="ms-card">
+      <div class="ms-row"><span class="lb">Go back to before the last sync</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></span></div>
+      <div class="ms-row"><span class="lb">Bring back notes from before the sync</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></span></div>
+      <div class="ms-row"><span class="lb">Sync from the old app<small>Up to date · 13 Dec 05:49</small></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></span></div>
+      <div class="ms-row danger"><span class="lb">Replace everything<small>Clears this copy and re-copies from your live app</small></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></span></div>
+    </div>
+  </div>
+
+  <div class="ms-grp ms-quiet">
+    <div class="ms-lab">About</div>
+    <div class="ms-why">Which build you are on, and what it is running inside.</div>
+    <div class="ms-card">
+      <div class="ms-row"><span class="lb">Page<small>1.19.32 · v134 · 13 Dec 2026</small></span><span class="vl">Copy</span></div>
+      <div class="ms-row"><span class="lb">Installed app</span><span class="vl">not detected</span></div>
+      <div class="ms-row"><span class="lb">Wrapper</span><span class="vl">none</span></div>
+      <div class="ms-row"><span class="lb">Store</span><span class="vl">on this device</span></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
